@@ -3,6 +3,7 @@
 #include <netinet/in.h> //for sockaddr_in, AF_INET, port/address structures
 #include <cstring>
 #include <unistd.h>
+#include <fstream> //for ifstream
 
 int main() {
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -17,10 +18,10 @@ int main() {
 	//  we now have a "floating" tcp socket inside the kernel
 
 	// data about the connection:
-	sockaddr_in address;
+	sockaddr_in address{};
 	//socket address (internet)
 	//a struct with sin_family, sin_port, sin_addr
-	memset(&address, 0, sizeof(address));
+	// memset(&address, 0, sizeof(address));
 	//address system - IPv4:
 	address.sin_family = AF_INET;
 	//the port number:
@@ -39,7 +40,7 @@ int main() {
 	listen(fd, 10);
 	while (true) {
 		//the fd socket is a listening socket. now we need a client socket:
-		sockaddr_in client_addr;
+		sockaddr_in client_addr{};
 		socklen_t len = sizeof(client_addr);
 		int client_fd = accept(fd, (sockaddr*)&client_addr, &len);
 		//accept(listening socket, a pointer to a sockaddr structure, 
@@ -54,19 +55,82 @@ int main() {
 		//recv (client socket, buffer to read into, max length to read, flags) 
 		// - recieve a message from a socket (raw bytes from tcp stream)
 		//might be part of a nessage, or multiple messages stuck together - whatever bytes available
-		int bytes = recv(client_fd, buffer, 1024, 0);
+		int bytes = recv(client_fd, buffer, sizeof(buffer) - 1, 0);
 		//returns the amount of data received
 		if (bytes <= 0)
-			close(client_fd);
+			{ close(client_fd); continue; }
 		buffer[bytes] = '\0';
-
-		char response[] = "HTTP/1.1 200 OK\r\n"
-			"Content-Length: 10\r\n"
-			"Content-Type: text/plain\r\n"
-			"\r\n"
-			"hi babes!\n";
+		std::cout << buffer << std::endl;
+		// char response[] = "HTTP/1.1 200 OK\r\n"
+		// 	"Content-Length: 10\r\n"
+		// 	"Content-Type: text/plain\r\n"
+		// 	"\r\n"
+		// 	"hi babes!\n";
+		std::string header;
+		if (strncmp(buffer, "GET", 3) == 0) {
+			//ifstream, input file stream - a class with reading methods
+			if (strstr(buffer, "ballet")) {
+				std::ifstream file("ballet.jpg", std::ios::binary);
+				std::string body((std::istreambuf_iterator<char>(file)),
+					std::istreambuf_iterator<char>());
+				header =
+					"HTTP/1.1 200 OK\r\n"
+					"Content-Type: image/jpg\r\n"
+					"Content-Length: " + std::to_string(body.size()) + "\r\n"
+					"\r\n";
+				send(client_fd, header.c_str(), header.size(), 0);
+				send(client_fd, body.c_str(), body.size(), 0);
+			}
+			if (strstr(buffer, "favicon")) {
+				std::ifstream file("favicon.ico", std::ios::binary);
+				std::string body((std::istreambuf_iterator<char>(file)),
+					std::istreambuf_iterator<char>());
+				header =
+					"HTTP/1.1 200 OK\r\n"
+					"Content-Type: image/x-icon\r\n"
+					"Content-Length: " + std::to_string(body.size()) + "\r\n"
+					"\r\n";
+				send(client_fd, header.c_str(), header.size(), 0);
+				send(client_fd, body.c_str(), body.size(), 0);
+			}
+			if (strstr(buffer, "castaways")) {
+				std::ifstream file("castaways.mp3", std::ios::binary);
+				std::string body((std::istreambuf_iterator<char>(file)),
+					std::istreambuf_iterator<char>());
+				header =
+					"HTTP/1.1 200 OK\r\n"
+					"Content-Type: audio/mpeg\r\n"
+					"Content-Length: " + std::to_string(body.size()) + "\r\n"
+					"\r\n";
+				send(client_fd, header.c_str(), header.size(), 0);
+				if (send(client_fd, body.c_str(), body.size(), 0) < 0)
+					std::cout << "couldn't send the song" << std::endl;
+				std::cout << "BODY SIZE" << body.size() << std::endl;
+			}
+			//else {
+				std::ifstream file("index.html", std::ios::binary);
+				if (!file) {
+					header = "HTTP/1.1 404 Not Found\r\n"
+					"Content-Length: 0\r\n"
+					"\r\n";
+					send(client_fd, header.c_str(), header.size() - 1, 0);
+					close(client_fd);
+					continue;
+				}
+				std::string body((std::istreambuf_iterator<char>(file)),
+						std::istreambuf_iterator<char>());
+				header =
+					"HTTP/1.1 200 OK\r\n"
+					"Content-Type: text/html\r\n"
+					"Content-Length: " + std::to_string(body.size()) + "\r\n"
+					"\r\n";
+				send(client_fd, header.c_str(), header.size(), 0);
+				send(client_fd, body.c_str(), body.size(), 0);
+			//}
+		}
+		
 		//send(client socket, response, length of response, flags)
-		send(client_fd, response, strlen(response), 0);
+		// send(client_fd, response, strlen(response), 0);
 
 		close(client_fd);
 	}

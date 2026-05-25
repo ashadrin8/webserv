@@ -45,7 +45,7 @@ std::string trim_spaces(const std::string& line) {
 	size_t end = line.size();
 	while (start < end && line[start] == ' ')
 		start++;
-	while (end > start && line[end] == ' ')
+	while (end > start && line[end - 1] == ' ')
 		end--;
 	trimmed = line.substr(start, end - start);
 	return trimmed;
@@ -114,7 +114,9 @@ void Request::print() {
 	for (const auto &kv : headers) {
 		std::cout << "  " << kv.first << ": " << kv.second << "\n";
 	}
-	std::cout << "body size: " << body.size() << std::endl;
+	std::cout << "body size: " << body.size() 
+	<< "\nbody: " << body << std::endl;
+
 }
 
 void Request::clear() {
@@ -148,6 +150,27 @@ void Request::test() {
 							"Host: localhost\r\n"
 							"\r\n";
 	parse(simpleDelete);
+	print();
+	clear();
+
+	std::string spaces = "GET / HTTP/1.1\r\n"
+					"Host    :    localhost\r\n"
+					"Content-Length     :      5\r\n"
+					"\r\n"
+					"hello\n";
+	parse(spaces);
+	print();
+	clear();
+
+	std::string no_colon = "GET / HTTP/1.1\r\n"
+						"Host localhost\r\n"
+						"Connection: close\r\n";
+	parse(no_colon);
+	print();
+	clear();
+
+	std::string completely_lost = "GETONLY\r\n";
+	parse(completely_lost);
 	print();
 	clear();
 }

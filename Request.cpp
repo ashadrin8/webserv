@@ -1,0 +1,158 @@
+#include "Request.hpp"
+
+//body size more than content-length?
+//no content-length?
+//extra large body?
+//multiple requests in one?
+
+
+
+//\r - carriage return
+void Request::parse(std::string& request) {
+	size_t first_end = request.find("\r\n");
+	std::string request_line = request.substr(0, first_end);
+	parseRequestLine(request_line);
+
+	size_t headers_end = request.find("\r\n\r\n");
+	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
+	parseHeaders(headers);
+
+	std::string body = request.substr(headers_end + 4);
+	parseBody(body);
+}
+	
+// GET /index.html HTTP/1.1 ----- method, path, version
+// stringstream - processing strings as streams
+//istringstream(read-only), ostringstream(write-only), stringstream(classic two-way)
+void Request::parseRequestLine(std::string& request_line) {
+	std::istringstream stream(request_line);
+	std::string method_part;
+
+	if (!(stream >> method_part >> path >> version))
+		return;
+
+	if (method_part == "GET")
+		method = GET;
+	if (method_part == "POST")
+		method = POST;
+	if (method_part == "DELETE")
+		method = DELETE;
+}
+
+std::string trim_spaces(const std::string& line) {
+	std::string trimmed;
+	size_t start = 0;
+	size_t end = line.size();
+	while (start < end && line[start] == ' ')
+		start++;
+	while (end > start && line[end] == ' ')
+		end--;
+	trimmed = line.substr(start, end - start);
+	return trimmed;
+}
+
+void Request::process_headline(std::string& line) {
+	if (line.empty())
+		return;
+
+	size_t colon = line.find(":");
+	if (colon == std::string::npos)
+		return ;
+
+	//http header field names are usually case-insensitive ("host", "Host", "HOST")
+	//to_lower should be called on unsigned char
+	for (size_t i = 0; i < colon; i++) 
+		line[i] = std::tolower(line[i]);
+	std::string name = trim_spaces(line.substr(0, colon));
+	std::string value = trim_spaces(line.substr(colon + 1));
+	headers[name] = value;
+}
+
+// Host: localhost
+// Content-Type: text/plain
+// Content-Length: 11
+void Request::parseHeaders(std::string& line) {
+	std::string cur_line;
+	size_t pos_start = 0;
+	size_t pos_end = 0;
+	while (pos_end != line.size()) {
+		pos_end = line.find("\r\n", pos_start);
+		if (pos_end == std::string::npos)
+			pos_end = line.size();
+		cur_line = line.substr(pos_start, pos_end - pos_start);
+		process_headline(cur_line);
+		if (pos_end == line.size())
+			break;
+		pos_start = pos_end + 2;
+	}
+}
+
+void Request::parseBody(std::string& line) {
+	body = line;
+}
+
+void Request::print() {
+	std::cout << "\nmethod: ";
+	switch (method) {
+		case GET:
+			std::cout << "GET\n";
+			break;
+		case POST:
+			std::cout << "POST\n";
+			break;
+		case DELETE:
+			std::cout << "DELETE\n";
+			break;
+		case UNKNOWN:
+			std::cout << "UNKNOWN\n";
+			break;
+	}
+	std::cout	<< "path: " << path << "\n"
+			<< "version: " << version << std::endl;
+			std::cout << "headers:\n";
+	// range-based for
+	for (const auto &kv : headers) {
+		std::cout << "  " << kv.first << ": " << kv.second << "\n";
+	}
+	std::cout << "body size: " << body.size() << std::endl;
+}
+
+void Request::clear() {
+	method = UNKNOWN;
+	path.clear();
+	version.clear();
+	headers.clear();
+	body.clear();
+}
+
+void Request::test() {
+	std::string simpleGet = "GET /index.html HTTP/1.1\r\n"
+						"Host: localhost\r\n"
+						"Connection: close\r\n"
+						"\r\n";
+	parse(simpleGet);
+	print();
+	clear();
+
+	std::string simplePost = "POST /submit HTTP/1.1\r\n"
+							"Host: localhost\r\n"
+							"Content-Type: text/plain\r\n"
+							"Content-Length: 11\r\n"
+							"\r\n"
+							"blorbozard\n";
+	parse(simplePost);
+	print();
+	clear();
+
+	std::string simpleDelete = "DELETE /music.mp3 HTTP/1.1\r\n"
+							"Host: localhost\r\n"
+							"\r\n";
+	parse(simpleDelete);
+	print();
+	clear();
+}
+
+int main() {
+	Request request;
+	request.test();
+}

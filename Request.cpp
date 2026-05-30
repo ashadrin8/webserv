@@ -1,19 +1,25 @@
 #include "Request.hpp"
+#include "HttpException.hpp"
 
 //body size more than content-length?
 //no content-length?
 //extra large body?
 //multiple requests in one?
 
-
-
 //\r - carriage return
-void Request::parse(std::string& request) {
+//headers, even if single line, must have a separate /r/n at the end
+///n/n is not idiomatic but sometimes gets acceptd
+void Request::parse(const std::string& request) {
+
 	size_t first_end = request.find("\r\n");
+	if (first_end == std::string::npos)
+		throw BadRequest();
 	std::string request_line = request.substr(0, first_end);
 	parseRequestLine(request_line);
 
 	size_t headers_end = request.find("\r\n\r\n");
+	if (headers_end == std::string::npos)
+		throw BadRequest();
 	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
 	parseHeaders(headers);
 
@@ -157,7 +163,7 @@ void Request::test() {
 					"Host    :    localhost\r\n"
 					"Content-Length     :      5\r\n"
 					"\r\n"
-					"hello\n";
+					"hello";
 	parse(spaces);
 	print();
 	clear();
@@ -165,17 +171,27 @@ void Request::test() {
 	std::string no_colon = "GET / HTTP/1.1\r\n"
 						"Host localhost\r\n"
 						"Connection: close\r\n";
-	parse(no_colon);
-	print();
-	clear();
+	try {
+		parse(no_colon);
+		print();
+		clear();
+	}
+	catch (const std::exception &e) {
+		std::cout << e.what() << std::endl;
+	}
 
 	std::string completely_lost = "GETONLY\r\n";
-	parse(completely_lost);
-	print();
-	clear();
+	try {
+		parse(completely_lost);
+		print();
+		clear();
+	}
+	catch (const std::exception &e) {
+		std::cout << e.what() << std::endl;
+	}
 }
 
-int main() {
-	Request request;
-	request.test();
-}
+// int main() {
+// 	Request request;
+// 	request.test();
+// }

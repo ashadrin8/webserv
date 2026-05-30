@@ -43,7 +43,7 @@ class HttpException : public std::exception {
 	public:
 		HttpException(int err_code, const std::string& message);
 		virtual ~HttpException();
-		virtual const char* what() const noexcept override {return _message.c_str()};
+		virtual const char* what() const noexcept override {return _message.c_str();};
 		std::string getMessage() const;
 		int getErrCode() const;
 };

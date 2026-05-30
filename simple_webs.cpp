@@ -4,6 +4,7 @@
 #include <cstring>
 #include <unistd.h>
 #include <fstream> //for ifstream
+#include "Request.hpp"
 
 int main() {
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -51,6 +52,7 @@ int main() {
 		if (client_fd < 0)
 			return -1;
 
+		std::string client_buffer;
 		char buffer[1024];
 		//recv (client socket, buffer to read into, max length to read, flags) 
 		// - recieve a message from a socket (raw bytes from tcp stream)
@@ -61,13 +63,17 @@ int main() {
 			{ close(client_fd); continue; }
 		buffer[bytes] = '\0';
 		std::cout << buffer << std::endl;
-		// char response[] = "HTTP/1.1 200 OK\r\n"
-		// 	"Content-Length: 10\r\n"
-		// 	"Content-Type: text/plain\r\n"
-		// 	"\r\n"
-		// 	"hi babes!\n";
+		
+		Request request;
+		try {
+			request.parse(buffer);
+		}
+		catch (const std::exception &e) {
+			std::cout << e.what() << std::endl;
+			continue ;
+		}
 		std::string header;
-		if (strncmp(buffer, "GET", 3) == 0) {
+		if (request.method == GET) {
 			//ifstream, input file stream - a class with reading methods
 			if (strstr(buffer, "ballet")) {
 				std::ifstream file("ballet.jpg", std::ios::binary);
@@ -105,7 +111,7 @@ int main() {
 				send(client_fd, header.c_str(), header.size(), 0);
 				if (send(client_fd, body.c_str(), body.size(), 0) < 0)
 					std::cout << "couldn't send the song" << std::endl;
-				std::cout << "BODY SIZE" << body.size() << std::endl;
+				std::cout << "BODY SIZE: " << body.size() << std::endl;
 			}
 			//else {
 				std::ifstream file("index.html", std::ios::binary);
@@ -128,10 +134,30 @@ int main() {
 				send(client_fd, body.c_str(), body.size(), 0);
 			//}
 		}
-		
-		//send(client socket, response, length of response, flags)
-		// send(client_fd, response, strlen(response), 0);
+		if (request.method == POST) {
+			std::string body = "good to hear!\n";
+			header = "HTTP/1.1 200 OK\r\n"
+				"Content-Type: text/plain; charset=utf-8\r\n"
+				"Content-Length: " + std::to_string(body.size()) + "\r\n"
+				"Connection: close\r\n"
+				"\r\n";
 
+			send(client_fd, header.c_str(), header.size(), 0);
+			send(client_fd, body.c_str(), body.size(), 0);
+		}
+		if (request.method = DELETE) {
+			// std::string request(buffer);
+			// size_t start = request.find(' ') + 1;
+			// size_t end = request.find(' ', start);
+			// std::string path = request.substr(start, end - start);
+			// std::string fullPath = "." + path;
+			// int result = std::remove(fullPath.c_str());
+			header =
+					"HTTP/1.1 204 No Content\r\n"
+					"Connection: close\r\n"
+					"\r\n";
+			send(client_fd, header.c_str(), header.size(), 0);
+		}
 		close(client_fd);
 	}
 	close(fd);

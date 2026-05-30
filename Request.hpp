@@ -6,18 +6,6 @@
 #include <sstream>
 #include <algorithm>
 
-// GET /index.html HTTP/1.1 ----- method, path, version
-// Host: localhost:8080
-// User-Agent: Mozilla/5.0
-// Accept: text/html ---------headers
-
-// POST /hello HTTP/1.1
-// Host: localhost
-// Content-Type: text/plain
-// Content-Length: 11
-//(\r\n)
-// blorbozard
-
 //class is better because you can't accidentally use enum as integer
 //no intermixing or colliding with other identifiers
 enum Method {
@@ -38,7 +26,7 @@ class Request {
 		//can be text, json, binary music, etc. - not necessarily comes in one piece
 		std::string body;
 
-		void parse(std::string& request);
+		void parse(const std::string& request);
 
 		void test();
 		void print();

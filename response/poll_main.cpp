@@ -66,15 +66,33 @@ template <typename T>
 void printSocketVector(const std::vector<T>& vec)
 {
 	std::cout << "*** Socket Vector ***" << std::endl;
+	std::cout << "{";
 	// for (typename std::vector<T>::const_iterator it = vec.begin(); it != vec.end(); it++)
 	for (auto it = vec.begin(); it != vec.end(); it++)
 	{
 		// std::cout << *it << std::endl;
-		print_socket((*it).fd);
-		std::cout << std::endl;
-	}
+		// print_socket((*it).fd);
+		std::cout << (*it).fd;
+		if (it != vec.end() - 1)
+			std::cout << ", ";
+		}
+		std::cout << "}" << std::endl;
 }
-
+void printPollREvents(short revents)
+{
+	std::cout << "revents: " << revents << " [";
+	if (revents & POLLIN)
+		std::cout << " POLLIN";
+	if (revents & POLLOUT)
+		std::cout << " POLLOUT";
+	if (revents & POLLERR)
+		std::cout << " POLLERR";
+	if (revents & POLLHUP)
+		std::cout << " POLLHUP";
+	if (revents & POLLNVAL)
+		std::cout << " POLLNVAL";
+	std::cout << " ]" << std::endl;
+}
 
 int main()
 {
@@ -122,11 +140,12 @@ int main()
 					client_poll.revents = 0;
 
 					fds.push_back(client_poll);
+					printSocketVector(fds);
 				}
 				// existing client sent request things
-				else	
+				else
 				{
-					char client_buffer[4086];
+					char client_buffer[4200];
 					std::cout << fds[i].fd << " asked for something" << std::endl;
 					ssize_t buffer_size = sizeof(client_buffer);
 					ssize_t n = recv(fds[i].fd, &client_buffer, buffer_size, 0);
@@ -138,6 +157,7 @@ int main()
 						//append
 						//if full msg: parse, build response
 						fds[i].events = POLLOUT;
+						printSocketVector(fds);
 					}
 					else
 					{
@@ -154,6 +174,7 @@ int main()
 
 			//SEND RESPONSE PART
 			//TODO: NEED A CLIENT CLASS WITH BUFFER FOR BOTH IN AND OUT I THINK
+			// do we need POLLERR and the others? I guess we do..
 			// map with {fd: client}?
 			if (fds[i].revents & POLLOUT)
 			{
@@ -162,16 +183,34 @@ int main()
 				result.status = 200;
 				result.reason = "OK";
 				result.headers["Content-Length"] = "10";
-        		result.headers["Content-Type"] = "text";
+        		result.headers["Content-Type"] = "text/html";
 				result.body = "hi babes!\n";
 
 				std::string response = result.buildMeABuffer();
 
-				std::cout << fds[i].fd << ": POLLOUT" << std::endl;
+				// std::cout << fds[i].fd << ": POLLOUT" << std::endl;
 
 				send(fds[i].fd, response.c_str(), response.size(), 0);
 				close(fds[i].fd);
 				// send()
+			}
+
+			// SOMETHING STINKS PART
+			if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL))
+			{
+
+				if (fds[i].fd == server_fd)
+				{
+					std::cout << "Server socket error!" << std::endl;
+					break;
+				}
+
+				std::cout << fds[i].fd << " is having a bad day" << std::endl;
+				printPollREvents(fds[i].revents);
+				close(fds[i].fd);
+				fds.erase(fds.begin() + i);
+				--i;
+				printSocketVector(fds);
 			}
 
 		}

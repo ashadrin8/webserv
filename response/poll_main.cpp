@@ -6,6 +6,9 @@
 #include <unistd.h>//close()
 #include <poll.h>
 #include <vector>
+#include "Client.hpp"
+#include <map>
+
 
 #define PORT 8080
 
@@ -21,11 +24,10 @@ int create_server_socket(int port)
 	sockaddr_in address{};
 	address.sin_family = AF_INET;
 	address.sin_port = htons(port);
-	
 	address.sin_addr.s_addr = INADDR_ANY;
 
 	//sockopt?
-	int opt = 1;
+	int opt = 1;//opt = just a flag setsockopt reads, needs a raw address to the flag instead of the actual value... :(
 	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
 	{
 		perror("setsockopt failed");
@@ -93,6 +95,27 @@ void printPollREvents(short revents)
 		std::cout << " POLLNVAL";
 	std::cout << " ]" << std::endl;
 }
+// TODO get lenght value out of the headers
+size_t get_content_length(std::string& headers)
+{
+	// std::string key = "Content-Length:";
+	// std::string::size_type position = headers.find(key);
+	(void)headers;
+	return 0;
+}
+
+bool request_complete(std::string& requestBuffer)
+{
+	std::string::size_type header_end = requestBuffer.find("\r\n\r\n");
+	if (header_end == std::string::npos)
+		return false;
+
+	size_t body_start = header_end + 4;// + "\r\n\r\n"
+	std::string headers = requestBuffer.substr(0, header_end);
+	size_t content_length = get_content_length(headers);
+
+	return (requestBuffer.size() >= body_start + content_length);
+}
 
 int main()
 {
@@ -101,23 +124,19 @@ int main()
 	{
 		return 1;
 	}
-	// print_socket(server_fd);
-	// std::cout << std::endl;
 
 	std::vector<pollfd> fds;
+	std::map<int, Client> clients;
+
 	pollfd server_poll;
 	server_poll.fd = server_fd;
 	server_poll.events = POLLIN;
 	server_poll.revents = 0;
-	// std::cout << "fd:	" <<server_poll.fd << std::endl;
-	// std::cout << "events:	" <<server_poll.events << std::endl;
-	// std::cout << "revents:	" <<server_poll.revents << std::endl;
 	fds.push_back(server_poll);
-	// int request_counter = 1;
 
 	while (true)
 	{
-		if (poll(&fds[0], fds.size(), -1) < 0)
+		if (poll(&fds[0], fds.size(), -1) < 0)//-1 wait for an fd indefinitely
 		{
 			perror("poll failed");
 			break;
@@ -129,35 +148,73 @@ int main()
 			//RECIEVE PART - RECV
 			if(fds[i].revents & POLLIN)
 			{
+				int fd = fds[i].fd;
+
 				//if server_fd then it has to be a NEW client
-				if (fds[i].fd == server_fd)
+				if (fd == server_fd)
 				{
 					int client_fd = accept(server_fd, NULL, NULL);
-					pollfd client_poll;
+					if (client_fd < 0)
+					{
+						perror("accept failed");
+						continue;
+					}
+					std::cout << "Accepted client fd " << client_fd << std::endl;
+					
+					//Store in the map{fd: Client(client_fd)};
+					clients[client_fd] = Client(client_fd);
 
+					// Create pollfd for the client - stored in vector<pollfd> fds;
+					pollfd client_poll;
 					client_poll.fd = client_fd;
 					client_poll.events = POLLIN;
 					client_poll.revents = 0;
-
-					fds.push_back(client_poll);
-					printSocketVector(fds);
+					fds.push_back(client_poll);//add to Pollvector
+					// printSocketVector(fds);
 				}
 				// existing client sent request things
 				else
 				{
-					char client_buffer[4200];
-					std::cout << fds[i].fd << " asked for something" << std::endl;
-					ssize_t buffer_size = sizeof(client_buffer);
-					ssize_t n = recv(fds[i].fd, &client_buffer, buffer_size, 0);
-					if (n > 0) //we got something
+					std::map<int, Client>::iterator it = clients.find(fd);
+					if (it == clients.end())
 					{
-						std::string chunk(client_buffer, n);
-						std::cout << chunk << std::endl;
+						std::cout << "Mark you are tripping, fd " << fd << " missing" << std::endl;
+						// closeClient(); TODO
+						continue;
+					}
+
+					Client& curr_client = it->second;
+					char buffer[4200];
+					ssize_t bytes_recv = recv(fd, &buffer, sizeof(buffer), 0);
+
+					if (bytes_recv > 0) //we got something
+					{
+						curr_client.requestBuffer.append(buffer, bytes_recv);
+						std::cout << "Recieved " << bytes_recv << " bytes from fd " << fd << std::endl;
+						std::cout << "Current string: " << curr_client.requestBuffer << std::endl;
+						
+						if (request_complete(curr_client.requestBuffer))
+						{
+							Response response;
+							// disgustingly building the response
+							response.version = "HTTP/1.1";
+							response.status = 200;
+							response.reason = "OK";
+							response.headers["Content-Length"] = "10";
+							response.headers["Content-Type"] = "text/plain";
+							response.headers["Connection"] = "close";
+							response.body = "hi babes!\n";
+							
+							curr_client.responseBuffer = response.buildMeABuffer();
+							curr_client.bytesSent = 0;
+							
+							fds[i].events |= POLLOUT;
+						}
 						
 						//append
 						//if full msg: parse, build response
-						fds[i].events = POLLOUT;
-						printSocketVector(fds);
+						// fds[i].events = POLLOUT;
+						// printSocketVector(fds);
 					}
 					else
 					{
@@ -178,20 +235,12 @@ int main()
 			// map with {fd: client}?
 			if (fds[i].revents & POLLOUT)
 			{
-				Response result;
-				result.version = "HTTP/1.1";
-				result.status = 200;
-				result.reason = "OK";
-				result.headers["Content-Length"] = "10";
-        		result.headers["Content-Type"] = "text/html";
-				result.body = "hi babes!\n";
+				int fd = fds[i].fd;
+				std::map<int, Client>::iterator it = clients.find(fd);
+				Client& curr_client = it->second; 
 
-				std::string response = result.buildMeABuffer();
-
-				// std::cout << fds[i].fd << ": POLLOUT" << std::endl;
-
-				send(fds[i].fd, response.c_str(), response.size(), 0);
-				close(fds[i].fd);
+				send(fds[i].fd, curr_client.responseBuffer.c_str(), curr_client.responseBuffer.size(), 0);
+				// close(fds[i].fd);
 				// send()
 			}
 
@@ -212,7 +261,7 @@ int main()
 				--i;
 				printSocketVector(fds);
 			}
-
+			
 		}
 
 		// sockaddr_in client_addr;

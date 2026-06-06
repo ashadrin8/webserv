@@ -3,8 +3,8 @@
 CXX			:= c++
 CXXFLAGS	:= -Wall -Wextra -Werror -std=c++17
 
-SRC			:= main.cpp Response.cpp
-NAME		:= response
+SRC			:= poll_main.cpp Response.cpp
+NAME		:= poll
 OBJDIR		:= obj
 OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
 

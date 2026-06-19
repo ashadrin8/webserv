@@ -145,7 +145,7 @@ int main() {
 			send(client_fd, header.c_str(), header.size(), 0);
 			send(client_fd, body.c_str(), body.size(), 0);
 		}
-		if (request.method = DELETE) {
+		if (request.method == DELETE) {
 			// std::string request(buffer);
 			// size_t start = request.find(' ') + 1;
 			// size_t end = request.find(' ', start);

@@ -35,7 +35,7 @@ void Request::parseRequestLine(std::string& request_line) {
 	std::string method_part;
 
 	if (!(stream >> method_part >> path >> version))
-		return;
+		throw BadRequest();
 
 	if (method_part == "GET")
 		method = GET;

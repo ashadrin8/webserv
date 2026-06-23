@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug existing webserv binary",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/response/poll",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "MIMode": "gdb",
+            "externalConsole": false
+        }
+    ]
+}

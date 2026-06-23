@@ -1,5 +1,5 @@
 #include <iostream>
-#include <sys/socket.h>
+#include <sys/socket.h>//getaddrinfo()
 #include <netinet/in.h>//sockaddr_in, AF_INET, port/address structs
 #include <arpa/inet.h>//inet_ntop, IP conversion
 #include "Response.hpp"
@@ -8,6 +8,10 @@
 #include <vector>
 #include "Client.hpp"
 #include <map>
+#include "utility_functions.hpp"
+
+#include <cstring>
+#include <cerrno>
 
 
 #define PORT 8080
@@ -17,7 +21,7 @@ int create_server_socket(int port)
 	int server_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (server_fd < 0)
 	{
-		perror("socket failed");
+		std::cerr << "socket failed" << std::endl;
 		return -1;
 	}
 
@@ -30,78 +34,55 @@ int create_server_socket(int port)
 	int opt = 1;//opt = just a flag setsockopt reads, needs a raw address to the flag instead of the actual value... :(
 	if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
 	{
-		perror("setsockopt failed");
+		std::cerr << "setsockopt failed" << std::endl;
 		close(server_fd);
 		return -1;
 	}
 
 	if (bind(server_fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0)
 	{
-		perror("bind failed");
+		std::cerr << "bind failed" << std::endl;
 		close(server_fd);
 		return -1;
 	}
 	if (listen(server_fd, 10) < 0)//10 tries enough?
 	{
-		perror("we deaf");
+		std::cerr << "we deaf" << std::endl;
 		close(server_fd);
 		return -1;
 	}	
 	return server_fd;
 }
-// Print socket IP:port with just its fd
-void print_socket(int sfd)
-{
-	sockaddr_in actual_address{};
-	socklen_t len = sizeof(actual_address);
-	if (getsockname(sfd, reinterpret_cast<sockaddr*>(&actual_address), &len) != 0)
-		perror("print: no socket?");
 
-	char ip[INET_ADDRSTRLEN];
-	inet_ntop(AF_INET, &actual_address.sin_addr, ip, sizeof(ip));
-
-	std::cout << "sfd:		" << sfd << std::endl;
-	std::cout << "IP:		" << ip << ":" << ntohs(actual_address.sin_port) << std::endl;
-	// std::cout << "sin_family:	" << actual_address.sin_family << std::endl;
-}
-template <typename T>
-void printSocketVector(const std::vector<T>& vec)
-{
-	std::cout << "*** Socket Vector ***" << std::endl;
-	std::cout << "{";
-	// for (typename std::vector<T>::const_iterator it = vec.begin(); it != vec.end(); it++)
-	for (auto it = vec.begin(); it != vec.end(); it++)
-	{
-		// std::cout << *it << std::endl;
-		// print_socket((*it).fd);
-		std::cout << (*it).fd;
-		if (it != vec.end() - 1)
-			std::cout << ", ";
-		}
-		std::cout << "}" << std::endl;
-}
-void printPollREvents(short revents)
-{
-	std::cout << "revents: " << revents << " [";
-	if (revents & POLLIN)
-		std::cout << " POLLIN";
-	if (revents & POLLOUT)
-		std::cout << " POLLOUT";
-	if (revents & POLLERR)
-		std::cout << " POLLERR";
-	if (revents & POLLHUP)
-		std::cout << " POLLHUP";
-	if (revents & POLLNVAL)
-		std::cout << " POLLNVAL";
-	std::cout << " ]" << std::endl;
-}
 // TODO get lenght value out of the headers
 size_t get_content_length(std::string& headers)
 {
-	// std::string key = "Content-Length:";
-	// std::string::size_type position = headers.find(key);
-	(void)headers;
-	return 0;
+	std::string key = "Content-Length:";
+	std::string::size_type position = headers.find(key);//TODO: should parse case insensitive
+
+	if (position == std::string::npos)
+		return 0;
+
+	position += key.length();
+	size_t header_len = headers.size();
+
+	while(position < header_len && (headers[position] == ' ' || headers[position] == '\t'))
+		position++;
+	
+
+	size_t line_end = headers.find("\r\n", position);
+	if (line_end == std::string::npos)
+		line_end = header_len;
+
+	std::string value = headers.substr(position, line_end - position);
+	// std::cout << "CONTENT LENGTH: " << headers[position + 0] << std::endl;
+	// std::cout << "CONTENT LENGTH: " << headers[position + 1] << std::endl;
+	// std::cout << "CONTENT LENGTH: " << headers[position + 2] << std::endl;
+	// std::cout << "CONTENT LENGTH: " << headers[position + 3] << std::endl;
+	// std::cout << value << std::endl;
+
+	// (void)headers;
+	return strtoul(value.c_str(), NULL, 10);
 }
 
 bool request_complete(std::string& requestBuffer)
@@ -114,8 +95,12 @@ bool request_complete(std::string& requestBuffer)
 	std::string headers = requestBuffer.substr(0, header_end);
 	size_t content_length = get_content_length(headers);
 
+	// std::cout << "Body_start: " << body_start << std::endl;
+	// std::cout << "Content_len: " << content_length << std::endl;
+	// std::cout << "Total request len: " << body_start + content_length << std::endl;
 	return (requestBuffer.size() >= body_start + content_length);
 }
+
 
 int main()
 {
@@ -134,14 +119,18 @@ int main()
 	server_poll.revents = 0;
 	fds.push_back(server_poll);
 
+	std::cout << "Before polling:" << std::endl;
+	print_poll_revents(fds);
+	
 	while (true)
 	{
-		if (poll(&fds[0], fds.size(), -1) < 0)//-1 wait for an fd indefinitely
+		if (poll(fds.data(), fds.size(), -1) < 0)//-1 wait for an fd indefinitely
 		{
-			perror("poll failed");
+			std::cerr << "poll failed" << std::endl;
 			break;
 		}
 
+		// std::cout << "POLL BREAKPOINT!" << std::endl;
 		//loop tru the fd vector and check the revent values to figure out the next step
 		for (size_t i = 0; i < fds.size(); ++i)
 		{
@@ -149,14 +138,13 @@ int main()
 			if(fds[i].revents & POLLIN)
 			{
 				int fd = fds[i].fd;
-
 				//if server_fd then it has to be a NEW client
 				if (fd == server_fd)
 				{
 					int client_fd = accept(server_fd, NULL, NULL);
 					if (client_fd < 0)
 					{
-						perror("accept failed");
+						std::cerr << "accept failed" << std::endl;
 						continue;
 					}
 					std::cout << "Accepted client fd " << client_fd << std::endl;
@@ -170,7 +158,7 @@ int main()
 					client_poll.events = POLLIN;
 					client_poll.revents = 0;
 					fds.push_back(client_poll);//add to Pollvector
-					// printSocketVector(fds);
+					print_poll_revents(fds);
 				}
 				// existing client sent request things
 				else
@@ -179,6 +167,7 @@ int main()
 					if (it == clients.end())
 					{
 						std::cout << "Mark you are tripping, fd " << fd << " missing" << std::endl;
+						// close_client();
 						// closeClient(); TODO
 						continue;
 					}
@@ -195,20 +184,22 @@ int main()
 						
 						if (request_complete(curr_client.requestBuffer))
 						{
-							Response response;
 							// disgustingly building the response
+							Response response;
 							response.version = "HTTP/1.1";
 							response.status = 200;
 							response.reason = "OK";
-							response.headers["Content-Length"] = "10";
 							response.headers["Content-Type"] = "text/plain";
 							response.headers["Connection"] = "close";
 							response.body = "hi babes!\n";
+							response.headers["Content-Length"] = std::to_string(response.body.size());
+							std::cout << response.body.size() << std::endl;
 							
 							curr_client.responseBuffer = response.buildMeABuffer();
 							curr_client.bytesSent = 0;
 							
-							fds[i].events |= POLLOUT;
+							fds[i].events = POLLOUT;
+							print_poll_revents(fds);
 						}
 						
 						//append
@@ -216,15 +207,36 @@ int main()
 						// fds[i].events = POLLOUT;
 						// printSocketVector(fds);
 					}
-					else
+					else if (bytes_recv == 0)
 					{
 						// n == 0 - client closed connection
-						std::cout << fds[i].fd << " closed" << std::endl;
-						close(fds[i].fd);
-						fds.erase(fds.begin() + i);
-						--i;
-						printSocketVector(fds);
-						//TODO: FIGURE 
+						// std::cout << fds[i].fd << " closed" << std::endl;
+						// close(fds[i].fd);
+						// fds.erase(fds.begin() + i);
+						// --i;
+
+						std::cout << "client closed the connection breakpoint" << std::endl;
+						print_poll_revents(fds);
+						close_client(fds, clients, i);
+						continue;
+						// print_socket_vec(fds);
+					}
+					else
+					{
+						std::cout << "Error branch!" << std::endl;
+						std::cout << strerror(errno) << std::endl;
+						//recv returns -1 on a nonblocking socket instead of waiting for data to be availible
+						if (errno == EAGAIN || errno == EWOULDBLOCK)//ignore the nonblocking errors
+						{
+							if (errno == EAGAIN)
+								std::cout << "RECV: EAGAIN, continue";
+							if (errno == EWOULDBLOCK)
+								std::cout << "RECV: EWOULDBLOCK, continue";
+							continue;
+						}
+						print_poll_revents(fds);
+						close_client(fds, clients, i);
+						continue;
 					}
 				}
 			}
@@ -237,7 +249,7 @@ int main()
 			{
 				int fd = fds[i].fd;
 				std::map<int, Client>::iterator it = clients.find(fd);
-				Client& curr_client = it->second; 
+				Client& curr_client = it->second;
 
 				send(fds[i].fd, curr_client.responseBuffer.c_str(), curr_client.responseBuffer.size(), 0);
 				// close(fds[i].fd);
@@ -255,11 +267,12 @@ int main()
 				}
 
 				std::cout << fds[i].fd << " is having a bad day" << std::endl;
-				printPollREvents(fds[i].revents);
+				// print_map(clients);
+				print_poll_revents(fds);
 				close(fds[i].fd);
 				fds.erase(fds.begin() + i);
 				--i;
-				printSocketVector(fds);
+				// print_socket_vec(fds);
 			}
 			
 		}
@@ -284,5 +297,7 @@ int main()
 		// // close(client_fd);
 
 	}
+
+	// getaddrinfo()
 	return 0;
 }

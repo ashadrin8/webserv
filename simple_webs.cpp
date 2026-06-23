@@ -73,10 +73,14 @@ int main() {
 			continue ;
 		}
 		std::string header;
+		std::string path = request.path;
+		if (path == "/")
+			path = "/index.html";
+		path = "." + path;
 		if (request.method == GET) {
 			//ifstream, input file stream - a class with reading methods
 			if (strstr(buffer, "ballet")) {
-				std::ifstream file("ballet.jpg", std::ios::binary);
+				std::ifstream file(path, std::ios::binary);
 				std::string body((std::istreambuf_iterator<char>(file)),
 					std::istreambuf_iterator<char>());
 				header =

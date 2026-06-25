@@ -18,8 +18,8 @@ class Response
 		std::string body;
 
 		std::string buildMeABuffer() const;
-		std::string GoodResponse(Request& req, std::string& body_part);
-		std::string ErrorResponse(int error_code);
+		// void GoodResponse(Request& req, std::string& body_part);
+		void BadResponse(int error_code);
 };
 
 #endif

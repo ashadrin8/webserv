@@ -6,6 +6,8 @@
 #include <fstream> //for ifstream
 #include "Request.hpp"
 #include "Response.hpp"
+#include "RequestHandling.hpp"
+#include "HttpException.hpp"
 
 int main() {
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -34,34 +36,24 @@ int main() {
 		buffer[bytes] = '\0';
 		std::cout << buffer << std::endl;
 		
-		Request request;
+		Request req;
+		Response res;
 		try {
-			request.parse(buffer);
+			req.parse(buffer);
 		}
-		catch (const std::exception &e) {
+		catch (const HttpException &e) {
 			std::cout << e.what() << std::endl;
+			//we don't know if req is parsed - so manually so far
+			res.version = "HTTP/1.1";
+			res.BadResponse(e.getErrCode());
+			std::string res_buffer = res.buildMeABuffer();
+			send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);
+			close (client_fd);
 			continue ;
 		}
-		std::string header;
-		if (request.path == "/")
-			request.path = "/index.html";
-		std::string path = "." + request.path;
-
-
-		std::ifstream file(path, std::ios::binary);
-			if (!file) {
-				header = "HTTP/1.1 404 Not Found\r\n"
-				"Content-Length: 0\r\n"
-				"\r\n";
-				send(client_fd, header.c_str(), header.size() - 1, 0);
-				close(client_fd);
-				continue;
-			}
-			std::string body((std::istreambuf_iterator<char>(file)),
-				std::istreambuf_iterator<char>());
-			Response r;
-			std::string response = r.GoodResponse(request, body);
-			send(client_fd, response.c_str(), response.size(), 0);
+		res = handleRequest(req);
+		std::string res_buffer = res.buildMeABuffer();
+		send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);
 
 		close(client_fd);
 	}

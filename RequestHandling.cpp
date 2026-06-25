@@ -1,0 +1,62 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   RequestHandling.cpp                               :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/06/23 14:06:35 by ashadrin          #+#    #+#             */
+/*   Updated: 2026/06/23 14:06:36 by ashadrin         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "RequestHandling.hpp"
+
+// Does the file exist?
+// Can we read it?
+// Is GET allowed here?
+// What MIME type is it?
+// What should the status be?
+
+Response handleRequest(Request& req) {
+	Response response;
+	
+	response.version = req.version;
+	
+	if (req.method == GET) {
+		response.status = 200;
+		if (req.path == "/")
+			req.path = "/index.html";
+		std::string path = "." + req.path;
+		std::ifstream file(path, std::ios::binary);
+		if (!file) {
+			response.BadResponse(404);
+			return response;
+		}
+		std::string extension; 
+		auto dot = req.path.rfind('.');
+		if (dot == std::string::npos)
+			extension = "";
+		else
+			extension = req.path.substr(dot);	
+		response.headers["Content-Type"] = getMimeType(extension);
+		response.body = std::string((std::istreambuf_iterator<char>(file)),
+		std::istreambuf_iterator<char>());
+		response.headers["Content-Length"] = std::to_string(response.body.size());
+	}
+	if (req.method == POST) {
+		response.status = 201;
+		response.headers["Content-Type"] = "text/plain";
+		response.body = "good to hear!";
+		response.headers["Content-Length"] = std::to_string(response.body.size());
+	}
+	if (req.method == DELETE) {
+		//removing file from disk
+		response.status = 204;
+		response.body = "";
+		response.headers["Content-Length"] = "0";
+	}
+	response.reason = getReason(response.status);
+
+	return response;
+}

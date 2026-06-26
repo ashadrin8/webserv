@@ -5,6 +5,7 @@
 #include <netinet/in.h>	//sockaddr_in, AF_INET, port/address structs
 #include <unistd.h>		//close()
 #include <fcntl.h>		//fcntl()
+#include "Poll_loop.hpp"
 
 #include "../parsing/webserv.hpp"
 
@@ -28,8 +29,8 @@ class Socket
 class ClientSocket : public Socket
 {
 	public:
+		ClientSocket();
 		ClientSocket(int fd);
-		~ClientSocket();
 		void handle_read(Poll_loop& poll_loop);
 		void handle_write(Poll_loop& poll_loop);
 };

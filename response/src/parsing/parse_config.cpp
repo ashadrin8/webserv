@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 11:46:20 by mrazem            #+#    #+#             */
-/*   Updated: 2026/06/23 11:46:30 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/06/26 20:37:53 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 #include <iostream>
 #include <fstream>
 #include "../classes/Socket.hpp"
+#include "../classes/Poll_loop.hpp"
 
 Config_error parse_config(std::ifstream &file, Config& config)
 {
@@ -181,7 +182,7 @@ int main(int ac, char **av)
 	}
 	
 	
-
+// TODO: PARSE THE CONFIG
 	Config config;
 	Config_error err = import_config(av[1], config);
 	if (err != CONFIG_OK)
@@ -189,17 +190,30 @@ int main(int ac, char **av)
 		std::cerr << config_error_message(err, av[1]) << std::endl;
 		return 1;
 	}
-
 	fake_config(config);
-	Server_config a = config.servers[0];
+
+	try
+	{
+		Poll_loop main_loop(config);
+		ServerSocket* srv_1 = new ServerSocket(&config.servers[0]);
+		ServerSocket* srv_2 = new ServerSocket(&config.servers[1]);
+		main_loop.add_socket(srv_1, POLLIN);
+		main_loop.add_socket(srv_2, POLLIN);
+		main_loop.run();
+	}
+	catch(const std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+	}
+	
 	// print_server_config(a);
 	// print_config(config);
-	Socket* bdc = new ServerSocket(&a);
+	// Socket* bdc = new ServerSocket(&a);
+	// Socket* client = new ClientSocket(123);
 	// ServerSocket asd(&a);
 	// std::cout << "asd fd:	" << asd.getFd() << std::endl;
 	
-	std::cout << "bdc fd:	" << bdc->getFd() << std::endl;
-	bdc->handle_read();
+	// std::cout << "bdc fd:	" << bdc->getFd() << std::endl;
 
 	// std::cout << file.rdbuf() << std::endl;
 	// // std::cout << file << std::endl;

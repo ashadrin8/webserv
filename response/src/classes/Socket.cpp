@@ -1,4 +1,4 @@
-#include "Socket.hpp"
+`#include "Socket.hpp"
 #include "Poll_loop.hpp"
 #include <poll.h>
 
@@ -35,6 +35,19 @@ int Socket::setNonblocking()
 	return 0;
 }
 
+///////////////////////////////////////////////////////////////////////////////
+//CLIENT SOCKET
+
+ClientSocket::ClientSocket()
+: Socket(-1)
+{
+}
+
+ClientSocket::ClientSocket(int fd)
+: Socket(fd)
+{
+}
+
 void ClientSocket::handle_write(Poll_loop& loop)
 {
 	(void)loop;
@@ -47,9 +60,12 @@ void ClientSocket::handle_read(Poll_loop& loop)
 {
 	std::cout << "TODO: ClientSocket::handle_read()" << std::endl;
 	std::cout << _fd << std::endl;
+	
 	(void)loop;
 }
 
+///////////////////////////////////////////////////////////////////////////////
+//SERVER SOCKET
 
 ServerSocket::ServerSocket(Server_config* config)
 : Socket(-1), _config(config)
@@ -108,7 +124,6 @@ void ServerSocket::handle_read(Poll_loop& poll_loop)
 		throw std::runtime_error("fcntl failed on client socket");
 	}
 	poll_loop.add_socket(socket, POLLIN);
-
 }
 
 void ServerSocket::handle_write(Poll_loop& loop)

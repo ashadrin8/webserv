@@ -51,8 +51,14 @@ Response handleRequest(Request& req) {
 		response.headers["Content-Length"] = std::to_string(response.body.size());
 	}
 	if (req.method == DELETE) {
-		//removing file from disk
 		response.status = 204;
+				std::string path = "." + req.path;
+		//returns 0 at success
+		// int removal_result = std::remove(path.c_str());
+		// if (removal_result != 0) {
+		// 	response.BadResponse(404);
+		// 	return response;
+		// }
 		response.body = "";
 		response.headers["Content-Length"] = "0";
 	}

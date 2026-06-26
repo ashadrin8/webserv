@@ -13,6 +13,7 @@
 #include "webserv.hpp"
 #include <iostream>
 #include <fstream>
+#include "../classes/Socket.hpp"
 
 Config_error parse_config(std::ifstream &file, Config& config)
 {
@@ -179,6 +180,8 @@ int main(int ac, char **av)
 		return 1;
 	}
 	
+	
+
 	Config config;
 	Config_error err = import_config(av[1], config);
 	if (err != CONFIG_OK)
@@ -188,7 +191,15 @@ int main(int ac, char **av)
 	}
 
 	fake_config(config);
-	print_config(config);
+	Server_config a = config.servers[0];
+	// print_server_config(a);
+	// print_config(config);
+	Socket* bdc = new ServerSocket(&a);
+	// ServerSocket asd(&a);
+	// std::cout << "asd fd:	" << asd.getFd() << std::endl;
+	
+	std::cout << "bdc fd:	" << bdc->getFd() << std::endl;
+	bdc->handle_read();
 
 	// std::cout << file.rdbuf() << std::endl;
 	// // std::cout << file << std::endl;

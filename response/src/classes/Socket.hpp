@@ -6,7 +6,7 @@
 #include <unistd.h>		//close()
 #include <fcntl.h>		//fcntl()
 
-#include "webserv.hpp"
+#include "../parsing/webserv.hpp"
 
 //Basic Socket class
 class Socket
@@ -18,19 +18,21 @@ class Socket
 		Socket(int fd);
 		virtual ~Socket();
 
-		int getFD() const;
-		virtual void handle_read() = 0;
+		int getFd() const;
+		virtual void handle_read(Poll_loop& loop) = 0;
+		virtual void handle_write(Poll_loop& loop) = 0;
 		void closeFd();
 		int setNonblocking();
 };
 
-// class ClientSocket : public Socket
-// {
-// 	public:
-// 		ClientSocket(int fd);
-// 		~ClientSocket();
-// 		void handle_read();
-// };
+class ClientSocket : public Socket
+{
+	public:
+		ClientSocket(int fd);
+		~ClientSocket();
+		void handle_read(Poll_loop& poll_loop);
+		void handle_write(Poll_loop& poll_loop);
+};
 
 // Creates a nonblocking socket, based on the server configuration
 class ServerSocket : public Socket
@@ -40,7 +42,8 @@ class ServerSocket : public Socket
 
 	public:
 		ServerSocket(Server_config* config);
-		void handle_read();
+		void handle_read(Poll_loop& poll_loop);
+		void handle_write(Poll_loop& poll_loop);
 };
 
 #endif

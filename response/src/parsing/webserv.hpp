@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 11:46:47 by mrazem            #+#    #+#             */
-/*   Updated: 2026/06/23 18:40:11 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/06/29 11:04:46 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@
 #include <map>
 #include <iostream>
 
-enum Config_error
+enum ConfigError
 {
 	CONFIG_OK = 0,
 	CONFIG_ERR_MISSING_ARGUMENT,
@@ -28,14 +28,14 @@ enum Config_error
 	CONFIG_ERR_UKNOWN
 };
 
-struct Location_config
+struct LocationConfig
 {
 	std::string path;
 	std::vector<std::string> methods;
 	bool autoindex;
 };
 
-struct Server_config
+struct ServerConfig
 {
 	int listen;
 	std::string host;
@@ -46,12 +46,12 @@ struct Server_config
 
 	size_t client_max_body_size;
 	std::map<int, std::string> error_pages;
-	std::vector<Location_config> locations;
+	std::vector<LocationConfig> locations;
 };
 
 struct Config
 {
-	std::vector<Server_config> servers;
+	std::vector<ServerConfig> servers;
 };
 
 #endif

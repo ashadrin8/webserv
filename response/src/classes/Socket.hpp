@@ -5,9 +5,10 @@
 #include <netinet/in.h>	//sockaddr_in, AF_INET, port/address structs
 #include <unistd.h>		//close()
 #include <fcntl.h>		//fcntl()
-#include "Poll_loop.hpp"
+#include "webserv.hpp"
 
-#include "../parsing/webserv.hpp"
+//Fwd declarations
+class PollLoop;
 
 //Basic Socket class
 class Socket
@@ -20,31 +21,40 @@ class Socket
 		virtual ~Socket();
 
 		int getFd() const;
-		virtual void handle_read(Poll_loop& loop) = 0;
-		virtual void handle_write(Poll_loop& loop) = 0;
+		virtual void handle_events(PollLoop& loop, short revents) = 0;
 		void closeFd();
 		int setNonblocking();
 };
 
 class ClientSocket : public Socket
 {
+	private:
+		void handle_read(PollLoop& loop);
+		void handle_write(PollLoop& loop);
+
 	public:
-		ClientSocket();
-		ClientSocket(int fd);
-		void handle_read(Poll_loop& poll_loop);
-		void handle_write(Poll_loop& poll_loop);
+		std::string _requestBuffer;
+		std::string _responseBuffer;
+		size_t _bytesSent;
+
+		ClientSocket(int fd)
+		: Socket(fd), _bytesSent(0){};
+
+		//Poll handler
+		void handle_events(PollLoop& loop, short revents);
 };
 
 // Creates a nonblocking socket, based on the server configuration
-class ServerSocket : public Socket
+class ListeningSocket : public Socket
 {
 	private:
-		Server_config*	_config;
+		ServerConfig*	_config;
+		void accept_client(PollLoop& loop);
 
 	public:
-		ServerSocket(Server_config* config);
-		void handle_read(Poll_loop& poll_loop);
-		void handle_write(Poll_loop& poll_loop);
+
+		ListeningSocket(ServerConfig* config);
+		void handle_events(PollLoop& loop, short revents);
 };
 
 #endif

@@ -1,4 +1,4 @@
-`#include "Socket.hpp"
+#include "Socket.hpp"
 #include "Poll_loop.hpp"
 #include <poll.h>
 
@@ -38,17 +38,25 @@ int Socket::setNonblocking()
 ///////////////////////////////////////////////////////////////////////////////
 //CLIENT SOCKET
 
-ClientSocket::ClientSocket()
-: Socket(-1)
+// ClientSocket::ClientSocket()
+// : Socket(-1)
+// {
+// }
+
+// ClientSocket::ClientSocket(int fd)
+// : Socket(fd), bytesSent(0)
+// {
+// }
+
+void ClientSocket::handle_events(PollLoop& loop, short revents)
 {
+	if (revents & POLLIN)
+		handle_read(loop);
+	else
+		handle_write(loop);
 }
 
-ClientSocket::ClientSocket(int fd)
-: Socket(fd)
-{
-}
-
-void ClientSocket::handle_write(Poll_loop& loop)
+void ClientSocket::handle_write(PollLoop& loop)
 {
 	(void)loop;
 	std::cout << "TODO: ClientSocket::handle_write()" << std::endl;
@@ -56,18 +64,34 @@ void ClientSocket::handle_write(Poll_loop& loop)
 
 }
 
-void ClientSocket::handle_read(Poll_loop& loop)
+void ClientSocket::handle_read(PollLoop& loop)
 {
 	std::cout << "TODO: ClientSocket::handle_read()" << std::endl;
 	std::cout << _fd << std::endl;
-	
-	(void)loop;
+
+	char buffer[4200];
+	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
+
+	if (bytes_recv = 0)
+	{
+		
+	}
+	if (bytes_recv > 0)
+	{
+		_requestBuffer.append(buffer, bytes_recv);
+
+		if(request_complete(_requestBuffer))
+		{
+			// handle_request()?
+		}
+	}
+
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
 
-ServerSocket::ServerSocket(Server_config* config)
+ListeningSocket::ListeningSocket(ServerConfig* config)
 : Socket(-1), _config(config)
 {
 	_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -105,13 +129,19 @@ ServerSocket::ServerSocket(Server_config* config)
 		closeFd();
 		throw std::runtime_error("listen failed");
 	}
-	std::cout << "ServerSocket fd: " << _fd << std::endl;
+	std::cout << "ListeningSocket fd: " << _fd << std::endl;
 }
 
-void ServerSocket::handle_read(Poll_loop& poll_loop)
+void ListeningSocket::handle_events(PollLoop& loop, short revents)
+{
+	if (revents & POLLIN)
+		accept_client(loop);
+}
+
+void ListeningSocket::accept_client(PollLoop& poll_loop)
 {
 
-	std::cout << "ServerSocket handle_read()" << std::endl;
+	std::cout << "ListeningSocket::accept_client()" << std::endl;
 	int client_fd = accept(_fd, NULL, NULL);
 	if (client_fd < 0)
 	{
@@ -126,11 +156,11 @@ void ServerSocket::handle_read(Poll_loop& poll_loop)
 	poll_loop.add_socket(socket, POLLIN);
 }
 
-void ServerSocket::handle_write(Poll_loop& loop)
-{
-	std::cout << "TODO: ServerSocket::handle_write()";
-	(void)loop;
-}
+// void ListeningSocket::handle_write(Poll_loop& loop)
+// {
+// 	std::cout << "TODO: ListeningSocket::handle_write()";
+// 	(void)loop;
+// }
 
 
 

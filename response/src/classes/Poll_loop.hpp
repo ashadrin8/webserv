@@ -8,7 +8,7 @@
 
 class Socket; //forward declaration
 
-class Poll_loop
+class PollLoop
 {
     private:
     std::vector<Socket*>	_sockets;
@@ -16,7 +16,7 @@ class Poll_loop
     Config&					_config;
 
     public:
-	Poll_loop(Config& config);
+	PollLoop(Config& config);
     void run();
     void add_socket(Socket* socket, short events);
     void remove_socket(size_t fds_index);

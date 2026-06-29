@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 11:46:20 by mrazem            #+#    #+#             */
-/*   Updated: 2026/06/26 20:37:53 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/06/29 12:04:47 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,7 @@
 #include "../classes/Socket.hpp"
 #include "../classes/Poll_loop.hpp"
 
-Config_error parse_config(std::ifstream &file, Config& config)
+ConfigError parse_config(std::ifstream &file, Config& config)
 {
 	(void)config;
 	(void) file;
@@ -38,7 +38,7 @@ Config_error parse_config(std::ifstream &file, Config& config)
 	return CONFIG_OK;
 }
 
-std::string config_error_message(enum Config_error error, const std::string &path)
+std::string config_error_message(enum ConfigError error, const std::string &path)
 {
 	switch(error)
 	{
@@ -58,13 +58,13 @@ std::string config_error_message(enum Config_error error, const std::string &pat
 }
 
 
-Config_error import_config(char *config_path, Config& config)
+ConfigError import_config(char *config_path, Config& config)
 {
 	std::ifstream file(config_path);
 	if(!file)
 		return CONFIG_ERR_OPEN_FAILED;
 
-	Config_error err = parse_config(file, config);
+	ConfigError err = parse_config(file, config);
 
 	if (err != CONFIG_OK)
 		return err;
@@ -75,7 +75,7 @@ Config_error import_config(char *config_path, Config& config)
 
 void fake_config(Config &config)
 {
-	Server_config fake_server;
+	ServerConfig fake_server;
 	
 	fake_server.listen = 8080;
 	fake_server.host = "127.0.0.1";
@@ -85,7 +85,7 @@ void fake_config(Config &config)
 	fake_server.client_max_body_size = 1000000;
 	fake_server.error_pages[404] = "./errors/404.html";
 
-	Location_config fake_loc;
+	LocationConfig fake_loc;
 	fake_loc.path = "/";
 	fake_loc.methods.push_back("GET");
 	fake_loc.methods.push_back("POST");
@@ -95,7 +95,7 @@ void fake_config(Config &config)
 	fake_server.locations.push_back(fake_loc);
 	config.servers.push_back(fake_server);
 
-	Server_config fake_server_2;
+	ServerConfig fake_server_2;
 	
 	fake_server_2.listen = 6969;
 	fake_server_2.host = "127.0.0.69";
@@ -106,7 +106,7 @@ void fake_config(Config &config)
 	fake_server_2.error_pages[404] = "./errors/404.html";
 	fake_server_2.error_pages[69] = "./errors/69.html";
 
-	Location_config fake_loc_2;
+	LocationConfig fake_loc_2;
 	fake_loc_2.path = "/";
 	fake_loc_2.methods.push_back("GET");
 	fake_loc_2.autoindex = false;
@@ -137,7 +137,7 @@ void print_methods(std::vector<std::string>& methods)
 	}
 	std::cout << std::endl;
 }
-void print_locations(std::vector<Location_config>& loc)
+void print_locations(std::vector<LocationConfig>& loc)
 {
 	std::cout << "Locations:" << std::endl;
 	for (auto it = loc.begin(); it != loc.end(); it++)
@@ -148,7 +148,7 @@ void print_locations(std::vector<Location_config>& loc)
 	}
 }
 
-void print_server_config(Server_config& sc)
+void print_server_config(ServerConfig& sc)
 {
 	std::cout << "Server name:	" << sc.server_name << std::endl; 
 	std::cout << "Host:Port	" << sc.host << ":" << sc.listen << std::endl;
@@ -184,7 +184,7 @@ int main(int ac, char **av)
 	
 // TODO: PARSE THE CONFIG
 	Config config;
-	Config_error err = import_config(av[1], config);
+	ConfigError err = import_config(av[1], config);
 	if (err != CONFIG_OK)
 	{
 		std::cerr << config_error_message(err, av[1]) << std::endl;
@@ -194,9 +194,9 @@ int main(int ac, char **av)
 
 	try
 	{
-		Poll_loop main_loop(config);
-		ServerSocket* srv_1 = new ServerSocket(&config.servers[0]);
-		ServerSocket* srv_2 = new ServerSocket(&config.servers[1]);
+		PollLoop main_loop(config);
+		ListeningSocket* srv_1 = new ListeningSocket(&config.servers[0]);
+		ListeningSocket* srv_2 = new ListeningSocket(&config.servers[1]);
 		main_loop.add_socket(srv_1, POLLIN);
 		main_loop.add_socket(srv_2, POLLIN);
 		main_loop.run();

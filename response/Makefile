@@ -3,7 +3,16 @@
 CXX			:= c++
 CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
-SRC			:= poll_main.cpp Response.cpp print_utils.cpp client_utils.cpp
+SRCDIR		:= src
+SRC			:= \
+			classes/Poll_loop.cpp \
+			classes/Response.cpp \
+			classes/Socket.cpp \
+			parsing/parse_config.cpp \
+
+INCDIRS		:= includes src/classes src/parsing
+INCLUDES	:= $(addprefix -I, $(INCDIRS))
+
 NAME		:= poll
 OBJDIR		:= obj
 OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
@@ -14,8 +23,9 @@ $(NAME): $(OBJ)
 	@$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
 	@echo "Compiled. \nrun with: ./$(NAME)"
 
-$(OBJDIR)/%.o: %.cpp | $(OBJDIR)
-	@$(CXX) $(CXXFLAGS) -c $< -o $@
+$(OBJDIR)/%.o: $(SRCDIR)/%.cpp
+	@mkdir -p $(dir $@)
+	@$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
 $(OBJDIR):
 	@mkdir -p $(OBJDIR)

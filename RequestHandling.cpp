@@ -12,11 +12,6 @@
 
 #include "RequestHandling.hpp"
 
-// Does the file exist?
-// Can we read it?
-// Is GET allowed here?
-// What MIME type is it?
-// What should the status be?
 
 Response handleRequest(Request& req) {
 	Response response;
@@ -31,6 +26,10 @@ Response handleRequest(Request& req) {
 		std::ifstream file(path, std::ios::binary);
 		if (!file) {
 			response.BadResponse(404);
+			return response;
+		}
+		if (access(path.c_str(), R_OK) != 0) {
+			response.BadResponse(403);
 			return response;
 		}
 		std::string extension; 

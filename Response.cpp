@@ -46,6 +46,16 @@ void Response::BadResponse(int error_code) {
 		</html>
 		)";
 	}
+	if (error_code == 403) {
+		std::cerr << "403: Forbidden" << std::endl;
+		body = R"(
+		<html>
+ 		 <body>
+   		 <h1>403 Forbidden</h1>
+ 		 </body>
+		</html>
+		)";
+	}
 }
 
 //serialization - converting an object into a byte stream

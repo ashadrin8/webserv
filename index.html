@@ -1,39 +1,17 @@
+<!DOCTYPE html>
 <html>
-<head>
-		<title>webserv</title>
-		<link rel="icon" href="/favicon.ico">
-</head>
-<body
-	style="background-color:#ffe6f2;
-        text-align:center;
-        font-family:Comic Sans MS;">
-	<audio id="player" controls autoplay>
-		<source src="/castaways.mp3" type="audio/mpeg">
-	</audio>
-	<!-- <audio id="player" src="castaways.mp3" controls></audio> -->
-	<button onclick="deleteMusic()">castAWAY</button>
-
-	<h1 style="color:hotpink;">hi babes!! are you having a good day?</h1>
-	<form action="/hello" method="POST">
-		<button type="submit">yes</button>
-	</form>
-	<img src="/ballet.jpg">
-	<!-- <footer>
-		<p>no rights reserved at all</p>
-	</footer> -->
-	<script>
-		function deleteMusic() {
-    	fetch('/castaways.mp3', {
-        	method: 'DELETE'
-    	})
-    	.then(response => {
-			console.log('DELETE status', response.status);
-        if (response.ok) {
-            	document.getElementById('player').remove();
-            	console.log('music deleted');
-       		}
-    	});
-	}
-	</script>
-</body>
+	<head>
+		<title> question </title>
+	</head>
+	<body>
+		<h2>choice machine</h2>
+		<p> Do you want an alligator, a strawberry, or a disappointment?</p>
+		<form id="form">
+			<input id="choice" type="text">
+			<input id="submit" type="submit">
+		</form>
+		<!-- //a place for java to drop the result -->
+		<div id="result"></div>
+		<script src="script.js"> </script>
+	</body>
 </html>

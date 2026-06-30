@@ -17,12 +17,13 @@ Response handleRequest(Request& req) {
 	Response response;
 	
 	response.version = req.version;
+	const std::string root = "./public";
 	
 	if (req.method == GET) {
 		response.status = 200;
 		if (req.path == "/")
 			req.path = "/index.html";
-		std::string path = "." + req.path;
+		std::string path = root + req.path;
 		std::ifstream file(path, std::ios::binary);
 		if (!file) {
 			response.BadResponse(404);
@@ -51,7 +52,7 @@ Response handleRequest(Request& req) {
 	}
 	if (req.method == DELETE) {
 		response.status = 204;
-				std::string path = "." + req.path;
+				std::string path = root + req.path;
 		//returns 0 at success
 		// int removal_result = std::remove(path.c_str());
 		// if (removal_result != 0) {

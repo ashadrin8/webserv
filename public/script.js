@@ -14,11 +14,11 @@ form.addEventListener("submit", function(event) {
 	const value = input.value;
 
 	if (value === "alligator") {
-		result.innerHTML = '<img src="alligator.jpg" alt="alligator">';
+		result.innerHTML = '<img src="/images/alligator.jpg" alt="alligator">';
 	} else if (value === "strawberry") {
-		result.innerHTML = '<img src="strawberry.jpg" alt="strawberry">';
+		result.innerHTML = '<img src="/images/strawberry.jpg" alt="strawberry">';
 	} else if (value === "disappointment") {
-		result.innerHTML = '<img src="disappointment.jpg" alt="disappointment">';
+		result.innerHTML = '<img src="/images/disappointment.jpg" alt="disappointment">';
 	}
 	else {
 		result.innerHTML = "<p>no " + value + "</p>";

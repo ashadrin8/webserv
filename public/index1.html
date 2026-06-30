@@ -8,7 +8,7 @@
         text-align:center;
         font-family:Comic Sans MS;">
 	<audio id="player" controls autoplay>
-		<source src="/castaways.mp3" type="audio/mpeg">
+		<source src="/audio/castaways.mp3" type="audio/mpeg">
 	</audio>
 	<!-- <audio id="player" src="castaways.mp3" controls></audio> -->
 	<button onclick="deleteMusic()">castAWAY</button>
@@ -17,13 +17,13 @@
 	<form action="/hello" method="POST">
 		<button type="submit">yes</button>
 	</form>
-	<img src="/ballet.jpg">
+	<img src="/images/ballet.jpg">
 	<!-- <footer>
 		<p>no rights reserved at all</p>
 	</footer> -->
 	<script>
 		function deleteMusic() {
-    	fetch('/castaways.mp3', {
+    	fetch('/audio/castaways.mp3', {
         	method: 'DELETE'
     	})
     	.then(response => {

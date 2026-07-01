@@ -1,20 +1,11 @@
-/* ************************************************************************** */
-/*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Response.hpp                                       :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/23 11:46:53 by mrazem            #+#    #+#             */
-/*   Updated: 2026/06/23 11:46:54 by mrazem           ###   ########.fr       */
-/*                                                                            */
-/* ************************************************************************** */
-
 #ifndef RESPONSE_HPP
 #define RESPONSE_HPP
 
-#include <map>
-#include <iostream>
+# include <map>
+# include <iostream>
+// # include "Request.hpp"
+// # include "MimeTypes.hpp"
+// # include "utils.hpp"
 
 
 class Response
@@ -27,6 +18,8 @@ class Response
 		std::string body;
 
 		std::string buildMeABuffer() const;
+		// void GoodResponse(Request& req, std::string& body_part);
+		void BadResponse(int error_code);
 };
 
 #endif

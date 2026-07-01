@@ -1,6 +1,7 @@
 #include "Socket.hpp"
 #include "Poll_loop.hpp"
 #include <poll.h>
+#include "Response.hpp"
 
 Socket::Socket(int fd)
 : _fd(fd)
@@ -48,6 +49,11 @@ int Socket::setNonblocking()
 // {
 // }
 
+bool ClientSocket::request_complete()
+{
+	std::string::size_type 	
+}
+
 void ClientSocket::handle_events(PollLoop& loop, short revents)
 {
 	if (revents & POLLIN)
@@ -72,16 +78,28 @@ void ClientSocket::handle_read(PollLoop& loop)
 	char buffer[4200];
 	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
 
-	if (bytes_recv = 0)
+	if (bytes_recv = 0) //transmission successfuly closed
 	{
 		
 	}
-	if (bytes_recv > 0)
+	if (bytes_recv > 0) //
 	{
 		_requestBuffer.append(buffer, bytes_recv);
 
-		if(request_complete(_requestBuffer))
+		if(request_complete())
 		{
+			Response response;
+			response.version = "HTTP/1.1";
+			response.status = 200;
+			response.reason = "OK";
+			response.headers["Content-Type"] = "text/plain";
+			response.headers["Connection"] = "close";
+			response.body = "hi babes!\n";
+			response.headers["Content-Length"] = std::to_string(response.body.size());
+
+			_responseBuffer = response.buildMeABuffer();
+			_bytesSent = 0;
+			
 			// handle_request()?
 		}
 	}

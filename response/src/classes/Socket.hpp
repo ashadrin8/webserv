@@ -41,6 +41,8 @@ class ClientSocket : public Socket
 		: Socket(fd), _bytesSent(0){};
 
 		//Poll handler
+
+		bool request_complete();
 		void handle_events(PollLoop& loop, short revents);
 };
 

@@ -5,7 +5,14 @@
 PollLoop::PollLoop(Config& config)
 :_config(config)
 {
+}
 
+PollLoop::~PollLoop()
+{
+	for (size_t i = 0; i < _sockets.size(); i++)
+		delete _sockets[i];
+	_sockets.clear();
+	_fds.clear();
 }
 
 //Register socket with the containers
@@ -22,8 +29,34 @@ void PollLoop::add_socket(Socket* socket, short events)
 
 void PollLoop::remove_socket(size_t fds_index)
 {
-	_fds.erase(_fds.begin()  + fds_index);
+	delete _sockets[fds_index];
+
+	_fds.erase(_fds.begin() + fds_index);
 	_sockets.erase(_sockets.begin() + fds_index);
+}
+
+void PollLoop::remove_socket_by_fd(int fd)
+{
+	for (size_t i = 0; i < _fds.size(); i++)
+	{
+		if (_fds[i].fd == fd)
+		{
+			remove_socket(i);
+			return;
+		}
+	}
+}
+
+void PollLoop::update_events(int fd, short events)
+{
+	for (auto it = _fds.begin(); it != _fds.end(); it++)
+	{
+		if (it->fd == fd)
+		{
+			it->events = events;
+			return;
+		}
+	}
 }
 
 void PollLoop::run()
@@ -46,4 +79,10 @@ void PollLoop::run()
 			i++;
 		}
 	}
+}
+
+
+Config& PollLoop::getConfig()
+{
+	return _config;
 }

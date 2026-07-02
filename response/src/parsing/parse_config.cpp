@@ -195,8 +195,8 @@ int main(int ac, char **av)
 	try
 	{
 		PollLoop main_loop(config);
-		ListeningSocket* srv_1 = new ListeningSocket(&config.servers[0]);
-		ListeningSocket* srv_2 = new ListeningSocket(&config.servers[1]);
+		ListeningSocket* srv_1 = new ListeningSocket(config.servers[0]);
+		ListeningSocket* srv_2 = new ListeningSocket(config.servers[1]);
 		main_loop.add_socket(srv_1, POLLIN);
 		main_loop.add_socket(srv_2, POLLIN);
 		main_loop.run();

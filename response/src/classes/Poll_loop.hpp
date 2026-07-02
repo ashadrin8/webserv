@@ -17,13 +17,17 @@ class PollLoop
 
     public:
 	PollLoop(Config& config);
+    ~PollLoop();
+
     void run();
     void add_socket(Socket* socket, short events);
     void remove_socket(size_t fds_index);
+    void update_events(int _fd, short events);
+
+    void remove_socket_by_fd(int fd);
+    Config& getConfig();
+
 
 };
-
-
-
 
 #endif

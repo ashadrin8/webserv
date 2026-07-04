@@ -15,3 +15,4 @@
 # include <string>
 
 std::string getReason(int status);
+std::string trim_spaces(const std::string& line);

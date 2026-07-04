@@ -57,18 +57,6 @@ void Request::parseRequestLine(std::string& request_line) {
 		method = DELETE;
 }
 
-std::string trim_spaces(const std::string& line) {
-	std::string trimmed;
-	size_t start = 0;
-	size_t end = line.size();
-	while (start < end && line[start] == ' ')
-		start++;
-	while (end > start && line[end - 1] == ' ')
-		end--;
-	trimmed = line.substr(start, end - start);
-	return trimmed;
-}
-
 void Request::process_headline(std::string& line) {
 	if (line.empty())
 		return;

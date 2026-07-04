@@ -25,3 +25,17 @@ std::string getReason(int status) {
 		default: return "Unknown";
 	}
 }
+
+std::string trim_spaces(const std::string& line) {
+	std::string trimmed;
+	size_t start = 0;
+	size_t end = line.size();
+	while (start < end && 
+			(line[start] == ' ' || line[start] == '\t'))
+		start++;
+	while (end > start && 
+			(line[end - 1] == ' ' || line[end - 1] == '\t'))
+		end--;
+	trimmed = line.substr(start, end - start);
+	return trimmed;
+}

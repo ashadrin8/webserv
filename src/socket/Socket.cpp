@@ -1,0 +1,37 @@
+#include "Socket.hpp"
+#include "EventLoop.hpp"
+#include <poll.h>
+#include "Response.hpp"
+
+Socket::Socket(int fd)
+: _fd(fd)
+{
+}
+Socket::~Socket()
+{
+	closeFd();
+}
+void Socket::closeFd()
+{
+	if (_fd >= 0)
+	{
+		close(_fd);
+		_fd = -1;
+	}
+}
+
+int Socket::getFd() const
+{
+	return _fd;
+}
+
+int Socket::setNonblocking()
+{
+	int flags = fcntl(_fd, F_GETFL, 0);
+	if (flags == -1)
+		return -1;
+	flags |= O_NONBLOCK;
+	if (fcntl(_fd, F_SETFL, flags) == -1)
+		return -1;
+	return 0;
+}

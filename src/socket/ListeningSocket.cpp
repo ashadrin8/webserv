@@ -1,0 +1,75 @@
+#include <poll.h>
+#include "ListeningSocket.hpp"
+#include "ClientSocket.hpp"
+#include "EventLoop.hpp"
+
+///////////////////////////////////////////////////////////////////////////////
+//SERVER SOCKET
+
+ListeningSocket::ListeningSocket(ServerConfig& config)
+: Socket(-1), _config(config)
+{
+	_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+	if (_fd < 0)
+		throw std::runtime_error("socket failed");
+
+	// take care of the address in use situation
+	int opt = 1;
+	if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+	{
+		closeFd();
+		throw std::runtime_error("setsockopt failed");
+	}
+
+	if (setNonblocking() < 0)
+	{
+		closeFd();
+		throw std::runtime_error("fcntl failed");
+	}
+
+	// TODO: make it IPv6 and 4 flexible - look into hints thing again
+	sockaddr_in address{};
+	address.sin_family = AF_INET;
+	address.sin_port = htons(_config.listen);
+	address.sin_addr.s_addr = INADDR_ANY;//TODO
+
+	if (bind(_fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0)
+	{
+		closeFd();
+		throw std::runtime_error("bind failed");
+	}
+
+	if (listen(_fd, SOMAXCONN) < 0)
+	{
+		closeFd();
+		throw std::runtime_error("listen failed");
+	}
+	std::cout << "ListeningSocket fd: " << _fd << std::endl;
+}
+
+void ListeningSocket::handle_events(EventLoop& loop, short revents)
+{
+	if (revents & POLLIN)
+		accept_client(loop);
+}
+
+void ListeningSocket::accept_client(EventLoop& poll_loop)
+{
+
+	std::cout << "ListeningSocket::accept_client()" << std::endl;
+	int client_fd = accept(_fd, NULL, NULL);
+	if (client_fd < 0)
+	{
+		throw std::runtime_error("accept failed");
+	}
+	ClientSocket* socket = new ClientSocket(client_fd, _config);
+	if (socket->setNonblocking() < 0)
+	{
+		delete socket;
+		throw std::runtime_error("fcntl failed on client socket");
+	}
+	poll_loop.add_socket(socket, POLLIN);
+}
+
+
+

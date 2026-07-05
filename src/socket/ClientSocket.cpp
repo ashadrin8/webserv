@@ -1,50 +1,12 @@
-#include "Socket.hpp"
-#include "EventLoop.hpp"
+#include "ClientSocket.hpp"
 #include <poll.h>
-#include "Response.hpp"
+#include <EventLoop.hpp>
+#include <Response.hpp>
+#include <cerrno>
+#include <cstring>
 
-Socket::Socket(int fd)
-: _fd(fd)
-{
-}
-Socket::~Socket()
-{
-	closeFd();
-}
-void Socket::closeFd()
-{
-	if (_fd >= 0)
-	{
-		close(_fd);
-		_fd = -1;
-	}
-}
 
-int Socket::getFd() const
-{
-	return _fd;
-}
-
-int Socket::setNonblocking()
-{
-	int flags = fcntl(_fd, F_GETFL, 0);
-	if (flags == -1)
-		return -1;
-	flags |= O_NONBLOCK;
-	if (fcntl(_fd, F_SETFL, flags) == -1)
-		return -1;
-	return 0;
-}
-
-///////////////////////////////////////////////////////////////////////////////
-//CLIENT SOCKET
-
-// ClientSocket::ClientSocket()
-// : Socket(-1)
-// {
-// }
-
-ClientSocket::ClientSocket(int fd, ServerConfig& config)
+ClientSocket::ClientSocket(int fd, const ServerConfig& config)
 : Socket(fd), _config(config), _bytesSent(0)
 {
 }
@@ -79,9 +41,9 @@ bool ClientSocket::request_complete()
 	if (header_end == std::string::npos)
 		return false;
 	
-		size_t body_start = header_end + 4;
-		std::string headers = _requestBuffer.substr(0, header_end);
-		size_t content_length = get_content_length(headers);
+	size_t body_start = header_end + 4;
+	std::string headers = _requestBuffer.substr(0, header_end);
+	size_t content_length = get_content_length(headers);
 
 	return (_requestBuffer.size() >= body_start + content_length);
 }
@@ -188,74 +150,3 @@ void ClientSocket::handle_read(EventLoop& loop)
 		return;
 	}
 }
-
-///////////////////////////////////////////////////////////////////////////////
-//SERVER SOCKET
-
-ListeningSocket::ListeningSocket(ServerConfig& config)
-: Socket(-1), _config(config)
-{
-	_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-	if (_fd < 0)
-		throw std::runtime_error("socket failed");
-
-	// take care of the address in use situation
-	int opt = 1;
-	if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-	{
-		closeFd();
-		throw std::runtime_error("setsockopt failed");
-	}
-
-	if (setNonblocking() < 0)
-	{
-		closeFd();
-		throw std::runtime_error("fcntl failed");
-	}
-
-	// TODO: make it IPv6 and 4 flexible - look into hints thing again
-	sockaddr_in address{};
-	address.sin_family = AF_INET;
-	address.sin_port = htons(_config.listen);
-	address.sin_addr.s_addr = INADDR_ANY;//TODO
-
-	if (bind(_fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0)
-	{
-		closeFd();
-		throw std::runtime_error("bind failed");
-	}
-
-	if (listen(_fd, SOMAXCONN) < 0)
-	{
-		closeFd();
-		throw std::runtime_error("listen failed");
-	}
-	std::cout << "ListeningSocket fd: " << _fd << std::endl;
-}
-
-void ListeningSocket::handle_events(EventLoop& loop, short revents)
-{
-	if (revents & POLLIN)
-		accept_client(loop);
-}
-
-void ListeningSocket::accept_client(EventLoop& poll_loop)
-{
-
-	std::cout << "ListeningSocket::accept_client()" << std::endl;
-	int client_fd = accept(_fd, NULL, NULL);
-	if (client_fd < 0)
-	{
-		throw std::runtime_error("accept failed");
-	}
-	ClientSocket* socket = new ClientSocket(client_fd, _config);
-	if (socket->setNonblocking() < 0)
-	{
-		delete socket;
-		throw std::runtime_error("fcntl failed on client socket");
-	}
-	poll_loop.add_socket(socket, POLLIN);
-}
-
-
-

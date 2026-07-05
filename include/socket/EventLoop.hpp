@@ -4,7 +4,7 @@
 
 #include <vector>
 #include <poll.h>
-#include "../parsing/webserv.hpp"
+#include "Config.hpp"
 
 class Socket; //forward declaration
 

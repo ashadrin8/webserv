@@ -1,17 +1,56 @@
-NAME = webs
+# **************************************************************************** #
+#                                                                              #
+#                                                         :::      ::::::::    #
+#    Makefile                                           :+:      :+:    :+:    #
+#                                                     +:+ +:+         +:+      #
+#    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
+#                                                 +#+#+#+#+#+   +#+            #
+#    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
+#    Updated: 2026/07/05 11:37:24 by mrazem           ###   ########.fr        #
+#                                                                              #
+# **************************************************************************** #
 
-CXX = g++
-CXXFLAGS = -Iinclude
 
-SRCS = src/*.cpp
+CXX			:= c++
+CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
+SRCDIR		:= src
+SRC			:= \
+			test/test_multiple_servers.cpp \
+			socket/Socket.cpp \
+			socket/ClientSocket.cpp \
+			socket/ListeningSocket.cpp \
+			socket/EventLoop.cpp \
+			http/Response.cpp \
+			utils/utils.cpp
+			
+
+INCDIRS		:= include include/socket include/config include/http include/routing include/cgi include/utils
+INCLUDES	:= $(addprefix -I, $(INCDIRS))
+
+NAME		:= webserv
+OBJDIR		:= obj
+OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
 
 all: $(NAME)
+$(NAME): $(OBJ)
+	@$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
+	@echo "Compiled. \nrun with: .$(NAME)"
 
-$(NAME):
-	$(CXX) $(CXXFLAGS) $(SRCS) -o web
+$(OBJDIR)/%.o: $(SRCDIR)/%.cpp
+	@mkdir -p $(dir $@)
+	@$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
-fclean:
-	rm -f web
+$(OBJDIR):
+	@mkdir -p $(OBJDIR)
 
-re: fclean $(NAME)
+# Clean rules
+clean:
+	@rm -rf $(OBJDIR)
+
+fclean: clean
+	@rm -rf $(NAME)
+
+re: fclean all
+
+.PHONY: all clean fclean re

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   HttpException.hpp                                  :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:52:30 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/06/23 10:52:31 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/07/05 14:03:32 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -51,8 +51,8 @@
 
 class HttpException : public std::exception {
 	protected:
-		std::string _message;
 		int _code;
+		std::string _message;
 	public:
 		HttpException(int err_code, const std::string& message);
 		virtual ~HttpException();

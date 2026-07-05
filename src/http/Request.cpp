@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/06/23 10:53:23 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/07/05 14:07:47 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,17 +57,18 @@ void Request::parseRequestLine(std::string& request_line) {
 		method = DELETE;
 }
 
-std::string trim_spaces(const std::string& line) {
-	std::string trimmed;
-	size_t start = 0;
-	size_t end = line.size();
-	while (start < end && line[start] == ' ')
-		start++;
-	while (end > start && line[end - 1] == ' ')
-		end--;
-	trimmed = line.substr(start, end - start);
-	return trimmed;
-}
+//MULTIPLE DEFINITIONS?
+// std::string trim_spaces(const std::string& line) {
+// 	std::string trimmed;
+// 	size_t start = 0;
+// 	size_t end = line.size();
+// 	while (start < end && line[start] == ' ')
+// 		start++;
+// 	while (end > start && line[end - 1] == ' ')
+// 		end--;
+// 	trimmed = line.substr(start, end - start);
+// 	return trimmed;
+// }
 
 void Request::process_headline(std::string& line) {
 	if (line.empty())

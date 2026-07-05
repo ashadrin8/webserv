@@ -17,6 +17,7 @@
 #include <string>
 #include <sstream>
 #include <algorithm>
+#include "utils.hpp"
 
 //class is better because you can't accidentally use enum as integer
 //no intermixing or colliding with other identifiers

@@ -4,6 +4,8 @@
 #include <Response.hpp>
 #include <cerrno>
 #include <cstring>
+#include "HttpException.hpp"
+#include "RequestHandling.hpp"
 
 
 ClientSocket::ClientSocket(int fd, const ServerConfig& config)
@@ -124,19 +126,36 @@ void ClientSocket::handle_read(EventLoop& loop)
 		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl; 
 		if(request_complete())
 		{
+			Request req;
+			Response res;
+			try {
+				req.parse(_requestBuffer);
+				res = handleRequest(req);
+			}
+			catch (const HttpException &e)
+			{
+				std::cout << e.what() << std::endl;
+				//we don't know if req is parsed - so manually so far
+				res.version = "HTTP/1.1";
+				res.BadResponse(e.getErrCode());
+				// std::string res_buffer = res.buildMeABuffer();
+				// send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);
+				// close (client_fd);
+				// continue ;
+			}
 			// TODO: RESPONSE HANDLER?
 			// Parse request and build a response?
-			Response response;
-			response.version = "HTTP/1.1";
-			response.status = 200;
-			response.reason = "OK";
-			response.headers["Content-Type"] = "text/plain";
-			response.headers["Connection"] = "close";
-			response.body.assign(50 * 1024 * 1024, 'A');
-			// response.body = "hi babes!\n";
-			response.headers["Content-Length"] = std::to_string(response.body.size());
 
-			_responseBuffer = response.buildMeABuffer();
+			// Response response;
+			// response.version = "HTTP/1.1";
+			// response.status = 200;
+			// response.reason = "OK";
+			// response.headers["Content-Type"] = "text/plain";
+			// response.headers["Connection"] = "close";
+			// response.body.assign(50 * 1024 * 1024, 'A');
+			// // response.body = "hi babes!\n";
+			// response.headers["Content-Length"] = std::to_string(response.body.size());
+			_responseBuffer = res.buildMeABuffer();
 			_bytesSent = 0;
 			loop.update_events(_fd, POLLOUT);
 		}

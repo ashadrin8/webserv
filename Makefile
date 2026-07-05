@@ -6,7 +6,7 @@
 #    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/07/05 11:37:24 by mrazem           ###   ########.fr        #
+#    Updated: 2026/07/05 14:06:51 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -16,12 +16,17 @@ CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
 SRC			:= \
-			test/test_multiple_servers.cpp \
+			test/test_website_multi_s.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \
 			socket/EventLoop.cpp \
 			http/Response.cpp \
+			http/HttpException.cpp \
+			http/Request.cpp \
+			http/RequestHandling.cpp \
+			http/MimeTypes.cpp \
+			config/ServerConfig.cpp \
 			utils/utils.cpp
 			
 

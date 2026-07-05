@@ -8,15 +8,24 @@
 #include "Response.hpp"
 #include "RequestHandling.hpp"
 #include "HttpException.hpp"
+#include "ServerConfig.hpp"
 
 int main() {
+	conf config; 
+	try {
+	config = parseConfig();
+	}
+	catch (ConfigException &e) {
+		std::cerr << "Error: " << e.what() << std::endl;
+		return -1;
+	}
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (fd < 0)
 		return -1; 
 
 	sockaddr_in address{};
 	address.sin_family = AF_INET;
-	address.sin_port = htons(8080);
+	address.sin_port = htons(config.port);
 	address.sin_addr.s_addr = INADDR_ANY;
 
 	bind(fd, (sockaddr *)&address, sizeof(address));

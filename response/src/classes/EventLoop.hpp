@@ -1,5 +1,5 @@
-#ifndef POLL_LOOP_HPP
-#define POLL_LOOP_HPP
+#ifndef EVENTLOOP_HPP
+#define EVENTLOOP_HPP
 
 
 #include <vector>
@@ -8,7 +8,7 @@
 
 class Socket; //forward declaration
 
-class PollLoop
+class EventLoop
 {
     private:
     std::vector<Socket*>	_sockets;
@@ -16,8 +16,8 @@ class PollLoop
     Config&					_config;
 
     public:
-	PollLoop(Config& config);
-    ~PollLoop();
+	EventLoop(Config& config);
+    ~EventLoop();
 
     void run();
     void add_socket(Socket* socket, short events);

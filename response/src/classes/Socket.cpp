@@ -1,5 +1,5 @@
 #include "Socket.hpp"
-#include "Poll_loop.hpp"
+#include "EventLoop.hpp"
 #include <poll.h>
 #include "Response.hpp"
 
@@ -86,7 +86,7 @@ bool ClientSocket::request_complete()
 	return (_requestBuffer.size() >= body_start + content_length);
 }
 
-void ClientSocket::handle_events(PollLoop& loop, short revents)
+void ClientSocket::handle_events(EventLoop& loop, short revents)
 {
 	if (revents & (POLLERR | POLLHUP | POLLNVAL))
 	{
@@ -99,7 +99,7 @@ void ClientSocket::handle_events(PollLoop& loop, short revents)
 		handle_write(loop);
 }
 
-void ClientSocket::handle_write(PollLoop& loop)
+void ClientSocket::handle_write(EventLoop& loop)
 {
 	// (void)loop;
 	// std::cout << "TODO: ClientSocket::handle_write()" << std::endl;
@@ -140,7 +140,7 @@ void ClientSocket::handle_write(PollLoop& loop)
 	}
 }
 
-void ClientSocket::handle_read(PollLoop& loop)
+void ClientSocket::handle_read(EventLoop& loop)
 {
 	// std::cout << "TODO: ClientSocket::handle_read()" << std::endl;
 	// std::cout << _fd << std::endl;
@@ -233,13 +233,13 @@ ListeningSocket::ListeningSocket(ServerConfig& config)
 	std::cout << "ListeningSocket fd: " << _fd << std::endl;
 }
 
-void ListeningSocket::handle_events(PollLoop& loop, short revents)
+void ListeningSocket::handle_events(EventLoop& loop, short revents)
 {
 	if (revents & POLLIN)
 		accept_client(loop);
 }
 
-void ListeningSocket::accept_client(PollLoop& poll_loop)
+void ListeningSocket::accept_client(EventLoop& poll_loop)
 {
 
 	std::cout << "ListeningSocket::accept_client()" << std::endl;

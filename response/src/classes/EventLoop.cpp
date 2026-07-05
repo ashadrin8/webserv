@@ -1,13 +1,13 @@
-#include "Poll_loop.hpp"
+#include "EventLoop.hpp"
 #include "Socket.hpp"
 #include <stdexcept>
 
-PollLoop::PollLoop(Config& config)
+EventLoop::EventLoop(Config& config)
 :_config(config)
 {
 }
 
-PollLoop::~PollLoop()
+EventLoop::~EventLoop()
 {
 	for (size_t i = 0; i < _sockets.size(); i++)
 		delete _sockets[i];
@@ -16,7 +16,7 @@ PollLoop::~PollLoop()
 }
 
 //Register socket with the containers
-void PollLoop::add_socket(Socket* socket, short events)
+void EventLoop::add_socket(Socket* socket, short events)
 {
 	pollfd sock_poll;
 	sock_poll.fd = socket->getFd();
@@ -27,7 +27,7 @@ void PollLoop::add_socket(Socket* socket, short events)
 	_fds.push_back(sock_poll);
 }
 
-void PollLoop::remove_socket(size_t fds_index)
+void EventLoop::remove_socket(size_t fds_index)
 {
 	delete _sockets[fds_index];
 
@@ -35,7 +35,7 @@ void PollLoop::remove_socket(size_t fds_index)
 	_sockets.erase(_sockets.begin() + fds_index);
 }
 
-void PollLoop::remove_socket_by_fd(int fd)
+void EventLoop::remove_socket_by_fd(int fd)
 {
 	for (size_t i = 0; i < _fds.size(); i++)
 	{
@@ -47,7 +47,7 @@ void PollLoop::remove_socket_by_fd(int fd)
 	}
 }
 
-void PollLoop::update_events(int fd, short events)
+void EventLoop::update_events(int fd, short events)
 {
 	for (auto it = _fds.begin(); it != _fds.end(); it++)
 	{
@@ -59,7 +59,7 @@ void PollLoop::update_events(int fd, short events)
 	}
 }
 
-void PollLoop::run()
+void EventLoop::run()
 {
 	while (true)
 	{
@@ -82,7 +82,7 @@ void PollLoop::run()
 }
 
 
-Config& PollLoop::getConfig()
+Config& EventLoop::getConfig()
 {
 	return _config;
 }

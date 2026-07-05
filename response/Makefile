@@ -5,7 +5,7 @@ CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
 SRC			:= \
-			classes/Poll_loop.cpp \
+			classes/EventLoop.cpp \
 			classes/Response.cpp \
 			classes/Socket.cpp \
 			parsing/parse_config.cpp \

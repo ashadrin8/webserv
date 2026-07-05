@@ -8,7 +8,7 @@
 #include "webserv.hpp"
 
 //Fwd declarations
-class PollLoop;
+class EventLoop;
 
 //Basic Socket class
 class Socket
@@ -21,7 +21,7 @@ class Socket
 		virtual ~Socket();
 
 		int getFd() const;
-		virtual void handle_events(PollLoop& loop, short revents) = 0;
+		virtual void handle_events(EventLoop& loop, short revents) = 0;
 		void closeFd();
 		int setNonblocking();
 };
@@ -29,8 +29,8 @@ class Socket
 class ClientSocket : public Socket
 {
 	private:
-		void handle_read(PollLoop& loop);
-		void handle_write(PollLoop& loop);
+		void handle_read(EventLoop& loop);
+		void handle_write(EventLoop& loop);
 		const ServerConfig&		_config;
 
 	public:
@@ -41,7 +41,7 @@ class ClientSocket : public Socket
 		ClientSocket(int fd, ServerConfig& config);
 
 		//Poll handler
-		void handle_events(PollLoop& loop, short revents);
+		void handle_events(EventLoop& loop, short revents);
 		bool request_complete();
 
 		const ServerConfig& getConfig() const
@@ -55,11 +55,11 @@ class ListeningSocket : public Socket
 {
 	private:
 		ServerConfig&	_config;//TODO: turn into a vector so it can support multiple sites on the same ip:port pair
-		void accept_client(PollLoop& loop);
+		void accept_client(EventLoop& loop);
 
 	public:
 		ListeningSocket(ServerConfig& config);
-		void handle_events(PollLoop& loop, short revents);
+		void handle_events(EventLoop& loop, short revents);
 };
 
 #endif

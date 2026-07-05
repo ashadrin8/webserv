@@ -14,7 +14,7 @@
 #include <iostream>
 #include <fstream>
 #include "../classes/Socket.hpp"
-#include "../classes/Poll_loop.hpp"
+#include "../classes/EventLoop.hpp"
 
 ConfigError parse_config(std::ifstream &file, Config& config)
 {
@@ -194,7 +194,7 @@ int main(int ac, char **av)
 
 	try
 	{
-		PollLoop main_loop(config);
+		EventLoop main_loop(config);
 		ListeningSocket* srv_1 = new ListeningSocket(config.servers[0]);
 		ListeningSocket* srv_2 = new ListeningSocket(config.servers[1]);
 		main_loop.add_socket(srv_1, POLLIN);

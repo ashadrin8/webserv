@@ -1,0 +1,25 @@
+#ifndef RESPONSE_HPP
+#define RESPONSE_HPP
+
+# include <map>
+# include <iostream>
+// # include "Request.hpp"
+// # include "MimeTypes.hpp"
+// # include "utils.hpp"
+
+
+class Response
+{
+	public:
+		std::string version;
+		int status;
+		std::string reason;
+		std::map<std::string, std::string> headers;
+		std::string body;
+
+		std::string buildMeABuffer() const;
+		// void GoodResponse(Request& req, std::string& body_part);
+		void BadResponse(int error_code);
+};
+
+#endif

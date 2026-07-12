@@ -7,7 +7,7 @@
 
 # include "utils.hpp"
 
-struct conf {
+struct Config {
 	int port;
 	std::string host;
 	std::string root;
@@ -22,6 +22,6 @@ class ConfigException : std::exception {
 		const char* what() const throw() {return _message.c_str();};
 };
 
-void parseServer(std::ifstream& file, conf& config);
-void parseDirective(std::string line, conf& config);
-conf parseConfig();
+void parseServer(std::ifstream& file, Config& config);
+void parseDirective(std::string line, Config& config);
+Config parseConfig();

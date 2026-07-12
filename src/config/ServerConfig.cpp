@@ -1,8 +1,8 @@
 #include "ServerConfig.hpp"
 
 //either passed as an argument on a command line or as a default path
-conf parseConfig() {
-	conf config;
+Config parseConfig() {
+	Config config;
 
 	std::ifstream file("./etc/webserv.conf");
 	if (!file) {
@@ -19,7 +19,7 @@ conf parseConfig() {
 	return config;
 }
 
-void parseServer(std::ifstream& file, conf& config) {
+void parseServer(std::ifstream& file, Config& config) {
 	std::string line;
 	std::string trimmed;
 
@@ -36,7 +36,7 @@ void parseServer(std::ifstream& file, conf& config) {
 	throw ConfigException("incomplete config file");
 }
 
-void parseDirective(std::string line, conf& config) {
+void parseDirective(std::string line, Config& config) {
 	std::string name;
 	std::string value;
 

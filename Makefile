@@ -16,7 +16,7 @@ CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
 SRC			:= \
-			test/test_website_multi_s.cpp \
+			test/test_config.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \

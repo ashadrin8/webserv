@@ -12,7 +12,7 @@
 
 #include "utils.hpp"
 #include "Config.hpp" //B
-#include "ServerConfig.hpp" //A
+// #include "ServerConfig.hpp" //A
 
 std::string getReason(int status) {
 	switch (status) {
@@ -42,31 +42,31 @@ std::string trim_spaces(const std::string& line) {
 	return trimmed;
 }
 
-//A
-//Takes A populates B struct with A data
-void fake_config_A_to_B(conf &config_A, Config& config_B)
-{
-	ServerConfig fake_server;
+// //A
+// //Takes A populates B struct with A data
+// void fake_config_A_to_B(conf &config_A, Config& config_B)
+// {
+// 	ServerConfig fake_server;
 	
-	// Currently parsed
-	fake_server.listen = config_A.port;
-	fake_server.host = config_A.host;
-	fake_server.root = config_A.root;
-	fake_server.index = config_A.index;
+// 	// Currently parsed
+// 	fake_server.listen = config_A.port;
+// 	fake_server.host = config_A.host;
+// 	fake_server.root = config_A.root;
+// 	fake_server.index = config_A.index;
 
-	fake_server.client_max_body_size = 1000000;
-	fake_server.error_pages[404] = "./errors/404.html";
+// 	fake_server.client_max_body_size = 1000000;
+// 	fake_server.error_pages[404] = "./errors/404.html";
 
-	LocationConfig fake_loc;
-	fake_loc.path = "/";
-	fake_loc.methods.push_back("GET");
-	fake_loc.methods.push_back("POST");
-	fake_loc.methods.push_back("DELETE");
-	fake_loc.autoindex = false;
+// 	LocationConfig fake_loc;
+// 	fake_loc.path = "/";
+// 	fake_loc.methods.push_back("GET");
+// 	fake_loc.methods.push_back("POST");
+// 	fake_loc.methods.push_back("DELETE");
+// 	fake_loc.autoindex = false;
 
-	fake_server.locations.push_back(fake_loc);
-	config_B.servers.push_back(fake_server);
-}
+// 	fake_server.locations.push_back(fake_loc);
+// 	config_B.servers.push_back(fake_server);
+// }
 
 //B
 void fake_config_B(Config &config)

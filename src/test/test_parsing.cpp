@@ -14,13 +14,23 @@ enum TokenType
 
 struct Token
 {
-	TokenType	type;
-	std::string value;
-	std::size_t	line;
+	TokenType	_type;
+	std::string _value;
+	std::size_t	_line;
 
 	Token(TokenType token_type, const std::string token_value, std::size_t token_line)
-	: type(token_type), value(token_value), line(token_line)
+	: _type(token_type), _value(token_value), _line(token_line)
 	{}
+	std::string print_type()
+	{
+		if(_type == SEMICOLON)
+			return "SEMICOLON";
+		if(_type == CLOSED_BRACE)
+			return "CLOSED_BRACE";
+		if(_type == OPEN_BRACE)
+			return "OPEN_BRACE";
+		return("WORD");
+	}
 };
 
 //char by char?
@@ -52,9 +62,15 @@ std::vector<Token> tokenize(char* input)
 
 void print_tokens(std::vector<Token>& tokens)
 {
+	int index = 0;
 	for(auto i = tokens.begin(); i != tokens.end(); ++i)
 	{
-		std::cout << i->value << std::endl;
+		std::cout << "-------------------------------" << std::endl;
+		std::cout << "Token:	" << index << std::endl;
+		std::cout << "Value:	" << i->_value << std::endl;
+		std::cout << "Type:	" << i->print_type() << std::endl;
+		std::cout << "Line:	" << i->_line << std::endl;
+		index++;
 	}
 }
 
@@ -140,7 +156,6 @@ int main(int ac, char** av)
 	{
 		std::cerr << "Missing config" << std::endl;
 	}
-
 
 	// TEMPORARY
 	// 

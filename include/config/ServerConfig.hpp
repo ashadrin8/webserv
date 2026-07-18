@@ -18,7 +18,7 @@
 struct LocationConfig {
 	std::string path;
 	std::string root;
-	std::vector<std::string> methods;
+	std::vector<std::string> methods;	
 	bool autoindex = false;
 	bool cgi = false;
 };
@@ -35,11 +35,16 @@ struct ServerConfig {
 	std::vector<LocationConfig> locations;
 };
 
-class ConfigException : std::exception {
+class ConfigException : public std::exception {
 	private:
 		std::string _message;
 	public:
-		ConfigException(std::string msg) : _message(msg) {};
+		ConfigException(std::string msg, size_t line)
+		{
+			std::ostringstream stream;
+			stream << msg << "; line: " << line;
+			_message = stream.str();
+		};
 		const char* what() const throw() {return _message.c_str();};
 };
 

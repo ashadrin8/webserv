@@ -6,7 +6,7 @@
 #    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/07/16 17:06:36 by mrazem           ###   ########.fr        #
+#    Updated: 2026/07/18 19:17:21 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -26,7 +26,7 @@ SRC			:= \
 			http/Request.cpp \
 			http/RequestHandling.cpp \
 			http/MimeTypes.cpp \
-			config/ServerConfig.cpp \
+			config/Parser.cpp \
 			utils/utils.cpp
 			
 

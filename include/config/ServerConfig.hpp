@@ -42,7 +42,13 @@ class ConfigException : public std::exception {
 		ConfigException(std::string msg, size_t line)
 		{
 			std::ostringstream stream;
-			stream << msg << "; line: " << line;
+			stream << "Line:" << line << "; " << msg;
+			_message = stream.str();
+		};
+		ConfigException(std::string msg, std::string expected, size_t line)
+		{
+			std::ostringstream stream;
+			stream << "Line:" << line << "; " << msg << "; Expected: " << expected << "; ";
 			_message = stream.str();
 		};
 		const char* what() const throw() {return _message.c_str();};

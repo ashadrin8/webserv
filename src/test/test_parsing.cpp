@@ -131,7 +131,8 @@ int main(int ac, char** av)
 		std::vector<Token> token_vec = tokenize_3(file);
 		Parser a(token_vec);
 		// a.printTokens();
-		ServerConfig b = a.parseServer();
+		Config conf = a.parseConfig();
+		// ServerConfig b = a.parseServer();
 	}
 	catch(const std::exception& e)
 	{

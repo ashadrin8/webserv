@@ -27,7 +27,7 @@ void Parser::advance()
  const Token& Parser::currentToken() const
  {
 	if (atEnd())
-		throw ConfigException("unexpected end of config", currentToken()._line);
+		throw ConfigException("unexpected end of config", currentLine());
 	return _tokens[_current];
  }
 
@@ -42,23 +42,55 @@ void Parser::expect(const std::string& expected)
 
 	advance();//consume the token
 }
+size_t Parser::currentLine() const
+{
+	if(!atEnd())//if not at the end
+		return currentToken()._line;
+	if(!_tokens.empty())//if vector isnt empty and at the end
+		return (_tokens.back()._line);//return last
+	throw std::runtime_error("Empty Token vector");//empty vector	
+}
 
-std::string Parser::consumeWord()
+
+
+Token Parser::consumeWordToken()
 {
 	if (atEnd())
-		throw ConfigException("unexpected end of configuration", currentToken()._line);
+		throw ConfigException("unexpected end of configuration", currentLine());
 	if (currentToken()._type != WORD)
 	{
 		std::string message;
 		message = "expected a value, got: '" + currentToken()._value + "'";
-		throw ConfigException(message, currentToken()._line);
+		throw ConfigException(message, currentLine());
 	}
 	
-	std::string word = currentToken()._value;
+	Token token = currentToken();
 	advance();
-	return word;
+	return token;
 }
 
+Config	Parser::parseConfig()
+{
+	Config config;
+
+	// if(_tokens.empty())
+	// 	throw ConfigException("Config file is empty", "server", currentLine());
+
+	while(!atEnd())
+	{
+		if (currentToken()._value == "server")
+			config.servers.push_back(parseServer());
+		else
+		{
+			std::cout << "parseConfig()" << std::endl;
+			throw ConfigException("Unexpected start: " + currentToken()._value , "server", currentLine());
+		}
+	}
+
+	if (config.servers.empty())
+		throw ConfigException("Config must contain a server block", "server", 1);
+	return config;
+}
 
 
 
@@ -74,18 +106,17 @@ ServerConfig Parser::parseServer()
 		if (currentToken()._value == "location")
 			server.locations.push_back(parseLocation());//start parsing Location
 		else
-			parseDirective(server);
+			parseServerDirective(server);
 
 		// std::cout << currentToken()._value << std::endl;
 		// advance();
 	}
-
 	expect("}");
 	return server;
 }
 
 
-void Parser::printDirective(ServerConfig& server)
+void Parser::printServerDirective(ServerConfig& server)
 {
 	std::cout << "Port:			" << server.port << std::endl;
 	std::cout << "Host:			" << server.host << std::endl;
@@ -98,19 +129,124 @@ void Parser::printDirective(ServerConfig& server)
 	std::cout << "locations.size():	" << server.locations.size() << std::endl;
 }
 
-int Parser::parsePort(std::string port)
+int Parser::parsePort(const Token& token) const
 {
-	(void)port;
-	return (999);
+	std::string value = token._value;
+
+	// std::cout << value[9] << std::endl;
+
+
+	// for (size_t i = 0; i < value.size(); i++);
+	// {
+	// 	if (value[i] > 9 || value[i] < 0);
+	// }
+	// token._value
+
+
+
+	// (void)port;
+	return (99);
 }
 
-void Parser::parseDirective(ServerConfig& server)
+void Parser::parseServerDirective(ServerConfig& server)
 {
-	expect("listen");
-	std::string value = consumeWord();
-	expect(";");
-	server.port = parsePort(value);
-}
+	const Token&	token = consumeWordToken();
+	std::string		value = token._value;
+	size_t			line = token._line;
+
+	if (value == "listen")
+		parseListenDirective(server);
+	else if (value == "host")
+		parseHostDirective(server);
+	else if (value == "server_name")
+		parseServerNameDirective(server);
+	else if (value == "root")
+		parseRootDirective(server);
+	else if (value == "index")
+		parseIndexDirective(server);
+	else if (value == "client_max_body_size")
+		parseMaxBodySizeDirective(server);
+	else if (value == "error_page")
+		parseErrorPageDirective(server);
+	else
+	{
+		std::cout << "currentToken: " << currentToken()._value << std::endl;  
+		throw ConfigException("uknown server directive", line);
+	}
+	}
+
+	void Parser::parseListenDirective(ServerConfig& server)
+	{
+		std::cout << "parseListenDirective(): " << currentToken()._value << std::endl;
+		if (atEnd())
+			throw ConfigException("Missing token after listen", currentLine());
+
+		const Token& token = currentToken(); 
+		if(token._type != WORD)
+			throw ConfigException("Missing token after listen", "Port Number", token._line);
+
+		server.port = parsePort(token);
+		
+		advance();
+		expect(";");	
+	}
+
+	void Parser::parseHostDirective(ServerConfig& server)
+	{
+		std::cout << "parseHostDirective():	" << currentToken()._value << std::endl;
+
+		advance();
+		expect(";");
+		(void)server;
+	}
+
+
+	void Parser::parseServerNameDirective(ServerConfig& server)
+	{
+		std::cout << "parseServerNameDirective():	" << currentToken()._value << std::endl;
+		(void)server;
+		advance();
+		expect(";");
+	}
+
+	void Parser::parseRootDirective(ServerConfig& server)
+	{
+		std::cout << "parseRootDirective():	" << currentToken()._value << std::endl;
+		(void)server;
+		advance();
+		expect(";");
+	}
+
+	void Parser::parseIndexDirective(ServerConfig& server)
+	{
+		std::cout << "parseIndexDirective():	" << currentToken()._value << std::endl;
+		(void)server;
+		advance();
+		expect(";");
+	}
+
+	void Parser::parseMaxBodySizeDirective(ServerConfig& server)
+	{
+		std::cout << "parseMaxBodySizeDirective():	" << currentToken()._value << std::endl;
+		(void)server;
+		advance();
+		expect(";");
+	}
+
+	void Parser::parseErrorPageDirective(ServerConfig& server)
+	{
+		std::cout << "parseErrorPageDirective():	" << currentToken()._value << std::endl;
+		(void)server;
+		advance();
+		expect(";");
+	}
+
+
+
+
+
+
+
 
 LocationConfig Parser::parseLocation()
 {
@@ -128,8 +264,6 @@ LocationConfig Parser::parseLocation()
 	expect("}");
 	return location;
 }
-
-
 
 
  //consumes tokens with advance() - just for testing atEnd() and advance()

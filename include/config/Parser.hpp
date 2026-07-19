@@ -42,13 +42,14 @@ class Parser
 {
 	private:
 		const std::vector<Token>&	_tokens;//Tokens vector from tokenize()
-		std::size_t					_current;//index for lookup, _current +1, current -1, gets next and previous?
+		std::size_t					_current;//index for lookup
 
 		void 			advance();
 		bool 			atEnd() const;
+		size_t			currentLine() const;
 		const Token& 	currentToken() const;
 		void 			expect(const std::string& expected);
-		std::string 	consumeWord();
+		Token			consumeWordToken();
 
 
 	public:
@@ -59,16 +60,27 @@ class Parser
 		// 
 		// 
 		ServerConfig	parseServer();
-		void 			parseDirective(ServerConfig& server);
-		void			printDirective(ServerConfig& server);
+		void 			parseServerDirective(ServerConfig& server);
+		void			parseListenDirective(ServerConfig& server);
+		void 			parseHostDirective(ServerConfig& server);
+		void 			parseServerNameDirective(ServerConfig& server);
+		void 			parseRootDirective(ServerConfig& server);
+		void 			parseIndexDirective(ServerConfig& server);
+		void 			parseMaxBodySizeDirective(ServerConfig& server);
+		void 			parseErrorPageDirective(ServerConfig& server);
+		void			printServerDirective(ServerConfig& server);
+
 
 
 		LocationConfig	parseLocation();
 		void			parseLocationDirective(LocationConfig& location);
+		
+
 
 
 		// 
-		int parsePort(std::string port);
+		// int parsePort(std::string port);
+		int parsePort(const Token& token) const;
 		int parseHost(std::string host);
 
 

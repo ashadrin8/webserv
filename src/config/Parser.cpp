@@ -1,5 +1,6 @@
 #include "Parser.hpp"
 #include "ServerConfig.hpp"
+#include <arpa/inet.h>
 
 Parser::Parser(const std::vector<Token>& tokens)
 :_tokens(tokens), _current(0)
@@ -51,8 +52,6 @@ size_t Parser::currentLine() const
 	throw std::runtime_error("Empty Token vector");//empty vector	
 }
 
-
-
 Token Parser::consumeWordToken()
 {
 	if (atEnd())
@@ -73,17 +72,14 @@ Config	Parser::parseConfig()
 {
 	Config config;
 
-	// if(_tokens.empty())
-	// 	throw ConfigException("Config file is empty", "server", currentLine());
-
 	while(!atEnd())
 	{
 		if (currentToken()._value == "server")
 			config.servers.push_back(parseServer());
 		else
 		{
-			std::cout << "parseConfig()" << std::endl;
-			throw ConfigException("Unexpected start: " + currentToken()._value , "server", currentLine());
+			// std::cout << "parseConfig()" << std::endl;
+			throw ConfigException("Unexpected token at top level: \"" + currentToken()._value + "\"" , "server or EOF", currentLine());
 		}
 	}
 
@@ -133,19 +129,21 @@ int Parser::parsePort(const Token& token) const
 {
 	std::string value = token._value;
 
-	// std::cout << value[9] << std::endl;
+	// Check if only digits 
+	for (size_t i = 0; i < value.size(); ++i)
+	{
+		std::cout << value[i];
+		if (value[i] > '9' || value[i] < '0')
+		{
+			throw ConfigException("Invalid Port Number: can only contain positive digits", token._line);
+		}
+	}
 
-
-	// for (size_t i = 0; i < value.size(); i++);
-	// {
-	// 	if (value[i] > 9 || value[i] < 0);
-	// }
-	// token._value
-
-
-
-	// (void)port;
-	return (99);
+	//Check Range
+	int port = stoi(value);
+	if (port < 1 || port > 65535)
+		throw ConfigException("Invalid Port Number: must be between 1 and 65535", token._line);
+	return (port);
 }
 
 void Parser::parseServerDirective(ServerConfig& server)
@@ -177,7 +175,6 @@ void Parser::parseServerDirective(ServerConfig& server)
 
 	void Parser::parseListenDirective(ServerConfig& server)
 	{
-		std::cout << "parseListenDirective(): " << currentToken()._value << std::endl;
 		if (atEnd())
 			throw ConfigException("Missing token after listen", currentLine());
 
@@ -186,6 +183,7 @@ void Parser::parseServerDirective(ServerConfig& server)
 			throw ConfigException("Missing token after listen", "Port Number", token._line);
 
 		server.port = parsePort(token);
+		std::cout << "parseListenDirective(): " << server.port << std::endl;
 		
 		advance();
 		expect(";");	
@@ -195,9 +193,29 @@ void Parser::parseServerDirective(ServerConfig& server)
 	{
 		std::cout << "parseHostDirective():	" << currentToken()._value << std::endl;
 
+		if(atEnd())
+			throw ConfigException("Missing Token after host", currentLine());
+		
+		const Token& token = currentToken();
+		
+		if(token._type != WORD)
+			throw ConfigException("Missing Token after host", "Host address", currentLine());
+
+		//validate address with inet_pton()
+		struct	in_addr address;
+		int		result = inet_pton(AF_INET, token._value.c_str(), &address);
+
+		if(result == 0)
+			throw ConfigException("Invalid IPv4 address", token._line);
+
+		if(result == -1)
+			throw ConfigException("inet_pton failed", token._line);
+		std::cout << result << std::endl;
+
+		server.host = token._value;
+
 		advance();
 		expect(";");
-		(void)server;
 	}
 
 
@@ -243,11 +261,6 @@ void Parser::parseServerDirective(ServerConfig& server)
 
 
 
-
-
-
-
-
 LocationConfig Parser::parseLocation()
 {
 	expect("location");
@@ -282,5 +295,56 @@ void Parser::printTokens()
 		std::cout << "Type:	" << token.print_type() << std::endl;
 		std::cout << "Line:	" << token._line << std::endl;
 		advance();
+	}
+}
+//Print Config structure
+void printConfig(Config& config) {
+	for (size_t i = 0; i < config.servers.size(); i++)
+	{
+		const ServerConfig& server = config.servers[i];
+
+		std::cout << "========== SERVER " << i + 1 << " ==========" << std::endl;
+		std::cout << "listen: " << server.port << std::endl;
+		std::cout << "host: " << server.host << std::endl;
+		std::cout << "server_name: " << server.server_name << std::endl;
+		std::cout << "root: " << server.root << std::endl;
+		std::cout << "index: " << server.index << std::endl;
+		std::cout << "client_max_body_size: " << server.client_max_body_size << std::endl;
+
+		std::cout << "locations:" << std::endl;
+
+		for (size_t j = 0; j < server.locations.size(); j++)
+		{
+			const LocationConfig& location = server.locations[j];
+
+			std::cout << "  ---------- location " << j << " ----------" << std::endl;
+			std::cout << "  path: " << location.path << std::endl;
+			std::cout << "  root: " << location.root << std::endl;
+
+			std::cout << "  methods: ";
+			for (size_t k = 0; k < location.methods.size(); k++)
+			{
+				std::cout << location.methods[k];
+				if (k + 1 < location.methods.size())
+					std::cout << ", ";
+			}
+			std::cout << std::endl;
+
+			std::cout << "  autoindex: ";
+			if (location.autoindex)
+				std::cout << "on";
+			else
+				std::cout << "off";
+			std::cout << std::endl;
+
+			std::cout << "  cgi: ";
+			if (location.cgi)
+				std::cout << "on";
+			else
+				std::cout << "off";
+			std::cout << std::endl;
+		}
+
+		std::cout << std::endl;
 	}
 }

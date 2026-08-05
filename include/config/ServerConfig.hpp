@@ -24,15 +24,28 @@ struct LocationConfig {
 };
 
 struct ServerConfig {
-	int port = 8080;
-	std::string host;
-	std::string server_name;
-	std::string root;
-	std::string index;
-	int client_max_body_size = 1024*1024; //1MB
-	bool autoindex = false;
-	std::map<int, std::string> error_pages;
+	int 						port;
+	std::string 				host;
+	std::string 				server_name;
+	std::string 				root;
+	std::string 				index;
+	int 						client_max_body_size;
+	bool 						autoindex;
+
+	std::map<int, std::string> 	error_pages;
 	std::vector<LocationConfig> locations;
+
+	//default constructor for an empty server
+	ServerConfig()
+		:port(8080),
+		host("0.0.0.0"),
+		server_name(""),
+		root("./www"),
+		index("index.html"),
+		client_max_body_size(1024*1024),
+		autoindex(false)
+	{
+	}
 };
 
 class ConfigException : public std::exception {

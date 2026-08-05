@@ -132,6 +132,7 @@ int main(int ac, char** av)
 		Parser a(token_vec);
 		// a.printTokens();
 		Config conf = a.parseConfig();
+		printConfig(conf);
 		// ServerConfig b = a.parseServer();
 	}
 	catch(const std::exception& e)

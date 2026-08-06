@@ -91,5 +91,7 @@ class Parser
 			// get_current();??
 };
 
+void printConfig(Config& config);
+
 
 #endif

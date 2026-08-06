@@ -1,5 +1,5 @@
 #include "Parser.hpp"
-#include "ServerConfig.hpp"
+#include "Config.hpp"
 #include <arpa/inet.h>
 
 Parser::Parser(const std::vector<Token>& tokens)

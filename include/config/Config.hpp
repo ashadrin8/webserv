@@ -1,57 +1,79 @@
-/* ************************************************************************** */
-/*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Config.hpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/06/23 11:46:47 by mrazem            #+#    #+#             */
-/*   Updated: 2026/07/05 14:06:18 by mrazem           ###   ########.fr       */
-/*                                                                            */
-/* ************************************************************************** */
+#pragma once
 
-#ifndef CONFIG_HPP
-#define CONFIG_HPP
+# include <string>
+# include <iostream>
+# include <fstream>
+# include <sstream>
+# include <vector>
+# include <map>
 
-#include <vector>
-#include <map>
-#include <iostream>
+# include "utils.hpp"
 
-enum ConfigError
-{
-	CONFIG_OK = 0,
-	CONFIG_ERR_MISSING_ARGUMENT,
-	CONFIG_ERR_OPEN_FAILED,
-	CONFIG_ERR_READ_FAILED,
-	CONFIG_ERR_PARSE_FAILED,
-	CONFIG_ERR_INVALID_PORT,
-	CONFIG_ERR_UKNOWN
-};
+// enum Method {
+// 	GET,
+// 	POST,
+// 	DELETE
+// };
 
-struct LocationConfig
-{
+struct LocationConfig {
 	std::string path;
-	std::vector<std::string> methods;
-	bool autoindex;
-};
-
-struct ServerConfig
-{
-	int listen;
-	std::string host;
-	std::string server_name;
-
 	std::string root;
-	std::string index;
-
-	size_t client_max_body_size;
-	std::map<int, std::string> error_pages;
-	std::vector<LocationConfig> locations;
+	std::vector<std::string> methods;	
+	bool autoindex = false;
+	bool cgi = false;
 };
 
-struct Config
-{
+struct ServerConfig {
+	int 						port;
+	std::string 				host;
+	std::string 				server_name;
+	std::string 				root;
+	std::string 				index;
+	int 						client_max_body_size;
+	bool 						autoindex;
+
+	std::map<int, std::string> 	error_pages;
+	std::vector<LocationConfig> locations;
+
+	//default constructor for an empty server
+	ServerConfig()
+		:port(8080),
+		host(""),//empty, because 0.0.0.0 is only wildcard for ipv4; create_candidates() fills it
+		server_name(""),
+		root("./www"),
+		index("index.html"),
+		client_max_body_size(1024*1024),
+		autoindex(false)
+	{
+	}
+};
+
+class ConfigException : public std::exception {
+	private:
+		std::string _message;
+	public:
+		ConfigException(std::string msg, size_t line)
+		{
+			std::ostringstream stream;
+			stream << "Line:" << line << "; " << msg;
+			_message = stream.str();
+		};
+		ConfigException(std::string msg, std::string expected, size_t line)
+		{
+			std::ostringstream stream;
+			stream << "Line:" << line << "; " << msg << "; Expected: " << expected << "; ";
+			_message = stream.str();
+		};
+		const char* what() const throw() {return _message.c_str();};
+};
+
+struct Config {
 	std::vector<ServerConfig> servers;
 };
 
-#endif
+void parseServer(std::ifstream& file, ServerConfig& config);
+void parseLocation(std::string line, LocationConfig& location, std::ifstream& file);
+void parseDirective(std::string line, ServerConfig& config);
+void parseLocationDirective(std::string line, LocationConfig& location);
+Config parseConfig();
+void printConfig(Config& config);

@@ -3,6 +3,11 @@
 #include <netdb.h>
 #include <iostream>
 #include <unistd.h>
+#include "Config.hpp"
+#include "Socket.hpp"
+#include "ListeningSocket.hpp"
+#include "EventLoop.hpp"
+
 
 std::string print_fam(int family)
 {
@@ -72,30 +77,91 @@ void print_outcome(addrinfo& hints, addrinfo* results)
 
 
 }
+void fake_config(Config &config)
+{
+	ServerConfig fake_server;	
+	fake_server.port = 8080;
+	fake_server.host = "::1";
+	fake_server.server_name = "localhost";
+	fake_server.root = "./www";
+	fake_server.index = "index.html";
+	fake_server.client_max_body_size = 1000000;
+	fake_server.error_pages[404] = "./errors/404.html";
 
+	LocationConfig fake_loc;
+	fake_loc.path = "/";
+	fake_loc.methods.push_back("GET");
+	fake_loc.methods.push_back("POST");
+	fake_loc.methods.push_back("DELETE");
+	fake_loc.autoindex = false;
+	
+	fake_server.locations.push_back(fake_loc);
+	config.servers.push_back(fake_server);
+
+	ServerConfig fake_server_2;	
+	fake_server_2.port = 6969;
+	fake_server_2.host = "127.0.0.69";
+	fake_server_2.server_name = "get_nuddles";
+	fake_server_2.root = "./www";
+	fake_server_2.index = "index.html";
+	fake_server_2.client_max_body_size = 1000000;
+	fake_server_2.error_pages[404] = "./errors/404.html";
+	fake_server_2.error_pages[69] = "./errors/69.html";
+
+	LocationConfig fake_loc_2;
+	fake_loc_2.path = "/";
+	fake_loc_2.methods.push_back("GET");
+	fake_loc_2.autoindex = false;
+	
+	fake_server_2.locations.push_back(fake_loc_2);
+
+	config.servers.push_back(fake_server_2);
+}
 
 int main()
 {
-	addrinfo hints{};
-	hints.ai_family = AF_UNSPEC;
-	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_protocol = IPPROTO_TCP;
-	hints.ai_flags = AI_PASSIVE;
+	Config config;
+	fake_config(config);
 
-	addrinfo* results = nullptr;
-	
-	short port = 8080;
-	std::string service = std::to_string(port);
-	
-	int status = getaddrinfo(nullptr, service.c_str(), &hints, &results);
-	if (status != 0)
+	try
 	{
-		std::cerr << "getai failed: " << gai_strerror(status) << std::endl;
-		return 1; 
+		EventLoop main_loop(config);
+		ListeningSocket* srv_1 = new ListeningSocket(config.servers[0]);
+		ListeningSocket* srv_2 = new ListeningSocket(config.servers[1]);
+		main_loop.add_socket(srv_1, POLLIN);
+		main_loop.add_socket(srv_2, POLLIN);
+		main_loop.run();
 	}
-
-	print_outcome(hints, results);
-	freeaddrinfo(results);
-
+	catch(const std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+	}
 	return 0;
 }
+
+
+// int main()
+// {
+// 	addrinfo hints{};
+// 	hints.ai_family = AF_UNSPEC;
+// 	hints.ai_socktype = SOCK_STREAM;
+// 	hints.ai_protocol = IPPROTO_TCP;
+// 	hints.ai_flags = AI_PASSIVE;
+
+// 	addrinfo* results = nullptr;
+	
+// 	short port = 8080;
+// 	std::string service = std::to_string(port);
+	
+// 	int status = getaddrinfo(nullptr, service.c_str(), &hints, &results);
+// 	if (status != 0)
+// 	{
+// 		std::cerr << "getai failed: " << gai_strerror(status) << std::endl;
+// 		return 1; 
+// 	}
+
+// 	print_outcome(hints, results);
+// 	freeaddrinfo(results);
+
+// 	return 0;
+// }

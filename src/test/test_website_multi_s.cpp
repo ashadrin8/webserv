@@ -8,13 +8,13 @@
 #include "Response.hpp"
 #include "RequestHandling.hpp"
 #include "HttpException.hpp"
-#include "ServerConfig.hpp"
+#include "Config.hpp"
 #include "EventLoop.hpp"
 #include "ListeningSocket.hpp"
 
 
 int main() {
-	conf config; 
+	Config config; 
 	try {
 	config = parseConfig();
 	}
@@ -28,8 +28,8 @@ int main() {
 
 //TODO: PARSING - Final Config structure, support multiple servers?
 	Config fake;
-	// fake_config_B(fake);
-	fake_config_A_to_B(config, fake);
+	fake_config_B(fake);
+	// fake_config_A_to_B(config, fake);
 ///////////////////////////////////////////////////////////////////////////////////////////
 	
 	try

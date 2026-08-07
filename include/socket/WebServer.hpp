@@ -20,6 +20,8 @@ class WebServer
     ~WebServer();
 
     void init();
+    addrinfo* create_candidates(const std::string& host, int port);
+
 
     void add_socket(Socket* socket, short events);
     void remove_socket(size_t fds_index);
@@ -31,5 +33,7 @@ class WebServer
 
 
 };
+
+
 
 #endif

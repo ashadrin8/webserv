@@ -1,17 +1,66 @@
 #include "WebServer.hpp"
 #include "Socket.hpp"
+#include "ListeningSocket.hpp"
 #include <stdexcept>
+#include <netdb.h>
+#include <sys/types.h>
+#include <sys/socket.h>
 
 WebServer::WebServer(Config& config)
 :_config(config)
 {
 }
 
+addrinfo* WebServer::create_candidates(const std::string& host, int port)
+{
+	addrinfo hints{};
+	hints.ai_family = AF_UNSPEC;
+	hints.ai_socktype = SOCK_STREAM;
+	hints.ai_protocol = IPPROTO_TCP;
+	hints.ai_flags = AI_PASSIVE;
+
+	addrinfo* results = nullptr;
+
+	const char* node;
+	if (host.empty())
+		node = nullptr;
+	else
+		node = host.c_str();
+	
+	std::string service = std::to_string(port);
+	int status = getaddrinfo(node, service.c_str(), &hints, &results);
+	if (status != 0)
+	{
+		throw std::runtime_error("getaddrinfo failed could not resolve host '" + host + "': " + gai_strerror(status));
+	}
+	return results;
+}
+
 void WebServer::init()
 {
-	// examine ServerConfigs
+	for (size_t i = 0; i < _config.servers.size(); i++)
+	{
+		ServerConfig& curr_config = _config.servers[i];
+
+		addrinfo* candidates = create_candidates(curr_config.host, curr_config.port);
+		for (addrinfo* curr = candidates; curr != nullptr; curr = curr->ai_next)
+		{
+			// check if exists already; lookup sockets for address:port combo
+			for (auto it = _sockets.begin(); it != _sockets.end(); it++)
+			{
+				ListeningSocket* listener;
+				listener = static_cast<ListeningSocket*>(*it);
+				listener->
+			}
+
+		} 
+		
+
+
+	}
+	// checkout ServerConfigs
 	// getaddrinfo()
-	// loop Candidates
+	// loop over Candidates
 	//	-create ListeningSockets();
 	// 	-add them to poll;
 

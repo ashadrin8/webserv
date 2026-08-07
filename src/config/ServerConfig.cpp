@@ -1,4 +1,4 @@
-#include "ServerConfig.hpp"
+#include "Config.hpp"
 
 //either passed as an argument on a command line or as a default path
 Config parseConfig() {

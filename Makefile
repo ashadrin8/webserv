@@ -6,7 +6,7 @@
 #    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/08/06 12:22:40 by mrazem           ###   ########.fr        #
+#    Updated: 2026/08/07 13:44:26 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -16,7 +16,7 @@ CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
 SRC			:= \
-			test/test_hints.cpp \
+			test/test_config_multi.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \

@@ -1,5 +1,5 @@
-#ifndef EVENTLOOP_HPP
-#define EVENTLOOP_HPP
+#ifndef WEBSERVER_HPP
+#define WEBSERVER_HPP
 
 
 #include <vector>
@@ -8,7 +8,7 @@
 
 class Socket; //forward declaration
 
-class EventLoop
+class WebServer
 {
     private:
     std::vector<Socket*>	_sockets;
@@ -16,15 +16,17 @@ class EventLoop
     Config&					_config;
 
     public:
-	EventLoop(Config& config);
-    ~EventLoop();
+	WebServer(Config& config);
+    ~WebServer();
 
-    void run();
+    void init();
+
     void add_socket(Socket* socket, short events);
     void remove_socket(size_t fds_index);
     void update_events(int _fd, short events);
-
     void remove_socket_by_fd(int fd);
+    void run();
+
     Config& getConfig();
 
 

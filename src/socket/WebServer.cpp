@@ -1,13 +1,29 @@
-#include "EventLoop.hpp"
+#include "WebServer.hpp"
 #include "Socket.hpp"
 #include <stdexcept>
 
-EventLoop::EventLoop(Config& config)
+WebServer::WebServer(Config& config)
 :_config(config)
 {
 }
 
-EventLoop::~EventLoop()
+void WebServer::init()
+{
+	// examine ServerConfigs
+	// getaddrinfo()
+	// loop Candidates
+	//	-create ListeningSockets();
+	// 	-add them to poll;
+
+
+
+
+}
+
+
+
+
+WebServer::~WebServer()
 {
 	for (size_t i = 0; i < _sockets.size(); i++)
 		delete _sockets[i];
@@ -16,7 +32,7 @@ EventLoop::~EventLoop()
 }
 
 //Register socket with the containers
-void EventLoop::add_socket(Socket* socket, short events)
+void WebServer::add_socket(Socket* socket, short events)
 {
 	pollfd sock_poll;
 	sock_poll.fd = socket->getFd();
@@ -27,7 +43,7 @@ void EventLoop::add_socket(Socket* socket, short events)
 	_fds.push_back(sock_poll);
 }
 
-void EventLoop::remove_socket(size_t fds_index)
+void WebServer::remove_socket(size_t fds_index)
 {
 	delete _sockets[fds_index];
 
@@ -35,7 +51,7 @@ void EventLoop::remove_socket(size_t fds_index)
 	_sockets.erase(_sockets.begin() + fds_index);
 }
 
-void EventLoop::remove_socket_by_fd(int fd)
+void WebServer::remove_socket_by_fd(int fd)
 {
 	for (size_t i = 0; i < _fds.size(); i++)
 	{
@@ -47,7 +63,7 @@ void EventLoop::remove_socket_by_fd(int fd)
 	}
 }
 
-void EventLoop::update_events(int fd, short events)
+void WebServer::update_events(int fd, short events)
 {
 	for (auto it = _fds.begin(); it != _fds.end(); it++)
 	{
@@ -59,7 +75,7 @@ void EventLoop::update_events(int fd, short events)
 	}
 }
 
-void EventLoop::run()
+void WebServer::run()
 {
 	while (true)
 	{
@@ -82,7 +98,7 @@ void EventLoop::run()
 }
 
 
-Config& EventLoop::getConfig()
+Config& WebServer::getConfig()
 {
 	return _config;
 }

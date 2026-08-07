@@ -4,7 +4,7 @@
 #include <vector>
 
 #include <Parser.hpp>
-#include "ServerConfig.hpp"
+#include "Config.hpp"
 
 
 // enum TokenType

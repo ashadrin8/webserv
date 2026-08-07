@@ -39,6 +39,22 @@ BEFORE 1PM:
 - implement hints for ipv4 and ipv6 with getaddrinfo!
 - parse listen and host correctly with the new struct
 
+
+WEBSERV class init()
+1. resolve host + port with getaddrinfo()
+2. loop through every returned candidate
+3. identify the candidate's actual endpoint
+   - address family
+   - IP address
+   - port
+4. check whether you already have a ListeningSocket for that endpoint
+5. if yes:
+      add this ServerConfig to that listener's config vector
+6. if no:
+      create a new ListeningSocket for that candidate
+      add this ServerConfig to it
+      add the listener to poll
+
 //////////////////////////////////////////////////////////////////////////////////
 
 DONE:

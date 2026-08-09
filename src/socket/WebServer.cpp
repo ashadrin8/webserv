@@ -36,38 +36,46 @@ addrinfo* WebServer::create_candidates(const std::string& host, int port)
 	return results;
 }
 
-// void WebServer::init()
-// {
-// 	for (size_t i = 0; i < _config.servers.size(); i++)
-// 	{
-// 		ServerConfig& curr_config = _config.servers[i];
+bool WebServer::isValidHost(addrinfo* candidate)
+{
+	
 
-// 		addrinfo* candidates = create_candidates(curr_config.host, curr_config.port);
-// 		for (addrinfo* curr = candidates; curr != nullptr; curr = curr->ai_next)
-// 		{
-// 			// check if exists already; lookup sockets for address:port combo
-// 			for (auto it = _sockets.begin(); it != _sockets.end(); it++)
-// 			{
-// 				ListeningSocket* listener;
-// 				listener = static_cast<ListeningSocket*>(*it);
-// 				listener->
-// 			}
 
-// 		} 
+	return true;
+
+}
+
+void WebServer::init()
+{
+	for (size_t i = 0; i < _config.servers.size(); i++)
+	{
+		ServerConfig& curr_config = _config.servers[i];
+
+		addrinfo* candidates = create_candidates(curr_config.host, curr_config.port);
+		for (addrinfo* curr = candidates; curr != nullptr; curr = curr->ai_next)
+		{
+			if (isValidHost(curr))
+			{
+
+			}
+			// check if exists already; lookup sockets for address:port, and family combo
+
+
+		} 
 		
 
 
-// 	}
-	// checkout ServerConfigs
-	// getaddrinfo()
-	// loop over Candidates
-	//	-create ListeningSockets();
-	// 	-add them to poll;
+	}
+	checkout ServerConfigs
+	getaddrinfo()
+	loop over Candidates
+		-create ListeningSockets();
+		-add them to poll;
 
 
 
 
-// }
+}
 
 
 

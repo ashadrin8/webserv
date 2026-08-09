@@ -22,6 +22,7 @@ class WebServer
 
     void init();
     addrinfo* create_candidates(const std::string& host, int port);
+    bool WebServer::isValidHost(addrinfo* candidate);
 
 
     void add_socket(Socket* socket, short events);
@@ -31,8 +32,6 @@ class WebServer
     void run();
 
     Config& getConfig();
-
-
 };
 
 

@@ -58,7 +58,7 @@ void ListeningSocket::accept_client(WebServer& server)
 	{
 		throw std::runtime_error("accept failed");
 	}
-	ClientSocket* socket = new ClientSocket(client_fd, _config);
+	ClientSocket* socket = new ClientSocket(client_fd, _configs);
 	if (socket->setNonblocking() < 0)
 	{
 		delete socket;

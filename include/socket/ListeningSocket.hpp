@@ -10,16 +10,20 @@
 class ListeningSocket : public Socket
 {
 	private:
-		void accept_client(EventLoop& loop);
+		void accept_client(WebServer& server);
 		// addrinfo* create_candidates(const std::string& host , int port);
 		// bool try_candidate(addrinfo* candidate);
+		std::vector<ServerConfig&> _configs;
 
 	public:
-		std::vector<ServerConfig&> _configs;
-		ListeningSocket(ServerConfig& config);
-		void handle_events(EventLoop& loop, short revents);
+		ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs);
+		void add_serv_config(ServerConfig& config);
+		// ListeningSocket(ServerConfig& config);
+		void handle_events(WebServer& server, short revents);
 		std::vector<ServerConfig&> getConfigs() const;
-};
+
+
+	};
 
 #endif
 

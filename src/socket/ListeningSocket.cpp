@@ -9,35 +9,47 @@
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
 
-
-ListeningSocket::ListeningSocket(ServerConfig& config)
-: Socket(-1), _config(config)
+ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs)
+: Socket(-1)
 {
-	addrinfo* candidates = create_candidates(_config.host, _config.port);
-
-	bool bound = false;
-
-	for (addrinfo* curr = candidates; curr != nullptr; curr = curr->ai_next)
+	_fd = socket(candidate.ai_family, candidate.ai_socktype, candidate.ai_protocol);
+	if (_fd < 0)
 	{
-		if (try_candidate(curr))
-		{
-			bound = true;
-			break;
-		}
+		throw std::runtime_error("socket");
 	}
-	freeaddrinfo(candidates);
 	
-	if(!bound)
-		throw std::runtime_error("failed to bind to any candidates");
+	int opt = 1;
+	if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+	{
+		closeFd();
+		throw std::runtime_error("setsockopt");
+	}
+
+	if (setNonblocking() < 0)
+	{
+		closeFd();
+		throw std::runtime_error("setNonblocking()");
+	}
+	if (bind(_fd, candidate.ai_addr, candidate.ai_addrlen) < 0)
+	{
+		closeFd();
+		throw std::runtime_error("bind failed");
+	}
+	if (listen(_fd, SOMAXCONN) < 0)
+	{
+		closeFd();
+		throw std::runtime_error("listen");
+	}
+	add_serv_config(configs);
 }
 
-void ListeningSocket::handle_events(EventLoop& loop, short revents)
+void ListeningSocket::handle_events(WebServer& server , short revents)
 {
 	if (revents & POLLIN)
-		accept_client(loop);
+		accept_client(server);
 }
 
-void ListeningSocket::accept_client(EventLoop& poll_loop)
+void ListeningSocket::accept_client(WebServer& server)
 {
 
 	std::cout << "ListeningSocket::accept_client()" << std::endl;
@@ -52,7 +64,7 @@ void ListeningSocket::accept_client(EventLoop& poll_loop)
 		delete socket;
 		throw std::runtime_error("fcntl failed on client socket");
 	}
-	poll_loop.add_socket(socket, POLLIN);
+	server.add_socket(socket, POLLIN);
 }
 
 
@@ -83,34 +95,7 @@ addrinfo* ListeningSocket::create_candidates(const std::string& host , int port)
 	return (results);
 }
 
-bool ListeningSocket::try_candidate(addrinfo* candidate)
+void ListeningSocket::add_serv_config(ServerConfig& config)
 {
-	_fd = socket(candidate->ai_family, candidate->ai_socktype, candidate->ai_protocol);
-	
-	if (_fd < 0)
-		return false;
-
-	int opt = 1;
-	if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-	{
-		closeFd();
-		return false;
-	}
-
-	if (setNonblocking() < 0)
-	{
-		closeFd();
-		return false;
-	}
-	if (bind(_fd, candidate->ai_addr, candidate->ai_addrlen) < 0)
-	{
-		closeFd();
-		return false;
-	}
-	if (listen(_fd, SOMAXCONN) < 0)
-	{
-		closeFd();
-		return false;
-	}
-	return true;
+	_configs.push_back(config);
 }

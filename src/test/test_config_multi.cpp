@@ -1,4 +1,4 @@
-#include "Server.hpp"
+#include "WebServer.hpp"
 #include "Config.hpp"
 
 // void printConfig(Config& config) {
@@ -77,8 +77,12 @@ int main()
 
 	try
 	{
-		Server srv_1(test_config);
+		WebServer srv_1(test_config);
 
+	}
+	catch (const std::exception& e)
+	{
+		std::cerr << e.what() << std::endl;
 	}
 
 	return 0;

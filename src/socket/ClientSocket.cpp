@@ -1,6 +1,6 @@
 #include "ClientSocket.hpp"
 #include <poll.h>
-#include <EventLoop.hpp>
+#include <WebServer.hpp>
 #include <Response.hpp>
 #include <cerrno>
 #include <cstring>
@@ -8,8 +8,8 @@
 #include "RequestHandling.hpp"
 
 
-ClientSocket::ClientSocket(int fd, const ServerConfig& config)
-: Socket(fd), _config(config), _bytesSent(0)
+ClientSocket::ClientSocket(int fd, std::vector<ServerConfig&> configs)
+: Socket(fd), _configs(configs), _bytesSent(0)
 {
 }
 
@@ -50,20 +50,20 @@ bool ClientSocket::request_complete()
 	return (_requestBuffer.size() >= body_start + content_length);
 }
 
-void ClientSocket::handle_events(EventLoop& loop, short revents)
+void ClientSocket::handle_events(WebServer& server, short revents)
 {
 	if (revents & (POLLERR | POLLHUP | POLLNVAL))
 	{
-		loop.remove_socket_by_fd(_fd);
+		server.remove_socket_by_fd(_fd);
 		return;
 	}
 	if (revents & POLLIN)
-		handle_read(loop);
+		handle_read(server);
 	if (revents & POLLOUT)
-		handle_write(loop);
+		handle_write(server);
 }
 
-void ClientSocket::handle_write(EventLoop& loop)
+void ClientSocket::handle_write(WebServer& server)
 {
 	// (void)loop;
 	// std::cout << "TODO: ClientSocket::handle_write()" << std::endl;
@@ -85,7 +85,7 @@ void ClientSocket::handle_write(EventLoop& loop)
 			std::cout << "Sent " << _bytesSent << " bytes to "<< _fd <<std::endl;
 			_responseBuffer.clear();
 			_bytesSent = 0;
-			loop.remove_socket_by_fd(_fd);
+			server.remove_socket_by_fd(_fd);
 		}
 		return;
 	}
@@ -93,18 +93,18 @@ void ClientSocket::handle_write(EventLoop& loop)
 	{
 		if (errno == EAGAIN || errno == EWOULDBLOCK)//Ignore the blocking errors
 			return;
-		loop.remove_socket_by_fd(_fd);
+		server.remove_socket_by_fd(_fd);
 		return;
 	}
 
 	if (sent == 0)
 	{
-		loop.remove_socket_by_fd(_fd);
+		server.remove_socket_by_fd(_fd);
 		return;
 	}
 }
 
-void ClientSocket::handle_read(EventLoop& loop)
+void ClientSocket::handle_read(WebServer& server)
 {
 	// std::cout << "TODO: ClientSocket::handle_read()" << std::endl;
 	// std::cout << _fd << std::endl;
@@ -116,7 +116,7 @@ void ClientSocket::handle_read(EventLoop& loop)
 	{
 		// close socket and return
 		std::cout << "Connection with fd: " << _fd << " succesfully closed" << std::endl;
-		loop.remove_socket_by_fd(_fd);
+		server.remove_socket_by_fd(_fd);
 		return ;
 	}
 	if (bytes_recv > 0) // Recieved something
@@ -157,7 +157,7 @@ void ClientSocket::handle_read(EventLoop& loop)
 			// response.headers["Content-Length"] = std::to_string(response.body.size());
 			_responseBuffer = res.buildMeABuffer();
 			_bytesSent = 0;
-			loop.update_events(_fd, POLLOUT);
+			server.update_events(_fd, POLLOUT);
 		}
 	}
 	if(bytes_recv < 0)
@@ -165,7 +165,7 @@ void ClientSocket::handle_read(EventLoop& loop)
 		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
 			return;
 		std::cerr << "fd " << _fd << "'s recv failed: " << strerror(errno) << std::endl;
-		loop.remove_socket_by_fd(_fd);
+		server.remove_socket_by_fd(_fd);
 		return;
 	}
 }

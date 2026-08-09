@@ -13,6 +13,7 @@ class WebServer
 {
     private:
     std::vector<Socket*>	_sockets;
+    std::vector<Socket*>	_listeners;
     std::vector<pollfd>		_fds;
     Config&					_config;
 

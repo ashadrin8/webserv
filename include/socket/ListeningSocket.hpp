@@ -10,10 +10,15 @@
 class ListeningSocket : public Socket
 {
 	private:
+
+		int	_family;
+		std::string _address;
+		int	_port;
+		std::vector<ServerConfig&> _configs;
+
 		void accept_client(WebServer& server);
 		// addrinfo* create_candidates(const std::string& host , int port);
 		// bool try_candidate(addrinfo* candidate);
-		std::vector<ServerConfig&> _configs;
 
 	public:
 		ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs);

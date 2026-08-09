@@ -10,7 +10,7 @@
 //SERVER SOCKET
 
 ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs)
-: Socket(-1)
+: Socket(-1), _family(candidate.ai_family), _address(configs.host), _port(configs.port)//call with host and port?
 {
 	_fd = socket(candidate.ai_family, candidate.ai_socktype, candidate.ai_protocol);
 	if (_fd < 0)
@@ -69,31 +69,31 @@ void ListeningSocket::accept_client(WebServer& server)
 
 
 
-addrinfo* ListeningSocket::create_candidates(const std::string& host , int port)
-{
-	addrinfo hints{};
-	hints.ai_family = AF_UNSPEC;
-	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_protocol = IPPROTO_TCP;
-	hints.ai_flags = AI_PASSIVE;
+// addrinfo* ListeningSocket::create_candidates(const std::string& host , int port)
+// {
+// 	addrinfo hints{};
+// 	hints.ai_family = AF_UNSPEC;
+// 	hints.ai_socktype = SOCK_STREAM;
+// 	hints.ai_protocol = IPPROTO_TCP;
+// 	hints.ai_flags = AI_PASSIVE;
 
-	addrinfo* results = nullptr;
+// 	addrinfo* results = nullptr;
 
-	const char* node;
-	if (host.empty())
-		node = nullptr;
-	else
-		node = host.c_str();
+// 	const char* node;
+// 	if (host.empty())
+// 		node = nullptr;
+// 	else
+// 		node = host.c_str();
 
-	std::string service = std::to_string(port);
-	int status = getaddrinfo(node, service.c_str(), &hints, &results);
-	if (status != 0)
-	{
-		std::string gai_strerror_msg = gai_strerror(status);
-		throw std::runtime_error("getaddrinfo failed: " + gai_strerror_msg);
-	}
-	return (results);
-}
+// 	std::string service = std::to_string(port);
+// 	int status = getaddrinfo(node, service.c_str(), &hints, &results);
+// 	if (status != 0)
+// 	{
+// 		std::string gai_strerror_msg = gai_strerror(status);
+// 		throw std::runtime_error("getaddrinfo failed: " + gai_strerror_msg);
+// 	}
+// 	return (results);
+// }
 
 void ListeningSocket::add_serv_config(ServerConfig& config)
 {

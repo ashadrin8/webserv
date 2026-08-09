@@ -38,7 +38,7 @@ addrinfo* WebServer::create_candidates(const std::string& host, int port)
 
 bool WebServer::isValidHost(addrinfo* candidate)
 {
-	
+	if ()
 
 
 	return true;

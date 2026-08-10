@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/10 12:30:55 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/10 12:47:16 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -88,7 +88,7 @@ void fake_config_B(Config &config)
 }
 
 
-int get_address_data(addrinfo& candidate, std::string& address, int& port)
+int get_address_data(const addrinfo& candidate, std::string& address, int& port)
 {
 	char host[NI_MAXHOST];
 	char service[NI_MAXSERV];

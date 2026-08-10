@@ -36,55 +36,57 @@ addrinfo* WebServer::create_candidates(const std::string& host, int port)
 	return results;
 }
 
-ListeningSocket* WebServer::find_listener(addrinfo* candidate)
+// Finds a listening socket in _listeners vector by matching the candidates' Address, Port and Family
+ListeningSocket* WebServer::find_listener(const addrinfo& candidate)
 {
-	
+		
+	int 		family = candidate.ai_family;
+	std::string address;
+	int			port;
 
-	
+	if (get_address_data(candidate, address, port) < 0)
+		return nullptr;
+
+	//find in _listeners
 	for (size_t i = 0; i < _listeners.size(); i++)
 	{
 		ListeningSocket* listener = _listeners[i];
-		if (candidate->ai_addr == listener->getAddress())
-
+		if (listener->getAddress() == address &&
+			listener->getPort() == port &&
+			listener->getFamily() == family)
+		{
+			return listener;
+		}
 	}	
 
-
+	//couldnt find it
+	return nullptr;
 }
 
 void WebServer::init()
 {
 	for (size_t i = 0; i < _config.servers.size(); i++)
 	{
-		ServerConfig& curr_config = _config.servers[i];
+		const ServerConfig& curr_config = _config.servers[i];
 
 		addrinfo* candidates = create_candidates(curr_config.host, curr_config.port);
 		for (addrinfo* curr = candidates; curr != nullptr; curr = curr->ai_next)
 		{
-			if (isValidHost(curr))
+			ListeningSocket* listener = find_listener(*curr);
+			if (listener)
 			{
-
+				listener->add_serv_config(&curr_config);
 			}
-			// check if exists already; lookup sockets for address:port, and family combo
-
-
+			else
+			{
+				listener = new ListeningSocket(*curr, curr_config);
+				_listeners.push_back(listener);
+				register_socket(listener, POLLIN);
+			}
 		} 
-		
-
-
+		freeaddrinfo(candidates);
 	}
-	checkout ServerConfigs
-	getaddrinfo()
-	loop over Candidates
-		-create ListeningSockets();
-		-add them to poll;
-
-
-
-
 }
-
-
-
 
 WebServer::~WebServer()
 {
@@ -94,8 +96,8 @@ WebServer::~WebServer()
 	_fds.clear();
 }
 
-//Register socket with the containers
-void WebServer::add_socket(Socket* socket, short events)
+//Register socket with the containers _sockets, _fds
+void WebServer::register_socket(Socket* socket, short events)
 {
 	pollfd sock_poll;
 	sock_poll.fd = socket->getFd();

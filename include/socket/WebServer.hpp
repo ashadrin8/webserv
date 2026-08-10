@@ -17,7 +17,7 @@ class WebServer
 		std::vector<pollfd>				_fds;
 		Config&							_config;
 		addrinfo* create_candidates(const std::string& host, int port);
-		ListeningSocket* find_listener(addrinfo* candidate);
+		ListeningSocket* find_listener(const addrinfo& candidate);
 
 
     public:
@@ -26,7 +26,7 @@ class WebServer
 		void init();
 		void run();
 
-		void add_socket(Socket* socket, short events);
+		void register_socket(Socket* socket, short events);
 		void remove_socket(size_t fds_index);
 		void update_events(int _fd, short events);
 		void remove_socket_by_fd(int fd);

@@ -10,7 +10,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
 
-ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& config)
+ListeningSocket::ListeningSocket(const addrinfo& candidate, const ServerConfig& config)
 : Socket(-1)//call with host and port?
 {
 
@@ -27,10 +27,21 @@ ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& config)
 	}
 	
 	int opt = 1;
+	// set socket address to be reusable
 	if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
 	{
 		closeFd();
-		throw std::runtime_error("setsockopt");
+		throw std::runtime_error("setsockopt: reuse addr");
+	}
+
+	// set the socket to only handle IPv6 and not sometimes IPv4 as well - IPv4 gets its own listening socket
+	if(_family == AF_INET6)
+	{
+		if(setsockopt(_fd, IPPROTO_IPV6, IPV6_V6ONLY, &opt, sizeof(opt)) < 0)
+		{
+			closeFd();
+			throw std::runtime_error("setsockopt: v6 only");
+		}
 	}
 
 	if (setNonblocking() < 0)
@@ -48,7 +59,7 @@ ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& config)
 		closeFd();
 		throw std::runtime_error("listen");
 	}
-	add_serv_config(config);
+	add_serv_config(&config);
 }
 
 void ListeningSocket::handle_events(WebServer& server , short revents)
@@ -64,6 +75,8 @@ void ListeningSocket::accept_client(WebServer& server)
 	int client_fd = accept(_fd, NULL, NULL);
 	if (client_fd < 0)
 	{
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+			return;
 		throw std::runtime_error("accept failed");
 	}
 	ClientSocket* socket = new ClientSocket(client_fd, _configs);
@@ -72,10 +85,10 @@ void ListeningSocket::accept_client(WebServer& server)
 		delete socket;
 		throw std::runtime_error("fcntl failed on client socket");
 	}
-	server.add_socket(socket, POLLIN);
+	server.register_socket(socket, POLLIN);
 }
 
-void ListeningSocket::add_serv_config(ServerConfig& config)
+void ListeningSocket::add_serv_config(const ServerConfig* config)
 {
 	_configs.push_back(config);
 }

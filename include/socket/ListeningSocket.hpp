@@ -14,20 +14,18 @@ class ListeningSocket : public Socket
 		int							_family;
 		std::string					_address;
 		int							_port;
-		std::vector<ServerConfig*>	_configs;
-
-		int store_address_data (addrinfo& candidate);
+		std::vector<const ServerConfig*>	_configs;
 		
 	public:
-		ListeningSocket(addrinfo& candidate, ServerConfig& config);
+		ListeningSocket(const addrinfo& candidate, const ServerConfig& config);
 	
-		void add_serv_config(ServerConfig& config);
+		void add_serv_config(const ServerConfig* config);
 		void accept_client(WebServer& server);
 		void handle_events(WebServer& server, short revents);
 		// ListeningSocket(ServerConfig& config);
 		
 		//Getters
-		const std::vector<ServerConfig*>& getConfigs() const;
+		const std::vector<const ServerConfig*>& getConfigs() const;
 		int getFamily() const {return _family;};
 		std::string getAddress() const {return _address;};
 		int getPort() const {return _port;};

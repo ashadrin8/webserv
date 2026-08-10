@@ -18,7 +18,7 @@ class ClientSocket : public Socket
 		std::string _responseBuffer;
 		size_t _bytesSent;
 
-		ClientSocket(int fd, std::vector<ServerConfig&> configs);
+		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 
 		//Poll handler
 		void handle_events(WebServer& server, short revents);

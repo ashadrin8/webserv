@@ -31,8 +31,8 @@ int main(int ac, char **av) {
 	try
 	{
 		fake_config_B(config);
-		printConfig(config);
 		WebServer server(config);
+		server.printListeners();
 		server.init();
 		server.run();
 	}

@@ -52,6 +52,12 @@ class ConfigException : public std::exception {
 	private:
 		std::string _message;
 	public:
+		ConfigException(std::string msg)
+		{
+			std::ostringstream stream;
+			stream << msg;
+			_message = stream.str();
+		};
 		ConfigException(std::string msg, size_t line)
 		{
 			std::ostringstream stream;

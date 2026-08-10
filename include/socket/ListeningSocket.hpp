@@ -30,6 +30,8 @@ class ListeningSocket : public Socket
 		std::string getAddress() const {return _address;};
 		int getPort() const {return _port;};
 
+		void printSocket() const;
+
 	};
 
 #endif

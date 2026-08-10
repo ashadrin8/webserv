@@ -167,3 +167,12 @@ Config& WebServer::getConfig()
 {
 	return _config;
 }
+
+
+void WebServer::printListeners() const
+{
+	for (size_t i = 0; i < _listeners.size(); i++)
+	{
+		_listeners[i]->printSocket();
+	}
+}

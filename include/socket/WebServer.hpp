@@ -31,6 +31,7 @@ class WebServer
 		void update_events(int _fd, short events);
 		void remove_socket_by_fd(int fd);
 
+		void printListeners() const;
 		Config& getConfig();
 };
 

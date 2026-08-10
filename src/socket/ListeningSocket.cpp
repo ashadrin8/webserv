@@ -60,6 +60,7 @@ ListeningSocket::ListeningSocket(const addrinfo& candidate, const ServerConfig& 
 		throw std::runtime_error("listen");
 	}
 	add_serv_config(&config);
+	printSocket();
 }
 
 void ListeningSocket::handle_events(WebServer& server , short revents)
@@ -91,4 +92,20 @@ void ListeningSocket::accept_client(WebServer& server)
 void ListeningSocket::add_serv_config(const ServerConfig* config)
 {
 	_configs.push_back(config);
+}
+
+void ListeningSocket::printSocket() const
+{
+	std::cout << "---------------- ListeningSocket -----------------" << std::endl;
+	std::cout << "_fd:		" << _fd << std::endl;
+	if(_family == AF_INET6)
+	{
+		std::cout << "IP:PORT:	["<< _address << "]:" << _port << std::endl;
+		std::cout << "family		" << "IPv6" << std::endl;
+	}
+	else
+	{
+		std::cout << "IP:PORT:	" << _address << ":" << _port << std::endl;
+		std::cout << "family:		"<< "IPv4" << std::endl;
+	}
 }

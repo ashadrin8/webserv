@@ -171,8 +171,12 @@ Config& WebServer::getConfig()
 
 void WebServer::printListeners() const
 {
+	std::cout << "---------- Open Listening Sockets:----------" << std::endl;
 	for (size_t i = 0; i < _listeners.size(); i++)
 	{
+		std::cout << "---------- Listening Socket[" << i << "]----------" << std::endl;
 		_listeners[i]->printSocket();
 	}
+	std::cout << "_listeners.size(): " << _listeners.size() << std::endl;
+
 }

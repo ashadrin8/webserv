@@ -32,8 +32,8 @@ int main(int ac, char **av) {
 	{
 		fake_config_B(config);
 		WebServer server(config);
-		server.printListeners();
 		server.init();
+		server.printListeners();
 		server.run();
 	}
 	catch(const std::exception& e)

@@ -8,7 +8,7 @@
 #include "RequestHandling.hpp"
 
 
-ClientSocket::ClientSocket(int fd, std::vector<ServerConfig&> configs)
+ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
 : Socket(fd), _configs(configs), _bytesSent(0)
 {
 }

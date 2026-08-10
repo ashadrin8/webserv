@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/10 12:47:16 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/10 13:46:19 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,43 +49,73 @@ void fake_config_B(Config &config)
 	ServerConfig fake_server;
 	
 	fake_server.port = 8080;
-	fake_server.host = "127.0.0.1";
-	fake_server.server_name = "localhost";
-	fake_server.root = "./www";
-	fake_server.index = "index.html";
-	fake_server.client_max_body_size = 1000000;
-	fake_server.error_pages[404] = "./errors/404.html";
-
-	LocationConfig fake_loc;
-	fake_loc.path = "/";
-	fake_loc.methods.push_back("GET");
-	fake_loc.methods.push_back("POST");
-	fake_loc.methods.push_back("DELETE");
-	fake_loc.autoindex = false;
-	
-	fake_server.locations.push_back(fake_loc);
+	fake_server.host = "0.0.0.0";
+	fake_server.server_name = "candy.com";
 	config.servers.push_back(fake_server);
 
 	ServerConfig fake_server_2;
 	
-	fake_server_2.port = 6969;
-	fake_server_2.host = "127.0.0.69";
-	fake_server_2.server_name = "get_nuddles";
-	fake_server_2.root = "./www";
-	fake_server_2.index = "index.html";
-	fake_server_2.client_max_body_size = 1000000;
-	fake_server_2.error_pages[404] = "./errors/404.html";
-	fake_server_2.error_pages[69] = "./errors/69.html";
-
-	LocationConfig fake_loc_2;
-	fake_loc_2.path = "/";
-	fake_loc_2.methods.push_back("GET");
-	fake_loc_2.autoindex = false;
-	
-	fake_server_2.locations.push_back(fake_loc_2);
-
+	fake_server_2.port = 8080;
+	fake_server_2.host = "[::]";
+	fake_server_2.server_name = "candy.com";
 	config.servers.push_back(fake_server_2);
+
+	ServerConfig fake_server_3;
+	
+	fake_server_3.port = 8080;
+	fake_server_3.host = "[::]";
+	fake_server_3.server_name = "cake.com";
+	config.servers.push_back(fake_server_3);
+
+	ServerConfig fake_server_4;
+	
+	fake_server_4.port = 8080;
+	fake_server_4.host = "0.0.0.0";
+	fake_server_4.server_name = "cake.com";
+	config.servers.push_back(fake_server_4);
 }
+// void fake_config_B(Config &config)
+// {
+// 	ServerConfig fake_server;
+	
+// 	fake_server.port = 8080;
+// 	fake_server.host = "127.0.0.1";
+// 	fake_server.server_name = "localhost";
+// 	fake_server.root = "./www";
+// 	fake_server.index = "index.html";
+// 	fake_server.client_max_body_size = 1000000;
+// 	fake_server.error_pages[404] = "./errors/404.html";
+
+// 	LocationConfig fake_loc;
+// 	fake_loc.path = "/";
+// 	fake_loc.methods.push_back("GET");
+// 	fake_loc.methods.push_back("POST");
+// 	fake_loc.methods.push_back("DELETE");
+// 	fake_loc.autoindex = false;
+	
+// 	fake_server.locations.push_back(fake_loc);
+// 	config.servers.push_back(fake_server);
+
+// 	ServerConfig fake_server_2;
+	
+// 	fake_server_2.port = 6969;
+// 	fake_server_2.host = "127.0.0.69";
+// 	fake_server_2.server_name = "get_nuddles";
+// 	fake_server_2.root = "./www";
+// 	fake_server_2.index = "index.html";
+// 	fake_server_2.client_max_body_size = 1000000;
+// 	fake_server_2.error_pages[404] = "./errors/404.html";
+// 	fake_server_2.error_pages[69] = "./errors/69.html";
+
+// 	LocationConfig fake_loc_2;
+// 	fake_loc_2.path = "/";
+// 	fake_loc_2.methods.push_back("GET");
+// 	fake_loc_2.autoindex = false;
+	
+// 	fake_server_2.locations.push_back(fake_loc_2);
+
+// 	config.servers.push_back(fake_server_2);
+// }
 
 
 int get_address_data(const addrinfo& candidate, std::string& address, int& port)

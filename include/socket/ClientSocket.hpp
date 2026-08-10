@@ -11,7 +11,7 @@ class ClientSocket : public Socket
 	private:
 		void handle_read(WebServer& server);
 		void handle_write(WebServer& server);
-		std::vector<ServerConfig&> _configs;
+		std::vector<const ServerConfig*> _configs;
 
 	public:
 		std::string _requestBuffer;
@@ -24,7 +24,7 @@ class ClientSocket : public Socket
 		void handle_events(WebServer& server, short revents);
 		bool request_complete();
 
-		std::vector<ServerConfig&> getConfigs() const
+		std::vector<const ServerConfig*> getConfigs() const
 		{
 			return _configs;
 		}

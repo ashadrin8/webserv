@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/06 12:13:04 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/10 12:30:55 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,31 +42,6 @@ std::string trim_spaces(const std::string& line) {
 	return trimmed;
 }
 
-// //A
-// //Takes A populates B struct with A data
-// void fake_config_A_to_B(conf &config_A, Config& config_B)
-// {
-// 	ServerConfig fake_server;
-	
-// 	// Currently parsed
-// 	fake_server.port = config_A.port;
-// 	fake_server.host = config_A.host;
-// 	fake_server.root = config_A.root;
-// 	fake_server.index = config_A.index;
-
-// 	fake_server.client_max_body_size = 1000000;
-// 	fake_server.error_pages[404] = "./errors/404.html";
-
-// 	LocationConfig fake_loc;
-// 	fake_loc.path = "/";
-// 	fake_loc.methods.push_back("GET");
-// 	fake_loc.methods.push_back("POST");
-// 	fake_loc.methods.push_back("DELETE");
-// 	fake_loc.autoindex = false;
-
-// 	fake_server.locations.push_back(fake_loc);
-// 	config_B.servers.push_back(fake_server);
-// }
 
 //B
 void fake_config_B(Config &config)
@@ -110,4 +85,24 @@ void fake_config_B(Config &config)
 	fake_server_2.locations.push_back(fake_loc_2);
 
 	config.servers.push_back(fake_server_2);
+}
+
+
+int get_address_data(addrinfo& candidate, std::string& address, int& port)
+{
+	char host[NI_MAXHOST];
+	char service[NI_MAXSERV];
+
+	int status = getnameinfo(candidate.ai_addr, candidate.ai_addrlen, 
+		host, sizeof(host),
+		service, sizeof(service),
+		NI_NUMERICHOST | NI_NUMERICSERV);
+
+	if (status != 0)
+		return -1;
+
+	address = host;
+	port = std::atoi(service);
+	
+	return 0;
 }

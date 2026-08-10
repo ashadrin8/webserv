@@ -14,8 +14,11 @@ ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& config)
 : Socket(-1)//call with host and port?
 {
 
-	if (store_address_data(candidate) < 0)
-		throw std::runtime_error("store_address_data");
+	// if (store_address_data(candidate) < 0)
+	// 	throw std::runtime_error("store_address_data");
+	_family = candidate.ai_family;
+	if (get_address_data(candidate, _address, _port) < 0)
+		throw std::runtime_error("get_address_data");
 
 	_fd = socket(candidate.ai_family, candidate.ai_socktype, candidate.ai_protocol);
 	if (_fd < 0)
@@ -47,61 +50,6 @@ ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& config)
 	}
 	add_serv_config(config);
 }
-
-int ListeningSocket::store_address_data(addrinfo& candidate)
-{
-	_family = candidate.ai_family;
-
-	char host[NI_MAXHOST];
-	char service[NI_MAXSERV];
-	
-	int status = getnameinfo(candidate.ai_addr, candidate.ai_addrlen,
-		host, sizeof(host),
-		service, sizeof(service),
-		NI_NUMERICHOST | NI_NUMERICSERV);
-
-	if (status != 0)
-		return -1;
-
-	_address = host;
-	_port = std::atoi(service);
-
-	return 0;
-}
-
-// int ListeningSocket::store_address_data (addrinfo& candidate)
-// {
-// 	_family = candidate.ai_family;
-// 	char buffer[INET6_ADDRSTRLEN];//fits both v4 and v6
-// 	if(_family == AF_INET)
-// 	{
-// 		const sockaddr_in* addr = reinterpret_cast<const sockaddr_in*>(candidate.ai_addr);
-
-// 		//store port
-// 		_port = ntohs(addr->sin_port);
-
-// 		//store IP as string
-// 		if (inet_ntop(AF_INET, &addr->sin_addr, buffer, sizeof(buffer)) == NULL)
-// 			return -1;
-
-// 	}
-// 	else if(_family == AF_INET6)
-// 	{
-// 		const sockaddr_in6* addr = reinterpret_cast<const sockaddr_in6*>(candidate.ai_addr);
-		
-// 		//store port
-// 		_port = ntohs(addr->sin6_port);
-		
-// 		//store IPv6
-// 		if (inet_ntop(AF_INET6, &addr->sin6_addr, buffer, sizeof(buffer)) == NULL)
-// 			return -1;
-// 	}
-// 	else
-// 		return -1;
-
-// 	_address = buffer;
-// 	return 0;
-// }
 
 void ListeningSocket::handle_events(WebServer& server , short revents)
 {

@@ -6,24 +6,27 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 15:00:27 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/06 12:10:38 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/10 12:32:57 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
 #include <string>
+#include <netdb.h>
 
 //fwd declared
-struct conf;
 struct Config;
 
 std::string getReason(int status);
 std::string trim_spaces(const std::string& line);
 
+int get_address_data(addrinfo& candidate, std::string& address, int& port);
 
-void fake_config_A_to_B(Config &config_A, Config& config_B);
 void fake_config_B(Config &config);
+
+
+
 
 
 

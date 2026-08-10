@@ -36,12 +36,18 @@ addrinfo* WebServer::create_candidates(const std::string& host, int port)
 	return results;
 }
 
-bool WebServer::isValidHost(addrinfo* candidate)
+ListeningSocket* WebServer::find_listener(addrinfo* candidate)
 {
-	if ()
+	
 
+	
+	for (size_t i = 0; i < _listeners.size(); i++)
+	{
+		ListeningSocket* listener = _listeners[i];
+		if (candidate->ai_addr == listener->getAddress())
 
-	return true;
+	}	
+
 
 }
 

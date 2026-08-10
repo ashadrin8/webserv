@@ -11,22 +11,26 @@ class ListeningSocket : public Socket
 {
 	private:
 
-		int	_family;
-		std::string _address;
-		int	_port;
-		std::vector<ServerConfig&> _configs;
+		int							_family;
+		std::string					_address;
+		int							_port;
+		std::vector<ServerConfig*>	_configs;
 
-		void accept_client(WebServer& server);
-		// addrinfo* create_candidates(const std::string& host , int port);
-		// bool try_candidate(addrinfo* candidate);
-
+		int store_address_data (addrinfo& candidate);
+		
 	public:
-		ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs);
+		ListeningSocket(addrinfo& candidate, ServerConfig& config);
+	
 		void add_serv_config(ServerConfig& config);
-		// ListeningSocket(ServerConfig& config);
+		void accept_client(WebServer& server);
 		void handle_events(WebServer& server, short revents);
-		std::vector<ServerConfig&> getConfigs() const;
-
+		// ListeningSocket(ServerConfig& config);
+		
+		//Getters
+		const std::vector<ServerConfig*>& getConfigs() const;
+		int getFamily() const {return _family;};
+		std::string getAddress() const {return _address;};
+		int getPort() const {return _port;};
 
 	};
 

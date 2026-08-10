@@ -5,13 +5,18 @@
 #include "ListeningSocket.hpp"
 #include "ClientSocket.hpp"
 #include "WebServer.hpp"
+#include <arpa/inet.h>
 // #include "ServerConfig.hpp"
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
 
-ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs)
-: Socket(-1), _family(candidate.ai_family), _address(configs.host), _port(configs.port)//call with host and port?
+ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& config)
+: Socket(-1)//call with host and port?
 {
+
+	if (store_address_data(candidate) < 0)
+		throw std::runtime_error("store_address_data");
+
 	_fd = socket(candidate.ai_family, candidate.ai_socktype, candidate.ai_protocol);
 	if (_fd < 0)
 	{
@@ -40,7 +45,41 @@ ListeningSocket::ListeningSocket(addrinfo& candidate, ServerConfig& configs)
 		closeFd();
 		throw std::runtime_error("listen");
 	}
-	add_serv_config(configs);
+	add_serv_config(config);
+}
+
+int ListeningSocket::store_address_data (addrinfo& candidate)
+{
+	_family = candidate.ai_family;
+	char buffer[INET6_ADDRSTRLEN];//fits both v4 and v6
+	if(_family == AF_INET)
+	{
+		const sockaddr_in* addr = reinterpret_cast<const sockaddr_in*>(candidate.ai_addr);
+
+		//store port
+		_port = ntohs(addr->sin_port);
+
+		//store IP as string
+		if (inet_ntop(AF_INET, &addr->sin_addr, buffer, sizeof(buffer)) == NULL)
+			return -1;
+
+	}
+	else if(_family == AF_INET6)
+	{
+		const sockaddr_in6* addr = reinterpret_cast<const sockaddr_in6*>(candidate.ai_addr);
+		
+		//store port
+		_port = ntohs(addr->sin6_port);
+		
+		//store IPv6
+		if (inet_ntop(AF_INET6, &addr->sin6_addr, buffer, sizeof(buffer)) == NULL)
+			return -1;
+	}
+	else
+		return -1;
+
+	_address = buffer;
+	return 0;
 }
 
 void ListeningSocket::handle_events(WebServer& server , short revents)
@@ -66,34 +105,6 @@ void ListeningSocket::accept_client(WebServer& server)
 	}
 	server.add_socket(socket, POLLIN);
 }
-
-
-
-// addrinfo* ListeningSocket::create_candidates(const std::string& host , int port)
-// {
-// 	addrinfo hints{};
-// 	hints.ai_family = AF_UNSPEC;
-// 	hints.ai_socktype = SOCK_STREAM;
-// 	hints.ai_protocol = IPPROTO_TCP;
-// 	hints.ai_flags = AI_PASSIVE;
-
-// 	addrinfo* results = nullptr;
-
-// 	const char* node;
-// 	if (host.empty())
-// 		node = nullptr;
-// 	else
-// 		node = host.c_str();
-
-// 	std::string service = std::to_string(port);
-// 	int status = getaddrinfo(node, service.c_str(), &hints, &results);
-// 	if (status != 0)
-// 	{
-// 		std::string gai_strerror_msg = gai_strerror(status);
-// 		throw std::runtime_error("getaddrinfo failed: " + gai_strerror_msg);
-// 	}
-// 	return (results);
-// }
 
 void ListeningSocket::add_serv_config(ServerConfig& config)
 {

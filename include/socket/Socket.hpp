@@ -24,6 +24,7 @@ class Socket
 		virtual void handle_events(WebServer& server, short revents) = 0;
 		void closeFd();
 		int setNonblocking();
+		void throwSocketError(const std::string& function);
 };
 
 

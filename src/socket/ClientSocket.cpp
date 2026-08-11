@@ -65,9 +65,6 @@ void ClientSocket::handle_events(WebServer& server, short revents)
 
 void ClientSocket::handle_write(WebServer& server)
 {
-	// (void)loop;
-	// std::cout << "TODO: ClientSocket::handle_write()" << std::endl;
-	// std::cout << _fd << std::endl;
 	// TODO: maybe support keeping the connection open?
 	// response and request buuffer vectors?
 
@@ -100,6 +97,7 @@ void ClientSocket::handle_write(WebServer& server)
 	if (sent == 0)
 	{
 		server.remove_socket_by_fd(_fd);
+		std::cout << "connection closed: " << _fd << std::endl;
 		return;
 	}
 }

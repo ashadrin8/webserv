@@ -3,6 +3,7 @@
 #include <sstream>
 #include <vector>
 
+#include <WebServer.hpp>
 #include <Parser.hpp>
 #include "Config.hpp"
 
@@ -99,7 +100,7 @@ std::vector<Token> tokenize_3(std::istream& input)
 				type = SEMICOLON;
 				
 			tokens.push_back(Token(type, word, line_num));
-			// std::cout << word << std::endl;
+			std::cout << word << std::endl;
 		}
 	}
 	return tokens;
@@ -110,6 +111,7 @@ int main(int ac, char** av)
 	if (ac != 2)
 	{
 		std::cerr << "Missing config" << std::endl;
+		return -1;
 	}
 
 	// TEMPORARY
@@ -121,10 +123,6 @@ int main(int ac, char** av)
 
 	// std::string file_contents{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};//read the whole file without sstream
 
-	// 
-	// 
-	// 
-
 	try
 	{
 		// tokenize_3(file);
@@ -132,7 +130,14 @@ int main(int ac, char** av)
 		Parser a(token_vec);
 		// a.printTokens();
 		Config conf = a.parseConfig();
-		printConfig(conf);
+		
+		// Build and run server
+		WebServer server(conf);
+		server.init();
+		// server.printListeners();
+		server.run();
+
+		// printConfig(conf);
 		// ServerConfig b = a.parseServer();
 	}
 	catch(const std::exception& e)

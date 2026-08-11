@@ -125,26 +125,26 @@ void Parser::printServerDirective(ServerConfig& server)
 	std::cout << "locations.size():	" << server.locations.size() << std::endl;
 }
 
-int Parser::parsePort(const Token& token) const
-{
-	std::string value = token._value;
+// int Parser::parsePort(const Token& token) const
+// {
+// 	std::string value = token._value;
 
-	// Check if only digits 
-	for (size_t i = 0; i < value.size(); ++i)
-	{
-		std::cout << value[i];
-		if (value[i] > '9' || value[i] < '0')
-		{
-			throw ConfigException("Invalid Port Number: can only contain positive digits", token._line);
-		}
-	}
+// 	// Check if only digits 
+// 	for (size_t i = 0; i < value.size(); ++i)
+// 	{
+// 		std::cout << value[i];
+// 		if (value[i] > '9' || value[i] < '0')
+// 		{
+// 			throw ConfigException("Invalid Port Number: can only contain positive digits", token._line);
+// 		}
+// 	}
 
-	//Check Range
-	int port = stoi(value);
-	if (port < 1 || port > 65535)
-		throw ConfigException("Invalid Port Number: must be between 1 and 65535", token._line);
-	return (port);
-}
+// 	//Check Range
+// 	int port = stoi(value);
+// 	if (port < 1 || port > 65535)
+// 		throw ConfigException("Invalid Port Number: must be between 1 and 65535", token._line);
+// 	return (port);
+// }
 
 void Parser::parseServerDirective(ServerConfig& server)
 {
@@ -154,8 +154,6 @@ void Parser::parseServerDirective(ServerConfig& server)
 
 	if (value == "listen")
 		parseListenDirective(server);
-	else if (value == "host")
-		parseHostDirective(server);
 	else if (value == "server_name")
 		parseServerNameDirective(server);
 	else if (value == "root")
@@ -173,21 +171,114 @@ void Parser::parseServerDirective(ServerConfig& server)
 	}
 	}
 
-	void Parser::parseListenDirective(ServerConfig& server)
+
+void Parser::parseListenDirective(ServerConfig& server)
+{
+	// if (atEnd())
+	// 	throw ConfigException("Missing token after listen", currentLine());
+
+	const Token& token = consumeWordToken();
+	// if(token._type != WORD)
+	// 	throw ConfigException("Missing token after listen", "Port Number", token._line);
+
+	ListenAddress address = parseListenAddress(token);
+	expect(";");
+
+	server.port = address.port;
+	server.host = address.host; 
+}
+ListenAddress Parser::parseListenAddress(const Token& token)
+{
+	ListenAddress	result;
+	std::string		value = token._value;
+	std::string		portString;
+	size_t			line = token._line;
+
+	if(value.empty())
+		throw ConfigException("Empty listen value", line);
+	
+
+
+	if (value[0] == '[')
 	{
-		if (atEnd())
-			throw ConfigException("Missing token after listen", currentLine());
+		size_t closing_bracket = value.find(']');
 
-		const Token& token = currentToken(); 
-		if(token._type != WORD)
-			throw ConfigException("Missing token after listen", "Port Number", token._line);
+		// []:8080 check
+		if (closing_bracket == 1)
+			throw ConfigException("Empty IPv6 address", line);
 
-		server.port = parsePort(token);
-		std::cout << "parseListenDirective(): " << server.port << std::endl;
-		
-		advance();
-		expect(";");	
+		// [:::8080
+		if (closing_bracket == std::string::npos)
+			throw ConfigException("Missing ']' in IPv6 address", line);
+
+		// [::1]:; or [::1];
+		if (closing_bracket + 1 >= value.size() || value[closing_bracket + 1] != ':')
+			throw ConfigException("Missing port after IPv6 address", line);
+	
+		result.host = value.substr(1, closing_bracket - 1);
+		portString = value.substr(closing_bracket + 2);
 	}
+	else
+	{
+		size_t colon = value.find(':');
+
+		// no colon
+		if (colon == std::string::npos)
+		{
+			//listen 8080;
+			result.host = "";
+			portString = value;
+		}
+		else
+		{
+			// listen localhost:8080
+			if (colon == 0)
+				throw ConfigException("Missing host in listen directive", line);
+			result.host = value.substr(0, colon);
+			portString = value.substr(colon + 1);
+		}
+		
+	}
+
+	if(portString.empty())
+		throw ConfigException("Missing port", line);
+
+	result.port = parsePort(portString, line);
+	return result;
+}
+
+int Parser::parsePort(std::string& portString, int line)
+{
+	//check if all num
+	for (size_t i = 0; i < portString.size(); ++i)
+	{
+		if (portString[i] > '9' || portString[i] < '0')
+			throw ConfigException("Invalid Port Number: can only contain positive digits", line);
+	}
+
+		//Check Range
+	int port = stoi(portString);
+	if (port < 1 || port > 65535)
+		throw ConfigException("Invalid Port Number: must be between 1 and 65535", line);
+	return (port);
+}
+
+
+	// void Parser::parseListenDirective(ServerConfig& server)
+	// {
+	// 	if (atEnd())
+	// 		throw ConfigException("Missing token after listen", currentLine());
+
+	// 	const Token& token = currentToken(); 
+	// 	if(token._type != WORD)
+	// 		throw ConfigException("Missing token after listen", "Port Number", token._line);
+
+	// 	server.port = parsePort(token);
+	// 	std::cout << "parseListenDirective(): " << server.port << std::endl;
+		
+	// 	advance();
+	// 	expect(";");	
+	// }
 
 	void Parser::parseHostDirective(ServerConfig& server)
 	{

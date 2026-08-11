@@ -6,14 +6,15 @@
 #include "ClientSocket.hpp"
 #include "WebServer.hpp"
 #include <arpa/inet.h>
+#include <cerrno>
+#include <cstring>
 // #include "ServerConfig.hpp"
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
 
 ListeningSocket::ListeningSocket(const addrinfo& candidate, const ServerConfig& config)
-: Socket(-1)//call with host and port?
+: Socket(-1)
 {
-
 	// if (store_address_data(candidate) < 0)
 	// 	throw std::runtime_error("store_address_data");
 	_family = candidate.ai_family;
@@ -22,43 +23,29 @@ ListeningSocket::ListeningSocket(const addrinfo& candidate, const ServerConfig& 
 
 	_fd = socket(candidate.ai_family, candidate.ai_socktype, candidate.ai_protocol);
 	if (_fd < 0)
-	{
-		throw std::runtime_error("socket");
-	}
+		throw std::runtime_error(std::string("socket") + std::strerror(errno));
 	
 	int opt = 1;
 	// set socket address to be reusable
 	if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
-	{
-		closeFd();
-		throw std::runtime_error("setsockopt: reuse addr");
-	}
+		throwSocketError("setsockopt: reuseAddr");
 
 	// set the socket to only handle IPv6 and not sometimes IPv4 as well - IPv4 gets its own listening socket
 	if(_family == AF_INET6)
 	{
 		if(setsockopt(_fd, IPPROTO_IPV6, IPV6_V6ONLY, &opt, sizeof(opt)) < 0)
-		{
-			closeFd();
-			throw std::runtime_error("setsockopt: v6 only");
-		}
+			throwSocketError("setsockopt: v6 only");
 	}
 
 	if (setNonblocking() < 0)
-	{
-		closeFd();
-		throw std::runtime_error("setNonblocking()");
-	}
+		throwSocketError("setNonBlocking");	
+	
 	if (bind(_fd, candidate.ai_addr, candidate.ai_addrlen) < 0)
-	{
-		closeFd();
-		throw std::runtime_error("bind failed");
-	}
+		throwSocketError("bind");
+	
 	if (listen(_fd, SOMAXCONN) < 0)
-	{
-		closeFd();
-		throw std::runtime_error("listen");
-	}
+		throwSocketError("listen");
+
 	add_serv_config(&config);
 }
 

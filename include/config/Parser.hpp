@@ -38,6 +38,12 @@ struct Token
 	}
 };
 
+struct ListenAddress
+{
+	std::string host;
+	int			port;
+};
+
 class Parser
 {
 	private:
@@ -80,9 +86,11 @@ class Parser
 
 		// 
 		// int parsePort(std::string port);
-		int parsePort(const Token& token) const;
-		int parseHost(std::string host);
+		// int parsePort(const Token& token) const;
+		int parsePort(std::string& portString, int line);
 
+		int parseHost(std::string host);
+		ListenAddress parseListenAddress(const Token& token);
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

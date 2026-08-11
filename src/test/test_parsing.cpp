@@ -100,7 +100,7 @@ std::vector<Token> tokenize_3(std::istream& input)
 				type = SEMICOLON;
 				
 			tokens.push_back(Token(type, word, line_num));
-			std::cout << word << std::endl;
+			// std::cout << word << std::endl;
 		}
 	}
 	return tokens;
@@ -134,7 +134,7 @@ int main(int ac, char** av)
 		// Build and run server
 		WebServer server(conf);
 		server.init();
-		// server.printListeners();
+		server.printListeners();
 		server.run();
 
 		// printConfig(conf);

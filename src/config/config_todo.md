@@ -10,18 +10,18 @@ PORT PARSING
 	-between 1 and 65535
 		listen 0;
 
-listen 8080;     # valid
-listen 80;       # valid
-listen 65535;    # valid
+listen 8080;    # valid
+listen 80;      # valid
+listen 65535;   # valid
 
-listen 0;        # reject
-listen 65536;    # reject
-listen 80abc;    # reject
-listen -80;      # reject
-listen 80.5;     # reject
-listen;          # reject
-listen 8080      # reject: missing semicolon
-
+listen 0;       # reject
+listen 65536;   # reject
+listen 80abc;   # reject
+listen -80;     # reject
+listen 80.5;    # reject
+listen;         # reject
+listen 8080     # reject: missing semicolon
+listen 789;		# fails on bind: 
 
 MULTIPLE ENTRIES OF THE SAME THING?
 root
@@ -49,11 +49,11 @@ WEBSERV class init()
    - port
 4. check whether you already have a ListeningSocket for that endpoint
 5. if yes:
-      add this ServerConfig to that listener's config vector
+	  add this ServerConfig to that listener's config vector
 6. if no:
-      create a new ListeningSocket for that candidate
-      add this ServerConfig to it
-      add the listener to poll
+	  create a new ListeningSocket for that candidate
+	  add this ServerConfig to it
+	  add the listener to poll
 
 //////////////////////////////////////////////////////////////////////////////////
 

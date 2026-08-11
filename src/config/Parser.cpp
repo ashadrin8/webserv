@@ -116,7 +116,7 @@ void Parser::printServerDirective(ServerConfig& server)
 {
 	std::cout << "Port:			" << server.port << std::endl;
 	std::cout << "Host:			" << server.host << std::endl;
-	std::cout << "Srv_name:		" << server.server_name << std::endl;
+	std::cout << "Srv_name:		" << server.server_names[0] << std::endl;
 	std::cout << "root:			" << server.root << std::endl;
 	std::cout << "index:			" << server.index << std::endl;
 	std::cout << "client_max_body_size:	" << server.client_max_body_size << std::endl;
@@ -124,27 +124,6 @@ void Parser::printServerDirective(ServerConfig& server)
 	std::cout << "error_pages.size():	" << server.error_pages.size() << std::endl;
 	std::cout << "locations.size():	" << server.locations.size() << std::endl;
 }
-
-// int Parser::parsePort(const Token& token) const
-// {
-// 	std::string value = token._value;
-
-// 	// Check if only digits 
-// 	for (size_t i = 0; i < value.size(); ++i)
-// 	{
-// 		std::cout << value[i];
-// 		if (value[i] > '9' || value[i] < '0')
-// 		{
-// 			throw ConfigException("Invalid Port Number: can only contain positive digits", token._line);
-// 		}
-// 	}
-
-// 	//Check Range
-// 	int port = stoi(value);
-// 	if (port < 1 || port > 65535)
-// 		throw ConfigException("Invalid Port Number: must be between 1 and 65535", token._line);
-// 	return (port);
-// }
 
 void Parser::parseServerDirective(ServerConfig& server)
 {
@@ -172,16 +151,14 @@ void Parser::parseServerDirective(ServerConfig& server)
 	}
 
 
+// 
+// LISTEN
+//
 void Parser::parseListenDirective(ServerConfig& server)
 {
-	// if (atEnd())
-	// 	throw ConfigException("Missing token after listen", currentLine());
-
 	const Token& token = consumeWordToken();
-	// if(token._type != WORD)
-	// 	throw ConfigException("Missing token after listen", "Port Number", token._line);
-
 	ListenAddress address = parseListenAddress(token);
+
 	expect(";");
 
 	server.port = address.port;
@@ -197,8 +174,7 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 	if(value.empty())
 		throw ConfigException("Empty listen value", line);
 	
-
-
+	// IPv6 branch
 	if (value[0] == '[')
 	{
 		size_t closing_bracket = value.find(']');
@@ -218,6 +194,8 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 		result.host = value.substr(1, closing_bracket - 1);
 		portString = value.substr(closing_bracket + 2);
 	}
+
+	// Ipv4 or only port branch
 	else
 	{
 		size_t colon = value.find(':');
@@ -240,6 +218,7 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 		
 	}
 
+	//localhost:;
 	if(portString.empty())
 		throw ConfigException("Missing port", line);
 
@@ -263,92 +242,67 @@ int Parser::parsePort(std::string& portString, int line)
 	return (port);
 }
 
-
-	// void Parser::parseListenDirective(ServerConfig& server)
-	// {
-	// 	if (atEnd())
-	// 		throw ConfigException("Missing token after listen", currentLine());
-
-	// 	const Token& token = currentToken(); 
-	// 	if(token._type != WORD)
-	// 		throw ConfigException("Missing token after listen", "Port Number", token._line);
-
-	// 	server.port = parsePort(token);
-	// 	std::cout << "parseListenDirective(): " << server.port << std::endl;
-		
-	// 	advance();
-	// 	expect(";");	
-	// }
-
-	void Parser::parseHostDirective(ServerConfig& server)
+// 
+// SERVER_NAME
+// 
+bool Parser::hasServerName(const ServerConfig& server, const std::string& name)const
+{
+	for (size_t i = 0; i < server.server_names.size(); i++)
 	{
-		std::cout << "parseHostDirective():	" << currentToken()._value << std::endl;
-
-		if(atEnd())
-			throw ConfigException("Missing Token after host", currentLine());
-		
-		const Token& token = currentToken();
-		
-		if(token._type != WORD)
-			throw ConfigException("Missing Token after host", "Host address", currentLine());
-
-		//validate address with inet_pton()
-		struct	in_addr address;
-		int		result = inet_pton(AF_INET, token._value.c_str(), &address);
-
-		if(result == 0)
-			throw ConfigException("Invalid IPv4 address", token._line);
-
-		if(result == -1)
-			throw ConfigException("inet_pton failed", token._line);
-		std::cout << result << std::endl;
-
-		server.host = token._value;
-
-		advance();
-		expect(";");
+		if(server.server_names[i] == name)
+			return true;
 	}
+	return false;
+}
 
-
-	void Parser::parseServerNameDirective(ServerConfig& server)
+void Parser::parseServerNameDirective(ServerConfig& server)
+{
+	if(atEnd())
+		throw ConfigException("Missing server name", "server_name <name>", currentLine());
+	
+	while (!atEnd() && currentToken()._type != SEMICOLON)
 	{
-		std::cout << "parseServerNameDirective():	" << currentToken()._value << std::endl;
-		(void)server;
-		advance();
-		expect(";");
+		const Token& token = consumeWordToken();
+		if (hasServerName(server, token._value))
+		{
+			throw ConfigException("Duplicate server_name: " + token._value, token._line);
+		}
+		server.server_names.push_back(token._value);
 	}
+	expect(";");
+}
 
-	void Parser::parseRootDirective(ServerConfig& server)
-	{
-		std::cout << "parseRootDirective():	" << currentToken()._value << std::endl;
-		(void)server;
-		advance();
-		expect(";");
-	}
+void Parser::parseRootDirective(ServerConfig& server)
+{
+	std::cout << "parseRootDirective():	" << currentToken()._value << std::endl;
+	(void)server;
+	advance();
+	expect(";");
+}
 
-	void Parser::parseIndexDirective(ServerConfig& server)
-	{
-		std::cout << "parseIndexDirective():	" << currentToken()._value << std::endl;
-		(void)server;
-		advance();
-		expect(";");
-	}
+void Parser::parseIndexDirective(ServerConfig& server)
+{
+	std::cout << "parseIndexDirective():	" << currentToken()._value << std::endl;
+	(void)server;
+	advance();
+	expect(";");
+}
 
-	void Parser::parseMaxBodySizeDirective(ServerConfig& server)
-	{
-		std::cout << "parseMaxBodySizeDirective():	" << currentToken()._value << std::endl;
-		(void)server;
-		advance();
-		expect(";");
-	}
+void Parser::parseMaxBodySizeDirective(ServerConfig& server)
+{
+	std::cout << "parseMaxBodySizeDirective():	" << currentToken()._value << std::endl;
+	(void)server;
+	advance();
+	expect(";");
+}
 
-	void Parser::parseErrorPageDirective(ServerConfig& server)
-	{
-		std::cout << "parseErrorPageDirective():	" << currentToken()._value << std::endl;
-		(void)server;
-		advance();
-		expect(";");
-	}
+void Parser::parseErrorPageDirective(ServerConfig& server)
+{
+	std::cout << "parseErrorPageDirective():	" << currentToken()._value << std::endl;
+	(void)server;
+	advance();
+	expect(";");
+}
 
 
 
@@ -397,7 +351,7 @@ void printConfig(Config& config) {
 		std::cout << "========== SERVER " << i + 1 << " ==========" << std::endl;
 		std::cout << "listen: " << server.port << std::endl;
 		std::cout << "host: " << server.host << std::endl;
-		std::cout << "server_name: " << server.server_name << std::endl;
+		std::cout << "server_name: " << server.server_names[0] << std::endl;
 		std::cout << "root: " << server.root << std::endl;
 		std::cout << "index: " << server.index << std::endl;
 		std::cout << "client_max_body_size: " << server.client_max_body_size << std::endl;

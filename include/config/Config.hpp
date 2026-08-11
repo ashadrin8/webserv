@@ -26,7 +26,7 @@ struct LocationConfig {
 struct ServerConfig {
 	int 						port;
 	std::string 				host;
-	std::string 				server_name;
+	std::vector<std::string>	server_names;
 	std::string 				root;
 	std::string 				index;
 	int 						client_max_body_size;
@@ -39,7 +39,7 @@ struct ServerConfig {
 	ServerConfig()
 		:port(8080),
 		host(""),//empty, because 0.0.0.0 is only wildcard for ipv4; create_candidates() fills it
-		server_name(""),
+		// server_names(""),
 		root("./www"),
 		index("index.html"),
 		client_max_body_size(1024*1024),

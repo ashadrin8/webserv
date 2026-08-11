@@ -80,6 +80,20 @@ void ListeningSocket::add_serv_config(const ServerConfig* config)
 	_configs.push_back(config);
 }
 
+void ListeningSocket::printConfigs() const
+{
+	std::cout << "Configs:" << std::endl; 
+	for (size_t i = 0; i < _configs.size(); i++)
+	{
+		const ServerConfig* curr = _configs[i];
+		std::cout << curr->host << ":" << curr->port << " ";
+		for (size_t i = 0; i < curr->server_names.size(); i++)
+		{
+			std::cout << curr->server_names[i] << " ";
+		}
+	}
+}
+
 void ListeningSocket::printSocket() const
 {
 	std::cout << "_fd:		" << _fd << std::endl;
@@ -93,4 +107,9 @@ void ListeningSocket::printSocket() const
 		std::cout << "IP:PORT:	" << _address << ":" << _port << std::endl;
 		std::cout << "family:		"<< "IPv4" << std::endl;
 	}
+
+	printConfigs();
+
+
+	std::cout << std::endl;
 }

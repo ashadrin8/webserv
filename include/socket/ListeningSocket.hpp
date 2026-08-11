@@ -11,9 +11,9 @@ class ListeningSocket : public Socket
 {
 	private:
 
-		int							_family;
-		std::string					_address;
-		int							_port;
+		int									_family;
+		std::string							_address;
+		int									_port;
 		std::vector<const ServerConfig*>	_configs;
 		
 	public:
@@ -31,6 +31,8 @@ class ListeningSocket : public Socket
 		int getPort() const {return _port;};
 
 		void printSocket() const;
+		void printConfigs() const;
+
 
 	};
 

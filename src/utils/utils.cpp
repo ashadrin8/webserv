@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/10 14:05:46 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/11 18:00:48 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,36 +44,36 @@ std::string trim_spaces(const std::string& line) {
 
 
 //B
-void fake_config_B(Config &config)
-{
-	ServerConfig fake_server;
+// void fake_config_B(Config &config)
+// {
+// 	ServerConfig fake_server;
 	
-	fake_server.port = 8080;
-	fake_server.host = "0.0.0.0";
-	fake_server.server_name = "candy.com";
-	config.servers.push_back(fake_server);
+// 	fake_server.port = 8080;
+// 	fake_server.host = "0.0.0.0";
+// 	fake_server.server_name = "candy.com";
+// 	config.servers.push_back(fake_server);
 
-	ServerConfig fake_server_2;
+// 	ServerConfig fake_server_2;
 	
-	fake_server_2.port = 8080;
-	fake_server_2.host = "::";
-	fake_server_2.server_name = "candy.com";
-	config.servers.push_back(fake_server_2);
+// 	fake_server_2.port = 8080;
+// 	fake_server_2.host = "::";
+// 	fake_server_2.server_name = "candy.com";
+// 	config.servers.push_back(fake_server_2);
 
-	ServerConfig fake_server_3;
+// 	ServerConfig fake_server_3;
 	
-	fake_server_3.port = 8080;
-	fake_server_3.host = "::";
-	fake_server_3.server_name = "cake.com";
-	config.servers.push_back(fake_server_3);
+// 	fake_server_3.port = 8080;
+// 	fake_server_3.host = "::";
+// 	fake_server_3.server_name = "cake.com";
+// 	config.servers.push_back(fake_server_3);
 
-	ServerConfig fake_server_4;
+// 	ServerConfig fake_server_4;
 	
-	fake_server_4.port = 8080;
-	fake_server_4.host = "0.0.0.0";
-	fake_server_4.server_name = "cake.com";
-	config.servers.push_back(fake_server_4);
-}
+// 	fake_server_4.port = 8080;
+// 	fake_server_4.host = "0.0.0.0";
+// 	fake_server_4.server_name = "cake.com";
+// 	config.servers.push_back(fake_server_4);
+// }
 // void fake_config_B(Config &config)
 // {
 // 	ServerConfig fake_server;

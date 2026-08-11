@@ -67,9 +67,6 @@ class Parser
 		// 
 		ServerConfig	parseServer();
 		void 			parseServerDirective(ServerConfig& server);
-		void			parseListenDirective(ServerConfig& server);
-		void 			parseHostDirective(ServerConfig& server);
-		void 			parseServerNameDirective(ServerConfig& server);
 		void 			parseRootDirective(ServerConfig& server);
 		void 			parseIndexDirective(ServerConfig& server);
 		void 			parseMaxBodySizeDirective(ServerConfig& server);
@@ -80,17 +77,20 @@ class Parser
 
 		LocationConfig	parseLocation();
 		void			parseLocationDirective(LocationConfig& location);
+
 		
 
+// LISTEN
+		void			parseListenDirective(ServerConfig& server);
+		ListenAddress	parseListenAddress(const Token& token);
+		int 			parsePort(std::string& portString, int line);
 
 
-		// 
-		// int parsePort(std::string port);
-		// int parsePort(const Token& token) const;
-		int parsePort(std::string& portString, int line);
+// SERVER_NAME
+		void 			parseServerNameDirective(ServerConfig& server);
+		bool 			hasServerName(const ServerConfig& server, const std::string& name)const;
 
-		int parseHost(std::string host);
-		ListenAddress parseListenAddress(const Token& token);
+
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

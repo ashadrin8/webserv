@@ -100,6 +100,8 @@ class Parser
 		bool 			hasServerName(const ServerConfig& server, const std::string& name)const;
 
 
+// ROOT
+		void			validateRoot(const std::string& path, size_t line) const;
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

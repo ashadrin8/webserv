@@ -1,6 +1,9 @@
 #include "Parser.hpp"
 #include "Config.hpp"
 #include <arpa/inet.h>
+#include <sys/stat.h>
+#include <cerrno>
+#include <cstring>
 
 Parser::Parser(const std::vector<Token>& tokens)
 :_tokens(tokens), _current(0)
@@ -297,17 +300,60 @@ void Parser::parseServerNameDirective(ServerConfig& server)
 
 void Parser::parseRootDirective(ServerConfig& server)
 {
-	std::cout << "parseRootDirective():	" << currentToken()._value << std::endl;
-
 	if (atEnd())
 		throw ConfigException("Missing Root path", ".www/...", currentLine());
 
-	(void)server;
+	const Token& token = consumeWordToken();
+	validateRoot(token._value, token._line);
 
-
-	advance();
+	server.root = token._value;
 	expect(";");
 }
+
+
+
+
+
+
+
+void Parser::validateRoot(const std::string& path, size_t line) const
+{
+	struct stat info;
+	
+	if (stat(path.c_str(), &info) < 0)
+	{
+		int err = errno;
+		throw ConfigException(std::string("Invalid root: '") + path + "': " + std::strerror(err), line);
+	}
+
+	std::cout << "MODE: " << info.st_mode << std::endl;
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void Parser::parseIndexDirective(ServerConfig& server)
 {
@@ -351,6 +397,33 @@ LocationConfig Parser::parseLocation()
 	expect("}");
 	return location;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
  //consumes tokens with advance() - just for testing atEnd() and advance()

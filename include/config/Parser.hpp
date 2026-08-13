@@ -44,6 +44,15 @@ struct ListenAddress
 	int			port;
 };
 
+struct ServerDirectiveState
+{
+	bool		listen = false;
+	bool		server_name = false;
+	bool		root = false;
+	bool		index = false;
+	bool		client_max_body_size = false;
+};
+
 class Parser
 {
 	private:
@@ -66,7 +75,7 @@ class Parser
 		// 
 		// 
 		ServerConfig	parseServer();
-		void 			parseServerDirective(ServerConfig& server);
+		void 			parseServerDirective(ServerConfig& server, ServerDirectiveState& state);
 		void 			parseRootDirective(ServerConfig& server);
 		void 			parseIndexDirective(ServerConfig& server);
 		void 			parseMaxBodySizeDirective(ServerConfig& server);

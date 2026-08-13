@@ -36,10 +36,10 @@ void Parser::advance()
 void Parser::expect(const std::string& expected)
 {
 	if (atEnd())
-		throw ConfigException("expected '" + expected + "', but its missing", currentToken()._line);
+		throw ConfigException("expected '" + expected + "', but its missing", currentLine());
 
 	if (currentToken()._value != expected)
-		throw ConfigException("expected '" + expected + "', got '" + currentToken()._value + "'", currentToken()._line);
+		throw ConfigException("expected '" + expected + "', got '" + currentToken()._value + "'", currentLine());
 
 	advance();//consume the token
 }
@@ -95,17 +95,15 @@ ServerConfig Parser::parseServer()
 	expect("server");
 	expect("{");
 
-	ServerConfig server;
+	ServerConfig			server;
+	ServerDirectiveState	state;
 
 	while(!atEnd() && currentToken()._value != "}")
 	{
 		if (currentToken()._value == "location")
 			server.locations.push_back(parseLocation());//start parsing Location
 		else
-			parseServerDirective(server);
-
-		// std::cout << currentToken()._value << std::endl;
-		// advance();
+			parseServerDirective(server, state);
 	}
 	expect("}");
 	return server;
@@ -125,28 +123,53 @@ void Parser::printServerDirective(ServerConfig& server)
 	std::cout << "locations.size():	" << server.locations.size() << std::endl;
 }
 
-void Parser::parseServerDirective(ServerConfig& server)
+void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& state)
 {
 	const Token&	token = consumeWordToken();
 	std::string		value = token._value;
 	size_t			line = token._line;
 
 	if (value == "listen")
+	{
+		if (state.listen)
+			throw ConfigException("Duplicate listen directive", line);
 		parseListenDirective(server);
+		state.listen = true;
+	}
 	else if (value == "server_name")
+	{
+		if (state.server_name)
+			throw ConfigException("Duplicate server_name directive", line);
 		parseServerNameDirective(server);
+		state.server_name = true;
+	}
 	else if (value == "root")
+	{
+		if (state.root)
+			throw ConfigException("Duplicate root directive", line);
 		parseRootDirective(server);
+		state.root = true;
+	}
 	else if (value == "index")
+	{
+		if(state.index)
+			throw ConfigException("Duplicate index directive", line);
 		parseIndexDirective(server);
+		state.index = true;
+	}
 	else if (value == "client_max_body_size")
+	{
+		if (state.client_max_body_size)
+			throw ConfigException("Duplicate client_max_body_size", line);
 		parseMaxBodySizeDirective(server);
+		state.client_max_body_size = true;
+	}
 	else if (value == "error_page")
 		parseErrorPageDirective(server);
 	else
 	{
-		std::cout << "currentToken: " << currentToken()._value << std::endl;  
-		throw ConfigException("uknown server directive", line);
+		std::cout << "currentToken: " << value << std::endl;  
+		throw ConfigException("uknown server directive", value, line);
 	}
 	}
 
@@ -162,7 +185,7 @@ void Parser::parseListenDirective(ServerConfig& server)
 	expect(";");
 
 	server.port = address.port;
-	server.host = address.host; 
+	server.host = address.host;
 }
 ListenAddress Parser::parseListenAddress(const Token& token)
 {
@@ -275,7 +298,13 @@ void Parser::parseServerNameDirective(ServerConfig& server)
 void Parser::parseRootDirective(ServerConfig& server)
 {
 	std::cout << "parseRootDirective():	" << currentToken()._value << std::endl;
+
+	if (atEnd())
+		throw ConfigException("Missing Root path", ".www/...", currentLine());
+
 	(void)server;
+
+
 	advance();
 	expect(";");
 }

@@ -24,8 +24,6 @@ class ClientSocket : public Socket
 		void handle_events(WebServer& server, short revents);
 		bool request_complete();
 
-		void printConfigs() const;
-
 		std::vector<const ServerConfig*> getConfigs() const
 		{
 			return _configs;

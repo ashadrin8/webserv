@@ -4,6 +4,8 @@
 #include <sys/stat.h>
 #include <cerrno>
 #include <cstring>
+#include <unistd.h>
+#include <limits>
 
 Parser::Parser(const std::vector<Token>& tokens)
 :_tokens(tokens), _current(0)
@@ -298,78 +300,122 @@ void Parser::parseServerNameDirective(ServerConfig& server)
 	expect(";");
 }
 
+
+// 
+// ROOT
+// 
 void Parser::parseRootDirective(ServerConfig& server)
 {
 	if (atEnd())
 		throw ConfigException("Missing Root path", ".www/...", currentLine());
 
-	const Token& token = consumeWordToken();
-	validateRoot(token._value, token._line);
-
-	server.root = token._value;
+	Token token = consumeWordToken();
 	expect(";");
+	
+	validateRoot(token._value, token._line);
+	server.root = token._value;
 }
-
-
-
-
-
-
 
 void Parser::validateRoot(const std::string& path, size_t line) const
 {
 	struct stat info;
 	
+	//valid path?
 	if (stat(path.c_str(), &info) < 0)
 	{
 		int err = errno;
-		throw ConfigException(std::string("Invalid root: '") + path + "': " + std::strerror(err), line);
+		throw ConfigException(std::string("Invalid root: '") + path + "': " + strerror(err), line);
 	}
 
-	std::cout << "MODE: " << info.st_mode << std::endl;
+	//is directory?
+	if (!S_ISDIR(info.st_mode))
+		throw ConfigException(std::string("Configured root: '") + path + "' is not a directory", line);
 
+	// correct permisions?
+	// X_OK for execution and traversing, R_OK potentially? for just reading?
+	// TODO: validate R_OK for when autoindex is on; validation after config is built?
+	if(access(path.c_str(), X_OK) < 0)
+	{
+		int err = errno;
+		throw ConfigException(std::string("Invalid root: ") + strerror(err), line);
+	}
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+// 
+// INDEX
+// 
 void Parser::parseIndexDirective(ServerConfig& server)
 {
-	std::cout << "parseIndexDirective():	" << currentToken()._value << std::endl;
-	(void)server;
-	advance();
+	if (atEnd())
+		throw ConfigException("Missing index file name", currentLine());
+
+	Token token = consumeWordToken();
 	expect(";");
+	server.index = token._value;
 }
 
+
+// 
+// MAX_BODY_SIZE
+// 
 void Parser::parseMaxBodySizeDirective(ServerConfig& server)
 {
-	std::cout << "parseMaxBodySizeDirective():	" << currentToken()._value << std::endl;
-	(void)server;
-	advance();
+	if(atEnd())
+		throw ConfigException("Missing max body size amount", currentLine());
+
+	Token token = consumeWordToken();
 	expect(";");
+	server.client_max_body_size = parseNum(token._value, token._line);
 }
+
+size_t Parser::parseNum(std::string& value, size_t line)
+{
+	if (value.empty())
+		throw ConfigException("Max_body_size: Number empty", line);
+
+	size_t multiplier;
+	std::string numPart;
+	char last_char = value[value.size() - 1];
+	size_t result;
+
+	switch (last_char)
+	{
+		case 'k':
+		case 'K':
+			numPart = value.substr(0, value.size() - 1);
+			multiplier = 1024;
+			break;
+		case 'm':
+		case 'M':
+			numPart = value.substr(0, value.size() - 1);
+			multiplier = 1024 * 1024; 
+			break;
+	
+		default:
+			numPart = value;
+			multiplier = 1;
+		break;
+	}
+
+	if (numPart.empty())
+		throw ConfigException("Max_body_size directive: Missing number value", line);
+
+	for (size_t i = 0; i < numPart.size(); i++)
+	{
+		if(numPart[i] < '0' || numPart[i] > '9')
+			throw ConfigException("Max_body_size: Invalid non-numeric value", line);
+	}
+
+	
+	if ((std::numeric_limits<size_t>::max() / multiplier) > numPart)
+
+	result = stoi(numPart) * multiplier;
+	std::cout << "mumPart:	" << numPart << std::endl;
+	std::cout << "multiplier:	" << multiplier << std::endl;
+	std::cout << "result:	" << result << std::endl;
+	return result;
+}
+
 
 void Parser::parseErrorPageDirective(ServerConfig& server)
 {

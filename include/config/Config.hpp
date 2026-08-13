@@ -29,7 +29,7 @@ struct ServerConfig {
 	std::vector<std::string>	server_names;
 	std::string 				root;
 	std::string 				index;
-	int 						client_max_body_size;
+	size_t						client_max_body_size;
 	bool 						autoindex;
 
 	std::map<int, std::string> 	error_pages;

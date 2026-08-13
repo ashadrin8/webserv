@@ -103,6 +103,10 @@ class Parser
 // ROOT
 		void			validateRoot(const std::string& path, size_t line) const;
 
+// CLIENT_MAX_BODY_SIZE
+
+		size_t			parseNum(std::string& value, size_t line);
+
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();
 

@@ -130,7 +130,7 @@ void Parser::printServerDirective(ServerConfig& server)
 
 void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& state)
 {
-	const Token&	token = consumeWordToken();
+	Token			token = consumeWordToken();
 	std::string		value = token._value;
 	size_t			line = token._line;
 
@@ -169,12 +169,19 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 		parseMaxBodySizeDirective(server);
 		state.client_max_body_size = true;
 	}
+	else if (value == "autoindex")
+	{
+		if(state.autoindex)
+			throw ConfigException("Duplicate autoindex directive", line);	
+		parseAutoindexDirective(server);
+		state.autoindex = true;
+	}
 	else if (value == "error_page")
 		parseErrorPageDirective(server);
 	else
 	{
 		std::cout << "currentToken: " << value << std::endl;  
-		throw ConfigException("uknown server directive", value, line);
+		throw ConfigException("Uknown server directive", value, line);
 	}
 	}
 
@@ -421,6 +428,26 @@ size_t Parser::parseNum(const std::string& value, size_t line)
 	result = num * multiplier;
 	return result;
 }
+
+// 
+// AUTOINDEX 
+// 
+void Parser::parseAutoindexDirective(ServerConfig& server)
+{
+	if(atEnd())
+		throw ConfigException("Missing autoindex option:", currentLine());
+	Token token = consumeWordToken();
+	expect(";");
+
+	if (token._value == "on")
+		server.autoindex = true;
+	else if (token._value == "off")
+		server.autoindex = false;
+	else
+		throw ConfigException("Autoindex: invalid option: '" + token._value + "'", token._line);
+}
+
+
 
 void Parser::parseErrorPageDirective(ServerConfig& server)
 {

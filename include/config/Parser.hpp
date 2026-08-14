@@ -51,6 +51,7 @@ struct ServerDirectiveState
 	bool		root = false;
 	bool		index = false;
 	bool		client_max_body_size = false;
+	bool		autoindex = false;
 };
 
 class Parser
@@ -106,6 +107,10 @@ class Parser
 // CLIENT_MAX_BODY_SIZE
 
 		size_t			parseNum(const std::string& value, size_t line);
+
+// AUTOINDEX
+		void			parseAutoindexDirective(ServerConfig& server);
+
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

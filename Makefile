@@ -6,7 +6,7 @@
 #    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/08/11 12:40:19 by mrazem           ###   ########.fr        #
+#    Updated: 2026/08/14 22:10:18 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -40,7 +40,7 @@ OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
 all: $(NAME)
 $(NAME): $(OBJ)
 	@$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
-	@echo "Compiled. \nrun with: .$(NAME)"
+	@echo "Compiled. \nrun with: ./$(NAME)"
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 	@mkdir -p $(dir $@)

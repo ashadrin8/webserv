@@ -105,7 +105,7 @@ class Parser
 
 // CLIENT_MAX_BODY_SIZE
 
-		size_t			parseNum(std::string& value, size_t line);
+		size_t			parseNum(const std::string& value, size_t line);
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

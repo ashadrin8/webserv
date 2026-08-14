@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/11 18:00:48 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/14 22:57:22 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -135,4 +135,27 @@ int get_address_data(const addrinfo& candidate, std::string& address, int& port)
 	port = std::atoi(service);
 	
 	return 0;
+}
+
+size_t strToSizeT(const std::string& str)
+{
+	if (str.empty())
+		throw std::invalid_argument("strToSizeT: string empty");
+	for (size_t i = 0; i < str.size(); i++)
+	{
+		if (str[i] > '9' || str[i] < '0')
+			throw std::invalid_argument("strToSizeT: non numeric character in: " + str);
+	}
+	
+	size_t num = 0;
+	size_t max = std::numeric_limits<size_t>::max();
+	
+	for(size_t i = 0; i < str.size(); i++)
+	{
+		size_t digit = str[i] - '0';
+		if(num > (max - digit) / 10)
+			throw std::overflow_error("Number too large - overflow");
+		num = num * 10 + digit;
+	}
+	return num;
 }

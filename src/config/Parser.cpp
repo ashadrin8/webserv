@@ -368,7 +368,7 @@ void Parser::parseMaxBodySizeDirective(ServerConfig& server)
 	server.client_max_body_size = parseNum(token._value, token._line);
 }
 
-size_t Parser::parseNum(std::string& value, size_t line)
+size_t Parser::parseNum(const std::string& value, size_t line)
 {
 	if (value.empty())
 		throw ConfigException("Max_body_size: Number empty", line);
@@ -397,25 +397,30 @@ size_t Parser::parseNum(std::string& value, size_t line)
 		break;
 	}
 
-	if (numPart.empty())
-		throw ConfigException("Max_body_size directive: Missing number value", line);
-
-	for (size_t i = 0; i < numPart.size(); i++)
+	//safe convert from str to size_t
+	size_t num;
+	try
 	{
-		if(numPart[i] < '0' || numPart[i] > '9')
-			throw ConfigException("Max_body_size: Invalid non-numeric value", line);
+		num = strToSizeT(numPart);
+	}
+	catch(const std::invalid_argument&)
+	{
+		throw ConfigException("client_max_body_size: invalid numeric value", line);
+	}
+	catch(const std::overflow_error&)
+	{
+		throw ConfigException("client_max_body_size: Overflow - number too large", line);
 	}
 
-	
-	if ((std::numeric_limits<size_t>::max() / multiplier) > numPart)
 
-	result = stoi(numPart) * multiplier;
-	std::cout << "mumPart:	" << numPart << std::endl;
-	std::cout << "multiplier:	" << multiplier << std::endl;
-	std::cout << "result:	" << result << std::endl;
+	// check if safe to multiply with multiplier
+	size_t max = std::numeric_limits<size_t>::max();
+	if (num > (max / multiplier))
+		throw ConfigException("client_max_body_size: Overflow - number too large", line);
+
+	result = num * multiplier;
 	return result;
 }
-
 
 void Parser::parseErrorPageDirective(ServerConfig& server)
 {

@@ -51,3 +51,4 @@ DONE:
 server {} - default server struct values on construction
 server{}; - semi-colon at the end of the server block gets rejected
 - listen parsing (host + port);
+- root parsing and validation (stat, S_ISDIR(), access)

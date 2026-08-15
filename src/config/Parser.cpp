@@ -6,6 +6,8 @@
 #include <cstring>
 #include <unistd.h>
 #include <limits>
+#include <algorithm>
+
 
 Parser::Parser(const std::vector<Token>& tokens)
 :_tokens(tokens), _current(0)
@@ -179,10 +181,7 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 	else if (value == "error_page")
 		parseErrorPageDirective(server);
 	else
-	{
-		std::cout << "currentToken: " << value << std::endl;  
 		throw ConfigException("Uknown server directive", value, line);
-	}
 	}
 
 
@@ -448,14 +447,98 @@ void Parser::parseAutoindexDirective(ServerConfig& server)
 }
 
 
-
+// 
+// ERROR_PAGE
+// 
 void Parser::parseErrorPageDirective(ServerConfig& server)
 {
-	std::cout << "parseErrorPageDirective():	" << currentToken()._value << std::endl;
-	(void)server;
-	advance();
+	if(atEnd())
+		throw ConfigException("Incomplete error_page directive", currentLine());
+	
+	std::vector<Token> err_code_tokens;
+	while(!atEnd() && currentToken()._type == WORD)
+	{
+		Token curr = consumeWordToken();
+		err_code_tokens.push_back(curr);
+	}
+
+	// needs at least a code and URI - so vec.back() is safe;
+	if (err_code_tokens.size() < 2)
+		throw ConfigException("Need at least one status code + URI", currentLine());
+
+	//validate path and codes
+	std::string path = validateErrorPageURI(err_code_tokens.back());
+	std::vector<int> codes = parseErrorPageCodes(err_code_tokens);
 	expect(";");
+
+	//populate the error_pages map
+	validateErrorPageDuplicates(server, codes, err_code_tokens);
+	for (size_t i = 0; i < codes.size(); i++)
+	{	
+		int code = codes[i];
+		server.error_pages[code] = path;
+	}
 }
+
+void Parser::validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const
+{
+	for (size_t i = 0; i < codes.size(); i++)
+	{
+		int code = codes[i];
+		if(server.error_pages.find(code) != server.error_pages.end() || (std::find(codes.begin(), codes.begin() + i, code) != codes.begin() + i))
+		{
+			const Token& token = err_code_tokens[i];
+			throw ConfigException("Duplicate error status code: " + token._value, token._line);
+		}
+	}
+}
+
+std::string Parser::validateErrorPageURI(const Token& token) const
+{
+	const std::string& path = token._value;
+
+	if (path.empty())
+		throw ConfigException("Empty error_page path", token._line);
+	else if (path[0] != '/')
+		throw ConfigException("Invalid Error Page path", "/...", token._line);
+	return path;
+}
+
+std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_tokens) const
+{
+	std::vector<int> valid_codes;
+	for(size_t i = 0; i < err_code_tokens.size() - 1; i++)
+	{
+		size_t parsed;
+		const Token& token = err_code_tokens[i];
+		
+		// check if numeric only
+		try
+		{
+			parsed = strToSizeT(token._value);
+		}
+		catch(const std::exception&)
+		{
+			throw ConfigException("Invalid error status code: " + token._value, token._line);
+		}
+
+		// check correct code range
+		if (parsed < 300 || parsed > 599)
+			throw ConfigException("Invalid error status code range", "300-599", token._line);
+	
+		int code = static_cast<int>(parsed);		
+		valid_codes.push_back(code);
+	}
+	return valid_codes;
+}
+
+
+
+
+
+
+
+
 
 
 

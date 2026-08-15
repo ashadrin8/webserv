@@ -134,7 +134,7 @@ int main(int ac, char** av)
 		// Build and run server
 		WebServer server(conf);
 		server.init();
-		server.printListeners();
+		// server.printListeners();
 		server.run();
 
 		// printConfig(conf);

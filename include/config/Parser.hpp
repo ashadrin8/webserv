@@ -111,9 +111,19 @@ class Parser
 // AUTOINDEX
 		void			parseAutoindexDirective(ServerConfig& server);
 
+// ERROR_PAGE
+		std::string			validateErrorPageURI(const Token& token) const;
+		std::vector<int>	parseErrorPageCodes(const std::vector<Token>& err_code_tokens) const;
+		void				validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
 
+		
+
+		
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();
+
+
+
 
 			// look_at_next()??
 			// get_current();??

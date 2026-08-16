@@ -85,8 +85,8 @@ Config	Parser::parseConfig()
 			config.servers.push_back(parseServer());
 		else
 		{
-			// std::cout << "parseConfig()" << std::endl;
-			throw ConfigException("Unexpected token at top level: \"" + currentToken()._value + "\"" , "server or EOF", currentLine());
+			throw ConfigException("Unexpected token at top level: \"" + currentToken()._value + "\"", 
+			"server or EOF", currentLine());
 		}
 	}
 
@@ -114,20 +114,6 @@ ServerConfig Parser::parseServer()
 	}
 	expect("}");
 	return server;
-}
-
-
-void Parser::printServerDirective(ServerConfig& server)
-{
-	std::cout << "Port:			" << server.port << std::endl;
-	std::cout << "Host:			" << server.host << std::endl;
-	std::cout << "Srv_name:		" << server.server_names[0] << std::endl;
-	std::cout << "root:			" << server.root << std::endl;
-	std::cout << "index:			" << server.index << std::endl;
-	std::cout << "client_max_body_size:	" << server.client_max_body_size << std::endl;
-	std::cout << "autoindex:		" << server.autoindex << std::endl;
-	std::cout << "error_pages.size():	" << server.error_pages.size() << std::endl;
-	std::cout << "locations.size():	" << server.locations.size() << std::endl;
 }
 
 void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& state)
@@ -533,15 +519,9 @@ std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_
 }
 
 
-
-
-
-
-
-
-
-
-
+// 
+// LOCATION
+// 
 LocationConfig Parser::parseLocation()
 {
 	expect("location");
@@ -587,24 +567,25 @@ LocationConfig Parser::parseLocation()
 
 
 
- //consumes tokens with advance() - just for testing atEnd() and advance()
-void Parser::printTokens()
+
+
+// 
+// PRINT UTILS
+// 
+void Parser::printServerDirective(ServerConfig& server)
 {
-	expect("server");
-	expect("{");
-
-
-	while(!atEnd())
-	{
-		const Token& token = _tokens[_current];
-		std::cout << "-------------------------------" << std::endl;
-		std::cout << "Token:	" << _current << std::endl;
-		std::cout << "Value:	" << token._type << std::endl;
-		std::cout << "Type:	" << token.print_type() << std::endl;
-		std::cout << "Line:	" << token._line << std::endl;
-		advance();
-	}
+	std::cout << "Port:			" << server.port << std::endl;
+	std::cout << "Host:			" << server.host << std::endl;
+	std::cout << "Srv_name:		" << server.server_names[0] << std::endl;
+	std::cout << "root:			" << server.root << std::endl;
+	std::cout << "index:			" << server.index << std::endl;
+	std::cout << "client_max_body_size:	" << server.client_max_body_size << std::endl;
+	std::cout << "autoindex:		" << server.autoindex << std::endl;
+	std::cout << "error_pages.size():	" << server.error_pages.size() << std::endl;
+	std::cout << "locations.size():	" << server.locations.size() << std::endl;
 }
+
+
 //Print Config structure
 void printConfig(Config& config) {
 	for (size_t i = 0; i < config.servers.size(); i++)
@@ -654,5 +635,24 @@ void printConfig(Config& config) {
 		}
 
 		std::cout << std::endl;
+	}
+}
+
+ //consumes tokens with advance() - just for testing atEnd() and advance()
+void Parser::printTokens()
+{
+	expect("server");
+	expect("{");
+
+
+	while(!atEnd())
+	{
+		const Token& token = _tokens[_current];
+		std::cout << "-------------------------------" << std::endl;
+		std::cout << "Token:	" << _current << std::endl;
+		std::cout << "Value:	" << token._type << std::endl;
+		std::cout << "Type:	" << token.print_type() << std::endl;
+		std::cout << "Line:	" << token._line << std::endl;
+		advance();
 	}
 }

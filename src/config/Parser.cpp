@@ -140,7 +140,7 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 	{
 		if (state.root)
 			throw ConfigException("Duplicate root directive", line);
-		parseRootDirective(server);
+		server.root = parseRootDirective();
 		state.root = true;
 	}
 	else if (value == "index")
@@ -161,7 +161,7 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 	{
 		if(state.autoindex)
 			throw ConfigException("Duplicate autoindex directive", line);	
-		parseAutoindexDirective(server);
+		server.autoindex = parseAutoindexDirective();
 		state.autoindex = true;
 	}
 	else if (value == "error_page")
@@ -296,7 +296,8 @@ void Parser::parseServerNameDirective(ServerConfig& server)
 // 
 // ROOT
 // 
-void Parser::parseRootDirective(ServerConfig& server)
+
+std::string Parser::parseRootDirective()
 {
 	if (atEnd())
 		throw ConfigException("Missing Root path", ".www/...", currentLine());
@@ -305,7 +306,7 @@ void Parser::parseRootDirective(ServerConfig& server)
 	expect(";");
 	
 	validateRoot(token._value, token._line);
-	server.root = token._value;
+	return token._value;
 }
 
 void Parser::validateRoot(const std::string& path, size_t line) const
@@ -417,19 +418,17 @@ size_t Parser::parseNum(const std::string& value, size_t line)
 // 
 // AUTOINDEX 
 // 
-void Parser::parseAutoindexDirective(ServerConfig& server)
+bool Parser::parseAutoindexDirective()
 {
 	if(atEnd())
 		throw ConfigException("Missing autoindex option:", currentLine());
 	Token token = consumeWordToken();
 	expect(";");
-
 	if (token._value == "on")
-		server.autoindex = true;
-	else if (token._value == "off")
-		server.autoindex = false;
-	else
-		throw ConfigException("Autoindex: invalid option: '" + token._value + "'", token._line);
+		return true;
+	if (token._value == "off")
+		return false;
+	throw ConfigException("Autoindex: invalid option: '" + token._value + "'", token._line);
 }
 
 
@@ -525,18 +524,67 @@ std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_
 LocationConfig Parser::parseLocation()
 {
 	expect("location");
+	Token token = consumeWordToken();
+	std::string path = validateLocationURI(token);
 	expect("{");
 
 	LocationConfig location;
-
-	while(!atEnd() && currentToken()._value != "}")
-	{
-		std::cout << currentToken()._value << std::endl;
-		advance();
-	}
-
+	location.path = path;
+	std::cout << "location.path: " << location.path << std::endl;
+	
+	parseLocationDirective(location);
 	expect("}");
 	return location;
+}
+
+void Parser::parseLocationDirective(LocationConfig& location)
+{
+	LocationDirectiveState state;
+	while (!atEnd() && currentToken()._value != "}")
+	{
+		Token token = consumeWordToken();
+		if (token._value == "root")
+		{
+			if (state.root)
+				throw ConfigException("Duplicate root directive", token._line);
+			location.root = parseRootDirective();
+			state.root = true;
+		}
+		// else if (token._value == "methods")
+		// {
+		// 	if (state.methods)
+		// 		throw ConfigException("Duplicate methods directive", token._line)
+		// 	parseMethodsDirective();
+		// 	state.methods = true;
+		// }
+		else if (token._value == "autoindex")
+		{
+			if (state.autoindex)
+				throw ConfigException("Duplicate autoindex directive", token._line);
+			location.autoindex = parseAutoindexDirective();
+			state.autoindex = true;
+		}
+		// else if (token._value == "cgi")
+		// {
+		// 	if (state.cgi)
+		// 		throw ConfigException("Duplicate cgi directive", token._line);
+		// 	parseCGIDirective();
+		// 	state.cgi = true;
+		// }
+			else
+				throw ConfigException("uknown location directive", token._line);
+	}
+
+}
+
+std::string Parser::validateLocationURI(const Token& token) const
+{
+	std::string path = token._value;
+	if (path.empty())
+		throw ConfigException("Empty location path", token._line);
+	else if(path[0] != '/')
+		throw ConfigException("Invalid location path", "/...", token._line);
+	return path;
 }
 
 
@@ -647,6 +695,7 @@ void Parser::printTokens()
 
 	while(!atEnd())
 	{
+
 		const Token& token = _tokens[_current];
 		std::cout << "-------------------------------" << std::endl;
 		std::cout << "Token:	" << _current << std::endl;

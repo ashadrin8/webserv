@@ -54,6 +54,14 @@ struct ServerDirectiveState
 	bool		autoindex = false;
 };
 
+struct LocationDirectiveState
+{
+	bool root = false;
+	bool methods = false;
+	bool autoindex = false;
+	bool cgi = false;
+};
+
 class Parser
 {
 	private:
@@ -77,7 +85,7 @@ class Parser
 		// 
 		ServerConfig	parseServer();
 		void 			parseServerDirective(ServerConfig& server, ServerDirectiveState& state);
-		void 			parseRootDirective(ServerConfig& server);
+		std::string		parseRootDirective();
 		void 			parseIndexDirective(ServerConfig& server);
 		void 			parseMaxBodySizeDirective(ServerConfig& server);
 		void 			parseErrorPageDirective(ServerConfig& server);
@@ -109,7 +117,7 @@ class Parser
 		size_t			parseNum(const std::string& value, size_t line);
 
 // AUTOINDEX
-		void			parseAutoindexDirective(ServerConfig& server);
+		bool			parseAutoindexDirective();
 
 // ERROR_PAGE
 		std::string			validateErrorPageURI(const Token& token) const;
@@ -117,6 +125,8 @@ class Parser
 		void				validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
 
 		
+// LOCATION
+		std::string			validateLocationURI(const Token& token) const;
 
 		
 		const std::vector<Token>& getTokensVec() const;

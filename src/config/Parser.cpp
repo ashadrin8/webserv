@@ -452,7 +452,7 @@ void Parser::parseErrorPageDirective(ServerConfig& server)
 		throw ConfigException("Need at least one status code + URI", currentLine());
 
 	//validate path and codes
-	std::string path = validateErrorPageURI(err_code_tokens.back());
+	std::string path = validateURI(err_code_tokens.back());
 	std::vector<int> codes = parseErrorPageCodes(err_code_tokens);
 	expect(";");
 
@@ -476,17 +476,6 @@ void Parser::validateErrorPageDuplicates(const ServerConfig& server, const std::
 			throw ConfigException("Duplicate error status code: " + token._value, token._line);
 		}
 	}
-}
-
-std::string Parser::validateErrorPageURI(const Token& token) const
-{
-	const std::string& path = token._value;
-
-	if (path.empty())
-		throw ConfigException("Empty error_page path", token._line);
-	else if (path[0] != '/')
-		throw ConfigException("Invalid Error Page path", "/...", token._line);
-	return path;
 }
 
 std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_tokens) const
@@ -525,7 +514,7 @@ LocationConfig Parser::parseLocation()
 {
 	expect("location");
 	Token token = consumeWordToken();
-	std::string path = validateLocationURI(token);
+	std::string path = validateURI(token);
 	expect("{");
 
 	LocationConfig location;
@@ -550,13 +539,13 @@ void Parser::parseLocationDirective(LocationConfig& location)
 			location.root = parseRootDirective();
 			state.root = true;
 		}
-		// else if (token._value == "methods")
-		// {
-		// 	if (state.methods)
-		// 		throw ConfigException("Duplicate methods directive", token._line)
-		// 	parseMethodsDirective();
-		// 	state.methods = true;
-		// }
+		else if (token._value == "methods")
+		{
+			if (state.methods)
+				throw ConfigException("Duplicate methods directive", token._line);
+			location.methods = parseMethodsDirective();
+			state.methods = true;
+		}
 		else if (token._value == "autoindex")
 		{
 			if (state.autoindex)
@@ -577,29 +566,77 @@ void Parser::parseLocationDirective(LocationConfig& location)
 
 }
 
-std::string Parser::validateLocationURI(const Token& token) const
+std::string Parser::validateURI(const Token& token) const
 {
 	std::string path = token._value;
 	if (path.empty())
-		throw ConfigException("Empty location path", token._line);
+		throw ConfigException("Empty URI path", token._line);
 	else if(path[0] != '/')
-		throw ConfigException("Invalid location path", "/...", token._line);
+		throw ConfigException("Invalid URI path", "/...", token._line);
 	return path;
 }
 
+// 
+// METHODS
+// 
+std::vector<std::string> Parser::parseMethodsDirective()
+{
+	if(atEnd())
+		throw ConfigException("Incomplete methods directive", currentLine());
+	
+	std::vector<Token> method_tokens;
+	while(!atEnd() && currentToken()._type == WORD)
+	{
+		Token curr = consumeWordToken();
+		method_tokens.push_back(curr);
+	}
+
+	if (method_tokens.empty())
+		throw ConfigException("Need at least one method", currentLine());
+	
+	expect(";");
+	std::vector<std::string> methods = parseMethods(method_tokens);
+	return methods;
+}
 
 
+std::vector<std::string> Parser::parseMethods(const std::vector<Token>& method_tokens)
+{
+	std::vector<std::string> valid_methods;
 
+	for (size_t i = 0; i < method_tokens.size(); i++)
+	{
+		std::string method = method_tokens[i]._value;
 
+		if (!isValidMethod(method))
+			throw ConfigException("Invalid method: '" + method_tokens[i]._value + "'" , method_tokens[i]._line);
+		if (isDuplicateMethod(valid_methods, method))
+			throw ConfigException("Duplicate method: '" + method_tokens[i]._value + "'", method_tokens[i]._line);
+		valid_methods.push_back(method);
+	}
 
+	return valid_methods;
 
+}
 
+bool Parser::isDuplicateMethod(const std::vector<std::string>& valid_methods, const std::string& method)
+{
+	for (size_t i = 0; i < valid_methods.size(); i++)
+	{
+		if (method == valid_methods[i])
+			return true;
+	}
 
+	return false;
+}
 
+bool Parser::isValidMethod(const std::string& method)
+{
+	if (method == "GET" || method == "POST" || method == "DELETE")
+		return true;
 
-
-
-
+	return false;
+}
 
 
 
@@ -643,7 +680,14 @@ void printConfig(Config& config) {
 		std::cout << "========== SERVER " << i + 1 << " ==========" << std::endl;
 		std::cout << "listen: " << server.port << std::endl;
 		std::cout << "host: " << server.host << std::endl;
-		std::cout << "server_name: " << server.server_names[0] << std::endl;
+		std::cout << "server_name: ";
+		for(size_t i = 0; i < server.server_names.size(); i++)
+		{
+			std::cout << server.server_names[i];
+			if (i + 1 < server.server_names.size())
+				std::cout << ", ";
+		}
+		std::cout << std::endl;
 		std::cout << "root: " << server.root << std::endl;
 		std::cout << "index: " << server.index << std::endl;
 		std::cout << "client_max_body_size: " << server.client_max_body_size << std::endl;
@@ -705,3 +749,10 @@ void Parser::printTokens()
 		advance();
 	}
 }
+
+// void printMethods()
+// {
+// 	Config _con
+
+
+// }

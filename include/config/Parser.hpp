@@ -88,7 +88,6 @@ class Parser
 		std::string		parseRootDirective();
 		void 			parseIndexDirective(ServerConfig& server);
 		void 			parseMaxBodySizeDirective(ServerConfig& server);
-		void 			parseErrorPageDirective(ServerConfig& server);
 		void			printServerDirective(ServerConfig& server);
 
 
@@ -120,15 +119,20 @@ class Parser
 		bool			parseAutoindexDirective();
 
 // ERROR_PAGE
-		std::string			validateErrorPageURI(const Token& token) const;
+		void 				parseErrorPageDirective(ServerConfig& server);
 		std::vector<int>	parseErrorPageCodes(const std::vector<Token>& err_code_tokens) const;
 		void				validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
 
 		
 // LOCATION
-		std::string			validateLocationURI(const Token& token) const;
-
+		std::string			validateURI(const Token& token) const;
 		
+		std::vector<std::string> parseMethodsDirective();
+		std::vector<std::string> parseMethods(const std::vector<Token>& method_tokens);
+		bool isValidMethod(const std::string& method);
+		bool isDuplicateMethod(const std::vector<std::string>& valid_methods, const std::string& method);
+
+
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();
 

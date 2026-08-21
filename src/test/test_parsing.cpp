@@ -135,9 +135,9 @@ int main(int ac, char** av)
 		WebServer server(conf);
 		server.init();
 		// server.printListeners();
+		printConfig(conf);
 		server.run();
 
-		// printConfig(conf);
 		// ServerConfig b = a.parseServer();
 	}
 	catch(const std::exception& e)

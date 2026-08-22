@@ -102,6 +102,8 @@ ServerConfig Parser::parseServer()
 	expect("server");
 	expect("{");
 
+	// ParsedLocation struct? TODO
+
 	ServerConfig			server;
 	ServerDirectiveState	state;
 
@@ -113,6 +115,7 @@ ServerConfig Parser::parseServer()
 			parseServerDirective(server, state);
 	}
 	expect("}");
+	resolveServerState();// resolve what should be inherited TODO
 	return server;
 }
 
@@ -634,7 +637,6 @@ bool Parser::isValidMethod(const std::string& method)
 {
 	if (method == "GET" || method == "POST" || method == "DELETE")
 		return true;
-
 	return false;
 }
 

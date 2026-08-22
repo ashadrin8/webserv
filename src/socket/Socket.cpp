@@ -44,5 +44,5 @@ void Socket::throwSocketError(const std::string& function)
 	int err = errno;
 
 	closeFd();
-	throw std::runtime_error(function + "failed: " + std::strerror(err));
+	throw std::runtime_error(function + " failed: " + std::strerror(err));
 }

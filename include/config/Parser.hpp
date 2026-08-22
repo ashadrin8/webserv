@@ -67,6 +67,7 @@ struct ParsedLocation
 {
 	LocationConfig			config;
 	LocationDirectiveState	loc_state;
+	size_t					declaration_line;
 };
 
 class Parser
@@ -99,7 +100,7 @@ class Parser
 
 
 
-		void			parseLocation(ParsedLocation& location);
+		ParsedLocation	parseLocation();
 		void			parseLocationDirective(LocationConfig& location, LocationDirectiveState& loc_state);
 
 		
@@ -139,6 +140,7 @@ class Parser
 		bool isValidMethod(const std::string& method);
 		bool isDuplicateMethod(const std::vector<std::string>& valid_methods, const std::string& method);
 		void resolveLocationState(ServerConfig& server, const std::vector<ParsedLocation>& parsed_locations);
+		bool isDuplicateLocation(const std::vector<ParsedLocation>& parsed_locations, const ParsedLocation& location);
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

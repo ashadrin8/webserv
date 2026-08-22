@@ -100,7 +100,6 @@ ServerConfig Parser::parseServer()
 	expect("server");
 	expect("{");
 
-	// ParsedLocation struct? TODO
 	ServerConfig			server;
 	ServerDirectiveState	state;
 
@@ -110,23 +109,30 @@ ServerConfig Parser::parseServer()
 	{
 		if (currentToken()._value == "location")
 		{
-			ParsedLocation location;
-			parseLocation(location);//start parsing Location
-			for (size_t i = 0; i < parsed_locations.size(); i++)
-			{	
-				if (location.config.path == parsed_locations[i].config.path)
-					throw ConfigException("Duplicate location detected: " + location.config.path, currentLine());
-			}
+			ParsedLocation location = parseLocation();
+			if (isDuplicateLocation(parsed_locations, location))
+				throw ConfigException("Duplicate location detected: " + location.config.path, location.declaration_line);
 			parsed_locations.push_back(location);
 		}
 		else
 			parseServerDirective(server, state);
 	}
 	expect("}");
+
 	resolveLocationState(server, parsed_locations);
-	// resolveServerState();// resolve what should be inherited TODO
 	return server;
 }
+
+bool Parser::isDuplicateLocation(const std::vector<ParsedLocation>& parsed_locations, const ParsedLocation& location)
+{
+	for (size_t i = 0; i < parsed_locations.size(); i++)
+	{
+		if(location.config.path == parsed_locations[i].config.path)
+			return true;
+	}
+	return false;
+}
+
 
 void Parser::resolveLocationState(ServerConfig& server, const std::vector<ParsedLocation>& parsed_locations)
 {
@@ -549,18 +555,19 @@ std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_
 // 
 // LOCATION
 // 
-void Parser::parseLocation(ParsedLocation& location)
+ParsedLocation Parser::parseLocation()
 {
 	expect("location");
 	Token token = consumeWordToken();
-	std::string path = validateURI(token);
+	ParsedLocation location;
+	location.declaration_line = token._line;
+	location.config.path = validateURI(token);
+
 	expect("{");
-
-	location.config.path = path;
-	std::cout << "location.path: " << location.config.path << std::endl;
-
 	parseLocationDirective(location.config, location.loc_state );
 	expect("}");
+
+	return location;
 }
 
 void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveState& loc_state)

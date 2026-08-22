@@ -31,19 +31,9 @@ xxxx
 root
 
 
-HOST PARSING
-names? localhost - GETADDRINFO on socket creation with hints?
-inet_pton for conversion, returns -- new hints/candidate takes care of address resolution
 
+- Location parsing - inherit from server if not set specifically
 
-
-
-
-
-
-BEFORE 1PM:
-- implement hints for ipv4 and ipv6 with getaddrinfo!
-- parse listen and host correctly with the new struct
 
 //////////////////////////////////////////////////////////////////////////////////
 

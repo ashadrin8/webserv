@@ -95,29 +95,66 @@ Config	Parser::parseConfig()
 	return config;
 }
 
-
-
 ServerConfig Parser::parseServer()
 {
 	expect("server");
 	expect("{");
 
 	// ParsedLocation struct? TODO
-
 	ServerConfig			server;
 	ServerDirectiveState	state;
+
+	std::vector<ParsedLocation> parsed_locations;
 
 	while(!atEnd() && currentToken()._value != "}")
 	{
 		if (currentToken()._value == "location")
-			server.locations.push_back(parseLocation());//start parsing Location
+		{
+			ParsedLocation location;
+			parseLocation(location);//start parsing Location
+			for (size_t i = 0; i < parsed_locations.size(); i++)
+			{	
+				if (location.config.path == parsed_locations[i].config.path)
+					throw ConfigException("Duplicate location detected: " + location.config.path, currentLine());
+			}
+			parsed_locations.push_back(location);
+		}
 		else
 			parseServerDirective(server, state);
 	}
 	expect("}");
-	resolveServerState();// resolve what should be inherited TODO
+	resolveLocationState(server, parsed_locations);
+	// resolveServerState();// resolve what should be inherited TODO
 	return server;
 }
+
+void Parser::resolveLocationState(ServerConfig& server, const std::vector<ParsedLocation>& parsed_locations)
+{
+	for (size_t i = 0; i < parsed_locations.size(); i++)
+	{
+
+		LocationConfig			resolved = parsed_locations[i].config;
+		LocationDirectiveState	state = parsed_locations[i].loc_state;
+
+		if (!state.autoindex)
+			resolved.autoindex = server.autoindex;
+
+		//set default methods
+		if (!state.methods)
+			{
+				resolved.methods.push_back("GET");
+				resolved.methods.push_back("POST");
+				resolved.methods.push_back("DELETE");
+			}
+
+		if (!state.root)
+			resolved.root = server.root;
+		
+		//add to serverConfig
+		server.locations.push_back(resolved);
+	}
+}
+
 
 void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& state)
 {
@@ -299,7 +336,6 @@ void Parser::parseServerNameDirective(ServerConfig& server)
 // 
 // ROOT
 // 
-
 std::string Parser::parseRootDirective()
 {
 	if (atEnd())
@@ -513,48 +549,45 @@ std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_
 // 
 // LOCATION
 // 
-LocationConfig Parser::parseLocation()
+void Parser::parseLocation(ParsedLocation& location)
 {
 	expect("location");
 	Token token = consumeWordToken();
 	std::string path = validateURI(token);
 	expect("{");
 
-	LocationConfig location;
-	location.path = path;
-	std::cout << "location.path: " << location.path << std::endl;
-	
-	parseLocationDirective(location);
+	location.config.path = path;
+	std::cout << "location.path: " << location.config.path << std::endl;
+
+	parseLocationDirective(location.config, location.loc_state );
 	expect("}");
-	return location;
 }
 
-void Parser::parseLocationDirective(LocationConfig& location)
+void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveState& loc_state)
 {
-	LocationDirectiveState state;
 	while (!atEnd() && currentToken()._value != "}")
 	{
 		Token token = consumeWordToken();
 		if (token._value == "root")
 		{
-			if (state.root)
+			if (loc_state.root)
 				throw ConfigException("Duplicate root directive", token._line);
 			location.root = parseRootDirective();
-			state.root = true;
+			loc_state.root = true;
 		}
 		else if (token._value == "methods")
 		{
-			if (state.methods)
+			if (loc_state.methods)
 				throw ConfigException("Duplicate methods directive", token._line);
 			location.methods = parseMethodsDirective();
-			state.methods = true;
+			loc_state.methods = true;
 		}
 		else if (token._value == "autoindex")
 		{
-			if (state.autoindex)
+			if (loc_state.autoindex)
 				throw ConfigException("Duplicate autoindex directive", token._line);
 			location.autoindex = parseAutoindexDirective();
-			state.autoindex = true;
+			loc_state.autoindex = true;
 		}
 		// else if (token._value == "cgi")
 		// {

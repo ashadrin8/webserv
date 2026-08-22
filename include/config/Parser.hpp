@@ -3,11 +3,12 @@
 
 #include <vector>
 #include <iostream>
+#include "Config.hpp"
 
 
-struct Config;
-struct LocationConfig;
-struct ServerConfig;
+// struct Config;
+// struct LocationConfig;
+// struct ServerConfig;
 
 enum TokenType
 {
@@ -62,6 +63,12 @@ struct LocationDirectiveState
 	bool cgi = false;
 };
 
+struct ParsedLocation
+{
+	LocationConfig			config;
+	LocationDirectiveState	loc_state;
+};
+
 class Parser
 {
 	private:
@@ -92,8 +99,8 @@ class Parser
 
 
 
-		LocationConfig	parseLocation();
-		void			parseLocationDirective(LocationConfig& location);
+		void			parseLocation(ParsedLocation& location);
+		void			parseLocationDirective(LocationConfig& location, LocationDirectiveState& loc_state);
 
 		
 
@@ -131,7 +138,7 @@ class Parser
 		std::vector<std::string> parseMethods(const std::vector<Token>& method_tokens);
 		bool isValidMethod(const std::string& method);
 		bool isDuplicateMethod(const std::vector<std::string>& valid_methods, const std::string& method);
-
+		void resolveLocationState(ServerConfig& server, const std::vector<ParsedLocation>& parsed_locations);
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

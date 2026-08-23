@@ -154,7 +154,13 @@ void printConfig(Config& config) {
 					std::cout << ", ";
 			}
 			std::cout << std::endl;
-
+			
+			if(!location.redirect.new_path.empty())
+			{
+				std::cout << "redirect: ";
+				std::cout << location.redirect.code << " new_path: " << location.redirect.new_path << std::endl;  
+			}
+			
 			std::cout << "  autoindex: ";
 			if (location.autoindex)
 				std::cout << "on";
@@ -180,7 +186,6 @@ void Parser::printTokens()
 	expect("server");
 	expect("{");
 
-
 	while(!atEnd())
 	{
 
@@ -193,10 +198,3 @@ void Parser::printTokens()
 		advance();
 	}
 }
-
-// void printMethods()
-// {
-// 	Config _con
-
-
-// }

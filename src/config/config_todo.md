@@ -31,7 +31,13 @@ xxxx
 root
 
 
-- REDIRECT?
+- CGI
+
+
+
+
+MAYBE:
+- REDIRECT (external path validation - https://... or http://...)
 
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -42,3 +48,4 @@ server{}; - semi-colon at the end of the server block gets rejected
 - listen parsing (host + port);
 - root parsing and validation (stat, S_ISDIR(), access)
 - Location parsing - inherit from server if not set specifically
+- redirect 302 /new-path; 

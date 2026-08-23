@@ -1,4 +1,5 @@
 #include "Parser.hpp"
+#include <algorithm>
 
 // 
 // LOCATION
@@ -43,6 +44,13 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 				throw ConfigException("Duplicate autoindex directive", token._line);
 			location.autoindex = parseAutoindexDirective();
 			loc_state.autoindex = true;
+		}
+		else if (token._value == "redirect")
+		{
+			if (loc_state.redirect)
+				throw ConfigException("Duplicate redirect directive", token._line);
+			location.redirect = parseRedirectDirective();
+			loc_state.redirect = true;		
 		}
 		// else if (token._value == "cgi")
 		// {
@@ -126,4 +134,40 @@ bool Parser::isValidMethod(const std::string& method)
 	if (method == "GET" || method == "POST" || method == "DELETE")
 		return true;
 	return false;
+}
+
+// 
+// REDIRECT
+//
+RedirectConfig Parser::parseRedirectDirective()
+{
+	
+	RedirectConfig redirect;
+	Token code_token = consumeWordToken();
+	Token path_token = consumeWordToken();
+	expect(";");
+
+	redirect.code = parseRedirectCode(code_token);
+	redirect.new_path = validateURI(path_token);
+
+	return redirect;
+}
+
+int Parser::parseRedirectCode(const Token& code_token)
+{
+	size_t parsed;
+
+	try {
+		parsed = strToSizeT(code_token._value);
+	}
+	catch(const std::exception&)
+	{
+		throw ConfigException("Invalid redirect code: " + code_token._value, code_token._line);
+	}
+	
+	int code = static_cast<int>(parsed);
+	if (std::find(allowed_redirect_codes.begin(), allowed_redirect_codes.end(), code) == allowed_redirect_codes.end())
+		throw ConfigException("Unsupported redirect code: " + code_token._value, code_token._line);
+
+	return code;
 }

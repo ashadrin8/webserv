@@ -57,10 +57,11 @@ struct ServerDirectiveState
 
 struct LocationDirectiveState
 {
-	bool root = false;
-	bool methods = false;
-	bool autoindex = false;
-	bool cgi = false;
+	bool 		root = false;
+	bool 		methods = false;
+	bool 		autoindex = false;
+	bool 		redirect = false;
+	bool 		cgi = false;
 };
 
 struct ParsedLocation
@@ -141,6 +142,16 @@ class Parser
 		bool isDuplicateMethod(const std::vector<std::string>& valid_methods, const std::string& method);
 		void resolveLocationState(ServerConfig& server, const std::vector<ParsedLocation>& parsed_locations);
 		bool isDuplicateLocation(const std::vector<ParsedLocation>& parsed_locations, const ParsedLocation& location);
+
+
+// REDIRECT
+		RedirectConfig parseRedirectDirective();
+		int parseRedirectCode(const Token& code_token);
+
+
+
+
+
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

@@ -15,12 +15,28 @@
 // 	DELETE
 // };
 
+
+//VALID REDIRECT CODES
+static const std::vector<int> allowed_redirect_codes = {
+	301,
+	302,
+	303,
+	307,
+	308
+};
+
+struct RedirectConfig {
+	int							code;
+	std::string 				new_path;
+};
+
 struct LocationConfig {
-	std::string path;
-	std::string root;
-	std::vector<std::string> methods;	
-	bool autoindex = false;
-	bool cgi = false;
+	std::string					path;
+	std::string					root;
+	std::vector<std::string>	methods;	
+	bool 						autoindex = false;
+	RedirectConfig				redirect;
+	bool 						cgi = false;
 };
 
 struct ServerConfig {

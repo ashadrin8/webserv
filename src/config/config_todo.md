@@ -31,8 +31,7 @@ xxxx
 root
 
 
-
-- Location parsing - inherit from server if not set specifically
+- REDIRECT?
 
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -42,3 +41,4 @@ server {} - default server struct values on construction
 server{}; - semi-colon at the end of the server block gets rejected
 - listen parsing (host + port);
 - root parsing and validation (stat, S_ISDIR(), access)
+- Location parsing - inherit from server if not set specifically

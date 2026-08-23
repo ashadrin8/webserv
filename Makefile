@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
+#    By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/08/14 22:10:18 by mrazem           ###   ########.fr        #
+#    Updated: 2026/08/23 09:15:56 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -27,6 +27,8 @@ SRC			:= \
 			http/RequestHandling.cpp \
 			http/MimeTypes.cpp \
 			config/Parser.cpp \
+			config/ParserServer.cpp \
+			config/ParserLocation.cpp \
 			utils/utils.cpp
 			
 

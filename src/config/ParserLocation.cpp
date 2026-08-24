@@ -148,7 +148,8 @@ RedirectConfig Parser::parseRedirectDirective()
 	expect(";");
 
 	redirect.code = parseRedirectCode(code_token);
-	redirect.new_path = validateURI(path_token);
+	redirect.new_path = parseRedirectPath(path_token);
+	// redirect.new_path = validateURI(path_token);
 
 	return redirect;
 }
@@ -165,9 +166,48 @@ int Parser::parseRedirectCode(const Token& code_token)
 		throw ConfigException("Invalid redirect code: " + code_token._value, code_token._line);
 	}
 	
+	// overflow safety check before size_t to int conversion
+	if (parsed > static_cast<size_t>(std::numeric_limits<int>::max()))
+		throw ConfigException("Invalid redirect code: " + code_token._value, code_token._line);
+
 	int code = static_cast<int>(parsed);
+	
 	if (std::find(allowed_redirect_codes.begin(), allowed_redirect_codes.end(), code) == allowed_redirect_codes.end())
 		throw ConfigException("Unsupported redirect code: " + code_token._value, code_token._line);
 
 	return code;
+}
+// EXTERNAL REDIRECT
+// http://              scheme
+// https://             scheme
+// www.whatever.com     host
+// :8080                optional port
+// /some/path           optional path
+// ?id=5                optional query
+// #section             optional fragment
+std::string Parser::parseRedirectPath(const Token& path_token)
+{
+	std::string target = path_token._value;
+	
+	if (target.empty())
+		throw ConfigException("Invalid redirect path", path_token._line);
+
+	if (target[0] == '/')
+	{
+		// valid internal;
+	}
+
+	else if (target.compare(0,7, "http://") == 0)
+	{
+		// external http
+	}
+
+	else if (target.compare(0,8, "https://") == 0)
+	{
+		//external https
+	}
+	else
+		throw ConfigException("Invalid redirect target", path_token._line);
+
+	return target;
 }

@@ -190,63 +190,34 @@ int Parser::parseRedirectCode(const Token& code_token)
 std::string Parser::parseRedirectPath(const Token& path_token)
 {
 	std::string target = path_token._value;
-	
+	std::string host;
+	std::string port;
+	std::string rest;
+	std::string validated;
+
+
+
 	if (target.empty())
 		throw ConfigException("Invalid redirect path", path_token._line);
 
+
+		//Internal URI
 	if (target[0] == '/')
 	{
-		target = validateURI(path_token);
-		std::cout << "Internal Branch: " << target << std::endl;
+		validated = validateURI(path_token);
+		return validated;
 	}
 
+
+	//External URL - Http branch
 	else if (target.compare(0,7, "http://") == 0)
 	{
-		// external http
-		std::string host = target.substr(7);
-		if (host.empty() || host[0] == '/')
-			throw ConfigException("Invalid host", path_token._line);
-		std::cout << "External URL: " << host << std::endl;
-		if (host[0] == '[')
-		{
-			size_t closing_bracket = host.find(']');
-			if (closing_bracket == std::string::npos)
-				throw ConfigException("Invalid IPv6");
-			std::string real_host = host.substr(1, closing_bracket - 1);
-			if (real_host.empty())
-				throw ConfigException("Empty IPv6 redirect host", path_token._line);
 
-			struct in6_addr addr;
-			if (inet_pton(AF_INET6, real_host.c_str(), &addr) != 1)
-				throw ConfigException("Invalid IPv6 redirect host", path_token._line);
-
-
-			if (host[closing_bracket + 1] == ':')
-			{
-				size_t port_start = closing_bracket + 2;
-				size_t port_end = host.find_first_of("/#?", port_start);
-				std::cout << "PORT_START: " << port_start << std::endl;
-				std::cout << "PORT_END: " << port_end << std::endl;
-				std::string port = host.substr(port_start, port_end - port_start);
-				std::cout << "PORT: " << port << std::endl;
-			}
-			else if(host[closing_bracket + 1 == '/'] || host[closing_bracket + 1 == '#'] || host[closing_bracket + 1 == '?'])
-			{
-				std::string rest = host.substr(closing_bracket + 2);
-				std::cout << "REST: " << rest << std::endl;
-			}
-
-			else
-				throw ConfigException("Malformed URL after host", path_token._line);
-
-			std::cout << "REALHOST: " << real_host << std::endl;
-			std::cout << "IPv6" << std::endl;
-			
-		}
-		
+		validated = validateHttpURL(path_token);
+		return validated;
 	}
 
-	else if (target.compare(0,8, "https://") == 0)
+	else if (target.compare(0, 8, "https://") == 0)
 	{
 		//external https
 		std::cout << "External URL: https " << std::endl;
@@ -255,4 +226,73 @@ std::string Parser::parseRedirectPath(const Token& path_token)
 		throw ConfigException("Invalid redirect target", path_token._line);
 
 	return target;
+}
+
+
+bool restValid(std::string &rest)
+{
+	(void)rest;
+	return true;
+}
+
+
+
+std::string Parser::validateHttpURL(const Token& token)
+{
+	std::string path = token._value;
+	std::string host;
+	std::string port;
+	std::string rest;
+
+	size_t		next;
+
+
+	rest = path.substr(7);
+	if (rest.empty())
+		throw ConfigException("Missing host", token._line);
+
+	if(rest[0] == '[')
+	{
+		size_t		host_end = rest.find(']');
+		if (host_end == std::string::npos)
+			throw ConfigException("Missing ] in IPv6 redirect host", token._line);
+		host = rest.substr(1, host_end - 1);
+ 		next = host_end + 1;
+
+		if (next == rest.size())
+			return path;
+
+		//if theres a port
+		else if (rest[next] == ':')
+		{
+			size_t port_start = next + 1;
+			size_t port_end = rest.find_first_of("#/?", port_start);
+			port = rest.substr(port_start, port_end - port_start);
+			next = port_end;
+		}
+		if (next == rest.size())
+			return path;
+
+		
+		else if (rest[next] == '#' || rest[next] == '/' || rest[next] == '?')
+		{
+			std::cout << "?#/" << std::endl;
+			rest = rest.substr(next);
+		}
+
+
+
+	}
+
+
+
+
+
+	std::cout << "PATH: " << path << std::endl;
+	std::cout << "HOST: " << host << std::endl;
+	std::cout << "PORT: " << port << std::endl;
+	std::cout << "REST: " << rest << std::endl;
+
+	return path;
+
 }

@@ -148,6 +148,7 @@ class Parser
 		RedirectConfig parseRedirectDirective();
 		int parseRedirectCode(const Token& code_token);
 		std::string parseRedirectPath(const Token& path_token);
+		std::string validateHttpURL(const Token& token);
 
 
 

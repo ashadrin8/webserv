@@ -26,8 +26,9 @@ static const std::vector<int> allowed_redirect_codes = {
 };
 
 struct RedirectConfig {
-	int							code;
+	int							code = 0;
 	std::string 				new_path;
+	bool						enabled = false;
 };
 
 struct LocationConfig {

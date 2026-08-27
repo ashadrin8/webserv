@@ -155,7 +155,7 @@ void printConfig(Config& config) {
 			}
 			std::cout << std::endl;
 			
-			if(!location.redirect.new_path.empty())
+			if(location.redirect.enabled)
 			{
 				std::cout << "redirect: ";
 				std::cout << location.redirect.code << " new_path: " << location.redirect.new_path << std::endl;  

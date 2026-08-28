@@ -15,11 +15,17 @@
 // 	DELETE
 // };
 
+struct RedirectConfig {
+	int							code = 0;
+	std::string 				new_path;
+};
+
 struct LocationConfig {
 	std::string path;
 	std::string root;
 	std::vector<std::string> methods;
 	bool autoindex = false;
+	RedirectConfig redirect;
 	bool cgi = false;
 };
 

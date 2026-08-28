@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/07/12 16:55:39 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/08/28 16:10:44 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@ enum RouteType {
 	CGI, //common gateway interface
 	REDIRECT,
 	DIRECTORY_LISTING,
-	UNKNOWN
+	UNKNOWN_ROUTE
 };
 
 
@@ -31,13 +31,16 @@ struct Route {
 	ServerConfig* config;
 	LocationConfig* location_config;
 	std::string filesystemPath;
-	RouteType type = UNKNOWN;
+	RouteType type = UNKNOWN_ROUTE;
 	bool hasIndex = false;
 	bool autoindexOn = false;
 	bool methodAllowed = false;
 	int errorCode = 0;
 };
 
-std::vector<ServerConfig>::iterator findHost(Config& config, Request& request);
-std::vector<LocationConfig>::iterator findLocation(ServerConfig* server, Request& request);
+Route processRoute(Config& config, Request& request);
+ServerConfig* findHost(Config& config, Request& request);
+LocationConfig* findLocation(ServerConfig* server, Request& request);
 void checkingMethods(Request& request, Route& route);
+void decidingType (Route& route);
+void decidingNoLocationType(Route& route);

@@ -53,9 +53,9 @@ struct Config {
 	std::vector<ServerConfig> servers;
 };
 
+Config parseConfig();
 void parseServer(std::ifstream& file, ServerConfig& config);
 void parseLocation(std::string line, LocationConfig& location, std::ifstream& file);
 void parseDirective(std::string line, ServerConfig& config);
 void parseLocationDirective(std::string line, LocationConfig& location);
-Config parseConfig();
 void printConfig(Config& config);

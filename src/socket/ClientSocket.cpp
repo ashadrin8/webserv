@@ -130,7 +130,7 @@ void ClientSocket::handle_read(EventLoop& loop)
 			Response res;
 			try {
 				req.parse(_requestBuffer);
-				res = handleRequest(req);
+				res = handleRequest(req, config);
 			}
 			catch (const HttpException &e)
 			{

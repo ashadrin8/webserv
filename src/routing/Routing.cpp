@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/07/12 17:56:00 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/08/28 16:19:13 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,28 +29,24 @@ Route processRoute(Config& config, Request& request) {
 	}
 
 	route.location_config = findLocation(route.config, request);
-	if (route.location_config == nullptr) {
-		route.errorCode = 404;
-		return route;
-	}
+	if (route.location_config == nullptr)
+		route.filesystemPath = route.config->root + request.path;
 
-	std::string filesystem = request.path.substr(route.location_config->path.size());
-	if (route.location_config != nullptr)
+	if (route.location_config != nullptr) {
+		std::string filesystem = request.path.substr(route.location_config->path.size());
 		route.filesystemPath = route.location_config->root + filesystem;
-	else
-		route.filesystemPath = route.server->root + request.path;
-
+	}
 	checkingMethods(request, route);
 	decidingType(route);
 	return route;
 }
 
-void decidingNoLocationType() {
+void decidingNoLocationType(Route& route) {
 	struct stat info;
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
 			std::string indexPath = route.filesystemPath 
-				+ "/" + route.server->index;
+				+ "/" + route.config->index;
 			struct stat index_file;
 			if (stat(indexPath.c_str(), &index_file) == 0) {
 				if (S_ISREG(index_file.st_mode)) {
@@ -65,7 +61,7 @@ void decidingNoLocationType() {
 }
 
 void decidingType (Route& route) {
-	if (route.location == nullptr) {
+	if (route.location_config == nullptr) {
 		decidingNoLocationType(route);
 		return;
 	}
@@ -75,7 +71,7 @@ void decidingType (Route& route) {
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
 			std::string indexPath = route.filesystemPath 
-			+ "/" + route.server->index;
+			+ "/" + route.config->index;
 			struct stat index_file;
 			if (stat(indexPath.c_str(), &index_file) == 0) {
 				if (S_ISREG(index_file.st_mode)) {
@@ -83,7 +79,7 @@ void decidingType (Route& route) {
 					route.hasIndex = true;
 				}
 		}
-		else if (route.location->autoindex == true) {
+		else if (route.location_config->autoindex == true) {
 				route.type = DIRECTORY_LISTING;
 				route.autoindexOn = true;
 		}
@@ -91,7 +87,7 @@ void decidingType (Route& route) {
 				route.errorCode = 403; //forbidden (no access to dir listing)
 		}
 		if (S_ISREG(info.st_mode)) {
-			if (route.location->cgi == true)
+			if (route.location_config->cgi == true)
 				route.type = CGI;
 			else
 				route.type = STATIC_FILE;
@@ -122,7 +118,7 @@ void checkingMethods(Request& request, Route& route) {
 
 	for (auto it = route.location_config->methods.begin();
 			it != route.location_config->methods.end(); ++it) {
-		if (method == it)
+		if (method == *it)
 			route.methodAllowed = true;
 	}
 	if (route.methodAllowed == false)
@@ -144,13 +140,15 @@ LocationConfig* findLocation(ServerConfig* server, Request& request) {
 				request.path[it->path.size()] == '/')) //checking the next symbol
 			continue;
 		
-		int chosen_size = 0;
+		size_t chosen_size = 0;
 		if (chosen != server->locations.end())
 			chosen_size = chosen->path.size();
 		if (compare_result == 0 && it->path.size() > chosen_size)
 			chosen = it;
 	}
-	return &*chosen;
+	if (chosen != server->locations.end())
+		return &*chosen;
+	return nullptr; //if found nothing
 }
 
 ServerConfig* findHost(Config& config, Request& request) {
@@ -176,8 +174,8 @@ ServerConfig* findHost(Config& config, Request& request) {
 			continue;
 		if (hostname != it->server_name)
 			continue;
-		return it;
+		return &*it;
 	}
-	return &*config.servers.end();
+	return nullptr; //if found nothing
 }
 

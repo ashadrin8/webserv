@@ -109,7 +109,7 @@ class Parser
 // LISTEN
 		void			parseListenDirective(ServerConfig& server);
 		ListenAddress	parseListenAddress(const Token& token);
-		int 			parsePort(std::string& portString, int line);
+		int 			parsePort(const std::string& portString, int line);
 
 
 // SERVER_NAME
@@ -149,6 +149,10 @@ class Parser
 		int parseRedirectCode(const Token& code_token);
 		std::string parseRedirectPath(const Token& path_token);
 		std::string validateHttpURL(const Token& token);
+		bool 	isValidIPv6(const std::string& host);
+		bool 	isValidIPv4(const std::string& host);
+
+		// bool Parser::isValidIPv6(std::string& host);
 
 
 

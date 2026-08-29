@@ -257,7 +257,12 @@ std::string Parser::validateHttpURL(const Token& token)
 		if (host_end == std::string::npos)
 			throw ConfigException("Missing ] in IPv6 redirect host", token._line);
 		host = rest.substr(1, host_end - 1);
- 		next = host_end + 1;
+		
+		//validate host part
+		if (!isValidIPv6(host))
+			throw ConfigException("Invalid IPv6 host", token._line);
+
+		next = host_end + 1;
 
 		if (next == rest.size())
 			return path;
@@ -268,25 +273,23 @@ std::string Parser::validateHttpURL(const Token& token)
 			size_t port_start = next + 1;
 			size_t port_end = rest.find_first_of("#/?", port_start);
 			port = rest.substr(port_start, port_end - port_start);
+			parsePort(port, token._line);
 			next = port_end;
+			if (next == std::string::npos) //http://[::1]:8080l
+				return path;
 		}
 		if (next == rest.size())
 			return path;
 
-		
-		else if (rest[next] == '#' || rest[next] == '/' || rest[next] == '?')
+
+		if (rest[next] == '#' || rest[next] == '/' || rest[next] == '?')
 		{
 			std::cout << "?#/" << std::endl;
 			rest = rest.substr(next);
 		}
-
-
-
+		else
+			throw ConfigException("invalid character?", token._line);
 	}
-
-
-
-
 
 	std::cout << "PATH: " << path << std::endl;
 	std::cout << "HOST: " << host << std::endl;
@@ -295,4 +298,24 @@ std::string Parser::validateHttpURL(const Token& token)
 
 	return path;
 
+}
+
+bool Parser::isValidIPv6(const std::string& host)
+{
+	if (host.empty())
+		return false;
+
+	struct in6_addr addr;
+
+	return (inet_pton(AF_INET6, host.c_str(), &addr) == 1);
+}
+
+bool Parser::isValidIPv4(const std::string& host)
+{
+	if (host.empty())
+		return false;
+
+	struct in_addr addr;
+
+	return (inet_pton(AF_INET, host.c_str(), &addr) == 1);
 }

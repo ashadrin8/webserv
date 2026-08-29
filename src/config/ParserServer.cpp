@@ -169,6 +169,8 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 			throw ConfigException("Missing port after IPv6 address", line);
 	
 		result.host = value.substr(1, closing_bracket - 1);
+		if(!isValidIPv6(result.host))
+			throw ConfigException("Invalid IPv6 address", line);
 		portString = value.substr(closing_bracket + 2);
 	}
 
@@ -195,16 +197,15 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 		
 	}
 
-	//localhost:;
-	if(portString.empty())
-		throw ConfigException("Missing port", line);
-
 	result.port = parsePort(portString, line);
 	return result;
 }
 
-int Parser::parsePort(std::string& portString, int line)
+int Parser::parsePort(const std::string& portString, int line)
 {
+	if (portString.empty())
+		throw ConfigException("Missing port", line);
+	
 	//check if all num
 	for (size_t i = 0; i < portString.size(); ++i)
 	{
@@ -212,11 +213,21 @@ int Parser::parsePort(std::string& portString, int line)
 			throw ConfigException("Invalid Port Number: can only contain positive digits", line);
 	}
 
-		//Check Range
-	int port = stoi(portString);
+
+	//Check Range
+	size_t port;
+	try
+	{
+		port = strToSizeT(portString);
+	}
+	catch(const std::exception& )
+	{
+		throw ConfigException("Invalid port number", line);
+	}
+
 	if (port < 1 || port > 65535)
 		throw ConfigException("Invalid Port Number: must be between 1 and 65535", line);
-	return (port);
+	return (static_cast<int>(port));
 }
 
 // 

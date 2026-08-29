@@ -86,10 +86,10 @@ void ListeningSocket::printConfigs() const
 	for (size_t i = 0; i < _configs.size(); i++)
 	{
 		const ServerConfig* curr = _configs[i];
-		std::cout << curr->host << ":" << curr->port << " ";
+		std::cout << "[" << curr->host << "]" << ":" << curr->port << " ";
 		for (size_t i = 0; i < curr->server_names.size(); i++)
 		{
-			std::cout << curr->server_names[i] << " ";
+			std::cout << curr->server_names[i] << std::endl;
 		}
 	}
 }

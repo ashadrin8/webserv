@@ -17,5 +17,5 @@
 # include <unistd.h> //for access()
 # include "Routing.hpp"
 
-Response handleRequest(Request& req, Config& config);
+Response handleRequest(Request& req, const Config& config);
 void handleGet(Response& response, const std::string& path);

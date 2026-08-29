@@ -8,8 +8,8 @@
 #include "RequestHandling.hpp"
 
 
-ClientSocket::ClientSocket(int fd, const ServerConfig& config)
-: Socket(fd), _config(config), _bytesSent(0)
+ClientSocket::ClientSocket(int fd, const ServerConfig& config, const Config& full_config)
+: Socket(fd), _config(config), _full_config(full_config), _bytesSent(0)
 {
 }
 
@@ -130,7 +130,7 @@ void ClientSocket::handle_read(EventLoop& loop)
 			Response res;
 			try {
 				req.parse(_requestBuffer);
-				res = handleRequest(req, config);
+				res = handleRequest(req, _full_config);
 			}
 			catch (const HttpException &e)
 			{

@@ -19,6 +19,7 @@ int main() {
 		std::cerr << "Error: " << e.what() << std::endl;
 		return -1;
 	}
+	printConfig(config);
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (fd < 0)
 		return -1; 
@@ -60,6 +61,7 @@ int main() {
 			close (client_fd);
 			continue ;
 		}
+
 		res = handleRequest(req, config);
 		std::string res_buffer = res.buildMeABuffer();
 		send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);

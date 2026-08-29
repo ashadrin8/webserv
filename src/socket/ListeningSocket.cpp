@@ -6,8 +6,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
 
-ListeningSocket::ListeningSocket(ServerConfig& config)
-: Socket(-1), _config(config)
+ListeningSocket::ListeningSocket(ServerConfig& config, Config& full_config)
+: Socket(-1), _config(config), _full_config(full_config)
 {
 	_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (_fd < 0)
@@ -30,7 +30,7 @@ ListeningSocket::ListeningSocket(ServerConfig& config)
 	// TODO: make it IPv6 and 4 flexible - look into hints thing again
 	sockaddr_in address{};
 	address.sin_family = AF_INET;
-	address.sin_port = htons(_config.listen);
+	address.sin_port = htons(_config.port);
 	address.sin_addr.s_addr = INADDR_ANY;//TODO
 
 	if (bind(_fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0)
@@ -62,7 +62,7 @@ void ListeningSocket::accept_client(EventLoop& poll_loop)
 	{
 		throw std::runtime_error("accept failed");
 	}
-	ClientSocket* socket = new ClientSocket(client_fd, _config);
+	ClientSocket* socket = new ClientSocket(client_fd, _config, _full_config);
 	if (socket->setNonblocking() < 0)
 	{
 		delete socket;

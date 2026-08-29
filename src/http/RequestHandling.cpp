@@ -13,7 +13,7 @@
 #include "RequestHandling.hpp"
 
 
-Response handleRequest(Request& req, Config& config) {
+Response handleRequest(Request& req, const Config& config) {
 	Response response;
 	
 	Route route = processRoute(config, req);

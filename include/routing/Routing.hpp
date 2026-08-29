@@ -28,8 +28,8 @@ enum RouteType {
 
 struct Route {
 	//reference would mean that it can't be default or reassigned, so pointer
-	ServerConfig* config;
-	LocationConfig* location_config;
+	const ServerConfig* config;
+	const LocationConfig* location_config;
 	std::string filesystemPath;
 	RouteType type = UNKNOWN_ROUTE;
 	bool hasIndex = false;
@@ -38,9 +38,9 @@ struct Route {
 	int errorCode = 0;
 };
 
-Route processRoute(Config& config, Request& request);
-ServerConfig* findHost(Config& config, Request& request);
-LocationConfig* findLocation(ServerConfig* server, Request& request);
+Route processRoute(const Config& config, Request& request);
+const ServerConfig* findHost(const Config& config, Request& request);
+const LocationConfig* findLocation(const ServerConfig* server, Request& request);
 void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);

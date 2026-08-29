@@ -19,7 +19,7 @@
 // is on, or whether it should fail.
 #include "Routing.hpp"
 
-Route processRoute(Config& config, Request& request) {
+Route processRoute(const Config& config, Request& request) {
 	Route route;
 	
 	route.config = findHost(config, request);
@@ -27,7 +27,6 @@ Route processRoute(Config& config, Request& request) {
 		route.errorCode = 404;
 		return route;
 	}
-
 	route.location_config = findLocation(route.config, request);
 	if (route.location_config == nullptr)
 		route.filesystemPath = route.config->root + request.path;
@@ -125,7 +124,7 @@ void checkingMethods(Request& request, Route& route) {
 		route.errorCode = 405; //method not allowed
 }
 
-LocationConfig* findLocation(ServerConfig* server, Request& request) {
+const LocationConfig* findLocation(const ServerConfig* server, Request& request) {
 
 	auto chosen = server->locations.end();
 
@@ -151,7 +150,7 @@ LocationConfig* findLocation(ServerConfig* server, Request& request) {
 	return nullptr; //if found nothing
 }
 
-ServerConfig* findHost(Config& config, Request& request) {
+const ServerConfig* findHost(const Config& config, Request& request) {
 	std::string hostname;
 	int port = 0;
 	//sentinel value;

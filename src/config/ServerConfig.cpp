@@ -4,7 +4,7 @@
 Config parseConfig() {
 	Config config;
 
-	std::ifstream file("./etc/complex_config.conf");
+	std::ifstream file("./etc/webserv.conf");
 	if (!file) {
 		throw ConfigException("couldn't open the configuration file");
 	}

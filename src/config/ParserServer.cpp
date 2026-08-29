@@ -194,7 +194,8 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 			result.host = value.substr(0, colon);
 			portString = value.substr(colon + 1);
 		}
-		
+		if(lookslikeIPv4(result.host) && !isValidIPv4(result.host))
+			throw ConfigException("Invalid IPv4 address", line);
 	}
 
 	result.port = parsePort(portString, line);

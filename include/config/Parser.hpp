@@ -149,6 +149,8 @@ class Parser
 		int parseRedirectCode(const Token& code_token);
 		std::string parseRedirectPath(const Token& path_token);
 		std::string validateHttpURL(const Token& token);
+		
+		bool 	lookslikeIPv4(const std::string& host);
 		bool 	isValidIPv6(const std::string& host);
 		bool 	isValidIPv4(const std::string& host);
 

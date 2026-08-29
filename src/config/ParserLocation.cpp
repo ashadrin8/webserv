@@ -300,6 +300,19 @@ std::string Parser::validateHttpURL(const Token& token)
 
 }
 
+bool Parser::lookslikeIPv4(const std::string& host)
+{
+	if (host.empty())
+		return false;
+
+	for (size_t i = 0; i < host.size(); i++)
+	{
+		if((host[i] < '0' || host[i] > '9') && host[i] != '.')
+			return false;
+	}
+	return true;
+}
+
 bool Parser::isValidIPv6(const std::string& host)
 {
 	if (host.empty())

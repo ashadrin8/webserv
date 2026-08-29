@@ -135,7 +135,7 @@ int main(int ac, char** av)
 		WebServer server(conf);
 		server.init();
 		// server.printListeners();
-		// printConfig(conf);
+		printConfig(conf);
 		// server.run();
 
 		// ServerConfig b = a.parseServer();

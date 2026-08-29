@@ -11,7 +11,7 @@
 #include "ServerConfig.hpp"
 
 int main() {
-	conf config; 
+	Config config; 
 	try {
 	config = parseConfig();
 	}
@@ -19,13 +19,14 @@ int main() {
 		std::cerr << "Error: " << e.what() << std::endl;
 		return -1;
 	}
+	printConfig(config);
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (fd < 0)
 		return -1; 
 
 	sockaddr_in address{};
 	address.sin_family = AF_INET;
-	address.sin_port = htons(config.port);
+	address.sin_port = htons(config.servers[0].port);
 	address.sin_addr.s_addr = INADDR_ANY;
 
 	bind(fd, (sockaddr *)&address, sizeof(address));
@@ -60,7 +61,8 @@ int main() {
 			close (client_fd);
 			continue ;
 		}
-		res = handleRequest(req);
+
+		res = handleRequest(req, config);
 		std::string res_buffer = res.buildMeABuffer();
 		send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);
 

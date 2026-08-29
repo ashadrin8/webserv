@@ -5,6 +5,7 @@
 #include <vector>
 #include <poll.h>
 #include "Config.hpp"
+#include "ServerConfig.hpp"
 
 class Socket; //forward declaration
 

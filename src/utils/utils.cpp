@@ -12,7 +12,7 @@
 
 #include "utils.hpp"
 #include "Config.hpp" //B
-// #include "ServerConfig.hpp" //A
+#include "ServerConfig.hpp" //A
 
 std::string getReason(int status) {
 	switch (status) {
@@ -49,7 +49,7 @@ std::string trim_spaces(const std::string& line) {
 // 	ServerConfig fake_server;
 	
 // 	// Currently parsed
-// 	fake_server.listen = config_A.port;
+// 	fake_server.port = config_A.port;
 // 	fake_server.host = config_A.host;
 // 	fake_server.root = config_A.root;
 // 	fake_server.index = config_A.index;
@@ -73,7 +73,7 @@ void fake_config_B(Config &config)
 {
 	ServerConfig fake_server;
 	
-	fake_server.listen = 8080;
+	fake_server.port = 8080;
 	fake_server.host = "127.0.0.1";
 	fake_server.server_name = "localhost";
 	fake_server.root = "./www";
@@ -93,7 +93,7 @@ void fake_config_B(Config &config)
 
 	ServerConfig fake_server_2;
 	
-	fake_server_2.listen = 6969;
+	fake_server_2.port = 6969;
 	fake_server_2.host = "127.0.0.69";
 	fake_server_2.server_name = "get_nuddles";
 	fake_server_2.root = "./www";

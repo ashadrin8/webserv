@@ -16,7 +16,7 @@ CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
 SRC			:= \
-			test/test_config.cpp \
+			main.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \
@@ -27,6 +27,7 @@ SRC			:= \
 			http/RequestHandling.cpp \
 			http/MimeTypes.cpp \
 			config/ServerConfig.cpp \
+			routing/Routing.cpp \
 			utils/utils.cpp
 			
 

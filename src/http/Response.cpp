@@ -33,6 +33,7 @@
 // }
 
 void Response::BadResponse(int error_code) {
+	error = true;
 	status = error_code;
 	reason = getReason(error_code);
 	//here we need separate html files for different mistakes

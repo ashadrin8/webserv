@@ -13,37 +13,25 @@
 #include "RequestHandling.hpp"
 
 
-Response handleRequest(Request& req) {
+Response handleRequest(Request& req, const Config& config) {
 	Response response;
 	
+	Route route = processRoute(config, req);
+	if (route.errorCode != 0) {
+		response.BadResponse(route.errorCode);
+		return response;
+	}
 	response.version = req.version;
-	const std::string root = "./public";
+	std::string path = route.filesystemPath;
+	if (route.hasIndex)
+		path += "/" + route.config->index;
 	
 	if (req.method == GET) {
-		response.status = 200;
-		if (req.path == "/")
-			req.path = "/index.html";
-		std::string path = root + req.path;
-		std::ifstream file(path, std::ios::binary);
-		if (!file) {
-			response.BadResponse(404);
+		handleGet(response, path);
+		if (response.error == true)
 			return response;
-		}
-		if (access(path.c_str(), R_OK) != 0) {
-			response.BadResponse(403);
-			return response;
-		}
-		std::string extension; 
-		auto dot = req.path.rfind('.');
-		if (dot == std::string::npos)
-			extension = "";
-		else
-			extension = req.path.substr(dot);	
-		response.headers["Content-Type"] = getMimeType(extension);
-		response.body = std::string((std::istreambuf_iterator<char>(file)),
-		std::istreambuf_iterator<char>());
-		response.headers["Content-Length"] = std::to_string(response.body.size());
 	}
+
 	if (req.method == POST) {
 		response.status = 201;
 		response.headers["Content-Type"] = "text/plain";
@@ -52,7 +40,6 @@ Response handleRequest(Request& req) {
 	}
 	if (req.method == DELETE) {
 		response.status = 204;
-				std::string path = root + req.path;
 		//returns 0 at success
 		// int removal_result = std::remove(path.c_str());
 		// if (removal_result != 0) {
@@ -65,4 +52,27 @@ Response handleRequest(Request& req) {
 	response.reason = getReason(response.status);
 
 	return response;
+}
+
+void handleGet(Response& response, const std::string& path) {
+		response.status = 200;
+		std::ifstream file(path, std::ios::binary);
+		if (!file) {
+			response.BadResponse(404);
+			return;
+		}
+		if (access(path.c_str(), R_OK) != 0) {
+			response.BadResponse(403);
+			return;
+		}
+		std::string extension; 
+		auto dot = path.rfind('.');
+		if (dot == std::string::npos)
+			extension = "";
+		else
+			extension = path.substr(dot);	
+		response.headers["Content-Type"] = getMimeType(extension);
+		response.body = std::string((std::istreambuf_iterator<char>(file)),
+		std::istreambuf_iterator<char>());
+		response.headers["Content-Length"] = std::to_string(response.body.size());
 }

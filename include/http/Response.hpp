@@ -19,6 +19,7 @@ class Response
 
 		std::string buildMeABuffer() const;
 		// void GoodResponse(Request& req, std::string& body_part);
+		bool error = false;
 		void BadResponse(int error_code);
 };
 

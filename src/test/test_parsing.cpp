@@ -68,10 +68,8 @@ std::vector<Token> tokenize_3(std::istream& input)
 			char c = line[i];
 			
 			//if comment skip line
-			if (c == '#')
+			if (c == '#' && (i == 0 || std::isspace(line[i - 1])))
 				break;
-
-			// std::cout << "DEBUG: AFTER COMMENT" << std::endl;
 
 			//if this add spaces
 			if (c == '{' || c == '}' || c == ';')

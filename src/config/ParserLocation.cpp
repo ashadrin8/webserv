@@ -100,7 +100,6 @@ std::vector<std::string> Parser::parseMethodsDirective()
 	return methods;
 }
 
-
 std::vector<std::string> Parser::parseMethods(const std::vector<Token>& method_tokens)
 {
 	std::vector<std::string> valid_methods;
@@ -150,8 +149,7 @@ RedirectConfig Parser::parseRedirectDirective()
 	expect(";");
 
 	redirect.code = parseRedirectCode(code_token);
-	redirect.new_path = parseRedirectPath(path_token);
-	// redirect.new_path = validateURI(path_token);
+	redirect.new_path = validateRedirectPath(path_token);
 	redirect.enabled = true;
 	return redirect;
 }
@@ -179,126 +177,198 @@ int Parser::parseRedirectCode(const Token& code_token)
 
 	return code;
 }
-// EXTERNAL REDIRECT
-// http://              scheme
-// https://             scheme
-// www.whatever.com     host
-// :8080                optional port
-// /some/path           optional path
-// ?id=5                optional query
-// #section             optional fragment
-std::string Parser::parseRedirectPath(const Token& path_token)
+// // EXTERNAL REDIRECT
+// // http://              scheme
+// // https://             scheme
+// // www.whatever.com     host
+// // :8080                optional port
+// // /some/path           optional path
+// // ?id=5                optional query
+// // #section             optional fragment
+// std::string Parser::parseRedirectPath(const Token& path_token)
+// {
+// 	std::string target = path_token._value;
+// 	std::string host;
+// 	std::string port;
+// 	std::string rest;
+// 	std::string validated;
+
+
+
+// 	if (target.empty())
+// 		throw ConfigException("Invalid redirect path", path_token._line);
+
+
+// 		//Internal URI
+// 	if (target[0] == '/')
+// 	{
+// 		validated = validateURI(path_token);
+// 		return validated;
+// 	}
+
+
+// 	//External URL - Http branch
+// 	else if (target.compare(0,7, "http://") == 0)
+// 	{
+
+// 		validated = validateHttpURL(path_token);
+// 		return validated;
+// 	}
+
+// 	else if (target.compare(0, 8, "https://") == 0)
+// 	{
+// 		//external https
+// 		std::cout << "External URL: https " << std::endl;
+// 	}
+// 	else
+// 		throw ConfigException("Invalid redirect target", path_token._line);
+
+// 	return target;
+// }
+
+
+// std::string Parser::validateHttpURL(const Token& token)
+// {
+// 	std::string path = token._value;
+// 	std::string host;
+// 	std::string port;
+// 	std::string rest;
+
+// 	size_t		next;
+
+
+// 	rest = path.substr(7);
+// 	if (rest.empty())
+// 		throw ConfigException("Missing host", token._line);
+
+// 	if(rest[0] == '[')
+// 	{
+// 		size_t		host_end = rest.find(']');
+// 		if (host_end == std::string::npos)
+// 			throw ConfigException("Missing ] in IPv6 redirect host", token._line);
+// 		host = rest.substr(1, host_end - 1);
+		
+// 		//validate host part
+// 		if (!isValidIPv6(host))
+// 			throw ConfigException("Invalid IPv6 host", token._line);
+
+// 		next = host_end + 1;
+
+// 		if (next == rest.size())
+// 			return path;
+
+// 		//if theres a port
+// 		else if (rest[next] == ':')
+// 		{
+// 			size_t port_start = next + 1;
+// 			size_t port_end = rest.find_first_of("#/?", port_start);
+// 			port = rest.substr(port_start, port_end - port_start);
+// 			parsePort(port, token._line);
+// 			next = port_end;
+// 			if (next == std::string::npos) //http://[::1]:8080l
+// 				return path;
+// 		}
+// 		if (next == rest.size())
+// 			return path;
+
+
+// 		if (rest[next] == '#' || rest[next] == '/' || rest[next] == '?')
+// 		{
+// 			rest = rest.substr(next);
+// 			validateRest(rest, token._line);
+// 			return path;
+// 		}
+// 		else
+// 			throw ConfigException("invalid character?", token._line);
+	
+// 	}
+// 	else 
+// 	{
+// 		size_t	host_end = rest.find_first_of(":#/?");
+// 		//nopthing after url
+// 		if(host_end == std::string::npos)
+// 		{
+// 			host = rest;
+// 			if(lookslikeIPv4(host) && !isValidIPv4(host))
+// 				throw ConfigException("Invalid IPv4 address", token._line);
+// 			return path;
+// 		}
+
+// 		//validate host
+// 		host = rest.substr(0, host_end);
+// 		if(lookslikeIPv4(host) && !isValidIPv4(host))
+// 			throw ConfigException("Invalid IPv4 address", token._line);
+// 		size_t next = host_end;
+
+// 		//Port found
+// 		if(rest[next] == ':')
+// 		{
+// 			size_t port_start = next + 1;
+// 			size_t port_end = rest.find_first_of("#/?", port_start);
+// 			port = rest.substr(port_start, port_end - port_start);
+// 			parsePort(port, token._line);
+// 			next = port_end;
+// 			//nothing after port
+// 			if (next == std::string::npos)
+// 				return path;
+// 		}
+
+// 		if (rest[next] == '#' || rest[next] == '/' || rest[next] == '?')
+// 		{
+// 			rest = rest.substr(next);
+// 			validateRest(rest, token._line);
+// 			return path;
+// 		}
+// 		else
+// 			throw ConfigException("Invalid character", token._line);
+// 	}
+
+// 	std::cout << "PATH: " << path << std::endl;
+// 	std::cout << "HOST: " << host << std::endl;
+// 	std::cout << "PORT: " << port << std::endl;
+// 	std::cout << "REST: " << rest << std::endl;
+
+// 	return path;
+
+// }
+
+
+std::string Parser::validateRedirectPath(const Token& token)
 {
-	std::string target = path_token._value;
-	std::string host;
-	std::string port;
-	std::string rest;
-	std::string validated;
+	const std::string& target = token._value;
 
+	if(target.empty())
+		throw ConfigException("Empty redirect path", token._line);
 
+	if (target.find("\r") != std::string::npos ||
+		target.find("\n") != std::string::npos)
+		throw ConfigException("Invalid redirect path", token._line);
 
-	if (target.empty())
-		throw ConfigException("Invalid redirect path", path_token._line);
-
-
-		//Internal URI
 	if (target[0] == '/')
-	{
-		validated = validateURI(path_token);
-		return validated;
-	}
+		return target;
 
+	size_t scheme_len;
 
-	//External URL - Http branch
-	else if (target.compare(0,7, "http://") == 0)
-	{
-
-		validated = validateHttpURL(path_token);
-		return validated;
-	}
-
+	if (target.compare(0, 7, "http://") == 0)
+		scheme_len = 7;
 	else if (target.compare(0, 8, "https://") == 0)
-	{
-		//external https
-		std::cout << "External URL: https " << std::endl;
-	}
+		scheme_len = 8;
 	else
-		throw ConfigException("Invalid redirect target", path_token._line);
-
+		throw ConfigException("Invalid redirect path", token._line);
+	
+	if(target.size() == scheme_len)
+		throw ConfigException("Missing redirect host", token._line);
+	
+	if(target[scheme_len] == '/' || target[scheme_len] == '#' || target[scheme_len] == '?')
+		throw ConfigException("Invalid redirect path", token._line);
+	
 	return target;
 }
 
 
-bool restValid(std::string &rest)
-{
-	(void)rest;
-	return true;
-}
 
 
 
-std::string Parser::validateHttpURL(const Token& token)
-{
-	std::string path = token._value;
-	std::string host;
-	std::string port;
-	std::string rest;
-
-	size_t		next;
-
-
-	rest = path.substr(7);
-	if (rest.empty())
-		throw ConfigException("Missing host", token._line);
-
-	if(rest[0] == '[')
-	{
-		size_t		host_end = rest.find(']');
-		if (host_end == std::string::npos)
-			throw ConfigException("Missing ] in IPv6 redirect host", token._line);
-		host = rest.substr(1, host_end - 1);
-		
-		//validate host part
-		if (!isValidIPv6(host))
-			throw ConfigException("Invalid IPv6 host", token._line);
-
-		next = host_end + 1;
-
-		if (next == rest.size())
-			return path;
-
-		//if theres a port
-		else if (rest[next] == ':')
-		{
-			size_t port_start = next + 1;
-			size_t port_end = rest.find_first_of("#/?", port_start);
-			port = rest.substr(port_start, port_end - port_start);
-			parsePort(port, token._line);
-			next = port_end;
-			if (next == std::string::npos) //http://[::1]:8080l
-				return path;
-		}
-		if (next == rest.size())
-			return path;
-
-
-		if (rest[next] == '#' || rest[next] == '/' || rest[next] == '?')
-		{
-			std::cout << "?#/" << std::endl;
-			rest = rest.substr(next);
-		}
-		else
-			throw ConfigException("invalid character?", token._line);
-	}
-
-	std::cout << "PATH: " << path << std::endl;
-	std::cout << "HOST: " << host << std::endl;
-	std::cout << "PORT: " << port << std::endl;
-	std::cout << "REST: " << rest << std::endl;
-
-	return path;
-
-}
 
 bool Parser::lookslikeIPv4(const std::string& host)
 {

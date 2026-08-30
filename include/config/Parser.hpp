@@ -147,18 +147,17 @@ class Parser
 // REDIRECT
 		RedirectConfig parseRedirectDirective();
 		int parseRedirectCode(const Token& code_token);
+		std::string validateRedirectPath(const Token& token);
+
+			
+		//MAYBE ONE DAY
 		std::string parseRedirectPath(const Token& path_token);
 		std::string validateHttpURL(const Token& token);
-		
+	
+
 		bool 	lookslikeIPv4(const std::string& host);
 		bool 	isValidIPv6(const std::string& host);
 		bool 	isValidIPv4(const std::string& host);
-
-		// bool Parser::isValidIPv6(std::string& host);
-
-
-
-
 
 
 		const std::vector<Token>& getTokensVec() const;

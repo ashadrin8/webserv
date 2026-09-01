@@ -54,13 +54,13 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 			location.redirect = parseRedirectDirective();
 			loc_state.redirect = true;		
 		}
-		// else if (token._value == "cgi")
-		// {
-		// 	if (state.cgi)
-		// 		throw ConfigException("Duplicate cgi directive", token._line);
-		// 	parseCGIDirective();
-		// 	state.cgi = true;
-		// }
+		else if (token._value == "cgi")
+		{
+			if (loc_state.cgi)
+				throw ConfigException("Duplicate cgi directive", token._line);
+			location.cgi = parseCGIDirective();
+			loc_state.cgi = true;
+		}
 			else
 				throw ConfigException("uknown location directive", token._line);
 	}
@@ -210,8 +210,21 @@ std::string Parser::validateRedirectPath(const Token& token)
 	return target;
 }
 
+// 
+// CGI
+// 
 
+bool Parser::parseCGIDirective()
+{
+	Token flag = consumeWordToken();
+	expect(";");
 
+	if (flag._value == "on")
+		return true;
+	if (flag._value == "off")
+		return false;
+	throw ConfigException("Invalid CGI: allows 'on' / 'off'", flag._line);
+}
 
 
 

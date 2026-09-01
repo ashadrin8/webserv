@@ -37,7 +37,7 @@ struct LocationConfig {
 	std::vector<std::string>	methods;	
 	bool 						autoindex = false;
 	RedirectConfig				redirect;
-	bool 						cgi = false;
+	bool 						cgi = false; //too little?
 };
 
 struct ServerConfig {

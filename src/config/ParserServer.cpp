@@ -8,12 +8,13 @@
 
 ServerConfig Parser::parseServer()
 {
+	size_t						server_line = currentLine();
+
 	expect("server");
 	expect("{");
 
-	ServerConfig			server;
-	ServerDirectiveState	state;
-
+	ServerConfig				server;
+	ServerDirectiveState		state;
 	std::vector<ParsedLocation> parsed_locations;
 
 	while(!atEnd() && currentToken()._value != "}")
@@ -31,6 +32,7 @@ ServerConfig Parser::parseServer()
 	expect("}");
 
 	resolveLocationState(server, parsed_locations);
+	validateServerConfig(server, server_line);
 	return server;
 }
 
@@ -50,8 +52,8 @@ void Parser::resolveLocationState(ServerConfig& server, const std::vector<Parsed
 	for (size_t i = 0; i < parsed_locations.size(); i++)
 	{
 
-		LocationConfig			resolved = parsed_locations[i].config;
-		LocationDirectiveState	state = parsed_locations[i].loc_state;
+		LocationConfig					resolved = parsed_locations[i].config;
+		const LocationDirectiveState&	state = parsed_locations[i].loc_state;
 
 		if (!state.autoindex)
 			resolved.autoindex = server.autoindex;
@@ -66,7 +68,8 @@ void Parser::resolveLocationState(ServerConfig& server, const std::vector<Parsed
 
 		if (!state.root)
 			resolved.root = server.root;
-		
+
+		validateRoot(resolved.root, resolved.autoindex, parsed_locations[i].declaration_line);
 		//add to serverConfig
 		server.locations.push_back(resolved);
 	}
@@ -272,12 +275,13 @@ std::string Parser::parseRootDirective()
 
 	Token token = consumeWordToken();
 	expect(";");
-	
-	validateRoot(token._value, token._line);
 	return token._value;
 }
 
-void Parser::validateRoot(const std::string& path, size_t line) const
+// ROOT VALIDATION
+// checks if path is a valid path and if the directory has correct execute permissions;
+// if autoindex is 'on' it checks for reading permissions for listing
+void Parser::validateRoot(const std::string& path, bool autoindex, size_t line) const
 {
 	struct stat info;
 	
@@ -292,13 +296,17 @@ void Parser::validateRoot(const std::string& path, size_t line) const
 	if (!S_ISDIR(info.st_mode))
 		throw ConfigException(std::string("Configured root: '") + path + "' is not a directory", line);
 
-	// correct permisions?
-	// X_OK for execution and traversing, R_OK potentially? for just reading?
-	// TODO: validate R_OK for when autoindex is on; validation after config is built?
 	if(access(path.c_str(), X_OK) < 0)
 	{
 		int err = errno;
 		throw ConfigException(std::string("Invalid root: ") + strerror(err), line);
+	}
+
+	//autoindex needs read access
+	if (autoindex && access(path.c_str(), R_OK) < 0)
+	{
+		int err = errno;
+		throw ConfigException(std::string("Root cannot be listed: ") + strerror(err), line);
 	}
 }
 
@@ -471,4 +479,12 @@ std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_
 		valid_codes.push_back(code);
 	}
 	return valid_codes;
+}
+
+
+// Validate the server config after resolving inheritance in locations
+// checks for impossible combinations?
+void Parser::validateServerConfig(const ServerConfig& server, size_t server_line)
+{
+	validateRoot(server.root,server.autoindex , server_line);
 }

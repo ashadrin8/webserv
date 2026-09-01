@@ -118,7 +118,7 @@ class Parser
 
 
 // ROOT
-		void			validateRoot(const std::string& path, size_t line) const;
+		void			validateRoot(const std::string& path, bool autoindex, size_t line) const;
 
 // CLIENT_MAX_BODY_SIZE
 
@@ -141,6 +141,7 @@ class Parser
 		bool isValidMethod(const std::string& method);
 		bool isDuplicateMethod(const std::vector<std::string>& valid_methods, const std::string& method);
 		void resolveLocationState(ServerConfig& server, const std::vector<ParsedLocation>& parsed_locations);
+		void validateServerConfig(const ServerConfig& server, size_t server_line);
 		bool isDuplicateLocation(const std::vector<ParsedLocation>& parsed_locations, const ParsedLocation& location);
 
 
@@ -152,6 +153,9 @@ class Parser
 		bool 	lookslikeIPv4(const std::string& host);
 		bool 	isValidIPv6(const std::string& host);
 		bool 	isValidIPv4(const std::string& host);
+
+// CGI
+		bool	parseCGIDirective();
 
 
 		const std::vector<Token>& getTokensVec() const;

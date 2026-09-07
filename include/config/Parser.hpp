@@ -74,20 +74,22 @@ struct ParsedLocation
 class Parser
 {
 	private:
-		const std::vector<Token>&	_tokens;//Tokens vector from tokenize()
+		const std::vector<Token>	_tokens;//Tokens vector from tokenize()
 		std::size_t					_current;//index for lookup
 
-		void 			advance();
-		bool 			atEnd() const;
-		size_t			currentLine() const;
-		const Token& 	currentToken() const;
-		void 			expect(const std::string& expected);
-		Token			consumeWordToken();
+		static std::vector<Token>	tokenize(std::istream& input);
+		void 						advance();
+		bool 						atEnd() const;
+		size_t						currentLine() const;
+		const Token& 				currentToken() const;
+		void 						expect(const std::string& expected);
+		Token						consumeWordToken();
 
 
 	public:
-		Parser(const std::vector<Token>& tokens);
-		Config 			parseConfig();
+	// Parser(const std::vector<Token>& tokens);
+	Parser(std::istream& input);
+	Config 			parseConfig();
 		
 		//move to private TODO
 		// 

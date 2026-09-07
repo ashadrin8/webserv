@@ -9,10 +9,62 @@
 #include <algorithm>
 
 
-Parser::Parser(const std::vector<Token>& tokens)
-:_tokens(tokens), _current(0)
+Parser::Parser(std::istream& input)
+:_tokens(tokenize(input)), _current(0)
 {
 };
+
+std::vector<Token> Parser::tokenize(std::istream& input)
+{
+	std::string line;
+	std::vector<Token> tokens;
+	std::size_t line_num = 0;
+
+	while (std::getline(input, line))
+	{
+		++line_num;
+		std::string processed;
+
+		for (std::size_t i = 0; i < line.size(); i++)
+		{
+			char c = line[i];
+			
+			//if comment skip line
+			if (c == '#' && (i == 0 || std::isspace(line[i - 1])))
+				break;
+
+			//if this add spaces
+			if (c == '{' || c == '}' || c == ';')
+			{
+				processed += ' ';
+				processed += c;
+				processed += ' ';
+			}
+			else
+				processed += c;
+			//printitout	
+		}
+		//do something with processed
+		std::stringstream ss(processed);//splits on whitespace
+		std::string word;
+
+		//TODO: REFACTOR INTO PICK TYPE
+		while (ss >> word)
+		{
+			TokenType type = WORD;
+			if (word == "{")
+				type = OPEN_BRACE;
+			else if(word == "}")
+				type = CLOSED_BRACE;
+			else if (word == ";")
+				type = SEMICOLON;
+				
+			tokens.push_back(Token(type, word, line_num));
+			// std::cout << word << std::endl;
+		}
+	}
+	return tokens;
+}
 
 const std::vector<Token>& Parser::getTokensVec() const
 {

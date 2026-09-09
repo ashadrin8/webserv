@@ -7,8 +7,8 @@
 
 class CgiProcessor {
 	public:
-		const Request& request;
 		const Route& route;
+		const Request& request;
 		Response& response;
 
 		int pipe_to_cgi[2];

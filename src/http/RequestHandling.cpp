@@ -22,8 +22,12 @@ Response handleRequest(Request& req, const Config& config) {
 		return response;
 	}
 	response.version = req.version;
-	if (route.type == CGI)
-		 return process_cgi(route, req, response);
+	if (route.type == CGI) {
+		process_cgi(route, req, response);
+		if (response.error == true)
+			response.BadResponse(response.status);
+		return response;	
+	}
 	std::string path = route.filesystemPath;
 	if (route.hasIndex)
 		path += "/" + route.config->index;

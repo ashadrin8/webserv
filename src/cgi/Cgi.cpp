@@ -10,7 +10,7 @@
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response)
 			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi({-1, -1}), pipe_from_cgi({-1, -1}) { } //-1 for easier checkups
+			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1} { } //-1 for easier checkups
 
 CgiProcessor::~CgiProcessor() {
 	close_pipes();
@@ -124,17 +124,23 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 }
 
 void CgiProcessor::process_output(std::string& output) {
-	size_t headers_end = output.find("\r\n\r\n");
+	size_t separator_size = 4;
+	size_t headers_end = output.find("\r\n\r\n"); 
+	//but pyton doesn't naturally send it, so we chack for \n\n as well
 	if (headers_end == std::string::npos) {
-		std::cerr << "CGI: invalid output" << std::endl;
-		return cgi_error();
+		separator_size = 2;
+		headers_end = output.find("\n\n");
+		if (headers_end == std::string::npos) {
+			std::cerr << "CGI: invalid output" << std::endl;
+			return cgi_error();
+		}
 	}
 
 	std::string headers = output.substr(0, headers_end);
 	parse_headers(headers);
 	if (response.error == true)
 		return;
-	response.body = output.substr(headers_end + 4);
+	response.body = output.substr(headers_end + separator_size);
 }
 
 void CgiProcessor::parse_headers(std::string& line) {

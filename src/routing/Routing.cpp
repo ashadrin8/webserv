@@ -178,3 +178,33 @@ const ServerConfig* findHost(const Config& config, Request& request) {
 	return nullptr; //if found nothing
 }
 
+void print_route(const Route& route) {
+	std::string string_type;
+	switch (route.type) {
+		case STATIC_FILE:
+			string_type = "STATIC_FILE";
+			break;
+		case CGI:
+			string_type = "CGI";
+			break;
+		case REDIRECT:
+			string_type = "REDIRECT";
+			break;
+		case DIRECTORY_LISTING:
+			string_type = "DIRECTORY_LISTING";
+			break;
+		default:
+			string_type = "UNKNOWN_ROUTE";
+			break;
+	}
+	std::cout << "PRINTING ROUTE:\n"
+		<< "config:" << route.config->server_name;
+		if (route.location_config != nullptr)
+			std::cout << "\nlocation: " << route.location_config->root;
+		std::cout <<"\nfilesystemPath: " << route.filesystemPath
+		<<"\ntype: " << string_type
+		<<"\nhasIndex: " << route.hasIndex
+		<<"\nmethodAllowed: " << route.methodAllowed
+		<<"\nautoindexOn: " << route.autoindexOn
+		<<"\nerrorCode: " << route.errorCode << std::endl;
+}

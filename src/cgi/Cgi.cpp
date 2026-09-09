@@ -1,5 +1,3 @@
-#include "Cgi.hpp"
-
 // pipe()     // create communication channel
 // fork()     // create child process
 // dup2()     // redirect stdin/stdout to the pipe
@@ -7,65 +5,94 @@
 // close()    // close unused pipe ends
 // waitpid()  // <sys/wait.h>
 //pipe - OS-managed little buffer/channel
+#include "Cgi.hpp"
+
+CgiProcessor::CgiProcessor(const Route& passed_route, 
+			const Request& passed_request, Response& passed_response)
+			: route(passed_route), request(passed_request), response(passed_response),
+			pipe_to_cgi({-1, -1}), pipe_from_cgi({-1, -1}) { } //-1 for easier checkups
+
+CgiProcessor::~CgiProcessor() {
+	close_pipes();
+}
 
 void process_cgi(const Route& route, 
 		const Request& request, Response& response) {
-	int status;
-	int pipe_to_cgi[2] = {-1, -1}; // -1 for easier checkups
-	int pipe_from_cgi[2] = {-1, -1};
-	if (pipe(pipe_to_cgi) == -1) { //stores the first two unoccupied fds
+	CgiProcessor cgi(route, request, response);
+	if (pipe(cgi.pipe_to_cgi) == -1) { //stores the first two unoccupied fds
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
-		return cgi_error(response);
+		return cgi.cgi_error();
 	}
-	if (pipe(pipe_from_cgi) == -1) {
-		close_pipes(pipe_to_cgi, pipe_from_cgi);
+	if (pipe(cgi.pipe_from_cgi) == -1) {
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
-		return cgi_error(response);
+		return cgi.cgi_error();
 	}
-	pid_t cgi_pid = fork();
-	//table sget copied, pipes remain
-	if (cgi_pid == -1)
-		return close_pipes(pipe_to_cgi, pipe_from_cgi), cgi_error(response);
-	else if (cgi_pid > 0) { //parent
+	cgi.fork_pid = fork();
+	//tables get copied, pipes remain
+	if (cgi.fork_pid == -1)
+		return cgi.cgi_error();
+	else if (cgi.fork_pid > 0) //parent
+		cgi.run_parent();
+	else  //child
+		cgi.run_child();
+}
+
+void CgiProcessor::run_parent() {
 		close(pipe_to_cgi[0]);
 		pipe_to_cgi[0] = -1;
 		close(pipe_from_cgi[1]);
 		pipe_from_cgi[1] = -1;
 
-		if (write(pipe_to_cgi[1], request.body.c_str(), request.body.size()) == -1) {
-			close_pipes(pipe_to_cgi, pipe_from_cgi);
-			std::cerr << "Error: write in CGI" << std::endl;
-			return cgi_error(response);
-		}
-		 // !!!!loops for longer bodies
-		close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
-		pipe_to_cgi[1] = -1;
+		parent_writes();
+
 		char buffer[4096];
 		ssize_t bytes_read = 0; //ssize_t - special type for results of read and write
 		std::string output;
 		while ((bytes_read = read(pipe_from_cgi[0], buffer, sizeof(buffer))) > 0)
 			output.append(buffer, bytes_read);
 		if (bytes_read == -1) {
-			close_pipes(pipe_to_cgi, pipe_from_cgi);
 			std::cerr << "Error: read in CGI" << std::endl;
-			return cgi_error(response);
+			return cgi_error();
 		}
-		pid_t child_waiting = waitpid(cgi_pid, &status, 0);
+		int status;
+		pid_t child_waiting = waitpid(fork_pid, &status, 0);
 		if (child_waiting == -1) {
-			close_pipes(pipe_to_cgi, pipe_from_cgi);
 			std::cerr << "Error: child failure in CGI" << std::endl;
-			return cgi_error(response);
+			return cgi_error();
 		}
 		if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
-			close_pipes(pipe_to_cgi, pipe_from_cgi);
 			std::cerr << "Error: child failure in CGI" << std::endl;
-			return cgi_error(response);
+			return cgi_error();
 		}
-		process_output(output, response);
-		close_pipes(pipe_to_cgi, pipe_from_cgi);
+		process_output(output);
+}
+
+void CgiProcessor::parent_writes() { //because if writes ends up not covering 
+	// the whole content - it's still a successful completion. we need to make sure
+	int total_written = 0;
+	ssize_t bytes_written;
+	int content_length;
+	auto it = request.headers.find("content-length");
+	if (it != request.headers.end())
+		content_length = std::stoi(it->second);
+	else
+		content_length = request.body.size();
+	while (total_written < content_length) {
+		if ((bytes_written = write(pipe_to_cgi[1], 
+				request.body.c_str() + total_written, 
+				content_length - total_written)) == -1) {
+			std::cerr << "Error: write in CGI" << std::endl;
+			return cgi_error();
+		}
+		total_written += bytes_written;
 	}
-	else { //child
-		if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
+
+	close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
+	pipe_to_cgi[1] = -1;
+}
+
+void CgiProcessor::run_child() {
+if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 			std::cerr << "CGI: failed dup2" << std::endl;
 			_exit(1);
 		}
@@ -73,13 +100,8 @@ void process_cgi(const Route& route,
 			std::cerr << "CGI: failed dup2" << std::endl;
 			_exit(1);
 		}
-
-			// close(pipe_to_cgi[0]); //already replaced
-			// close(pipe_from_cgi[1]);
-
-			// close(pipe_to_cgi[1]); // child won't use them
-			// close(pipe_from_cgi[0]);
-		close_pipes(pipe_to_cgi, pipe_from_cgi);
+		close_pipes(); 
+		//closing all, because 2 are replaced and other 2 child won't use
 
 		const char* path = "/usr/bin/python3";
 		const char *argv[] = {
@@ -89,7 +111,7 @@ void process_cgi(const Route& route,
 		};
 		//argv - command line arguments we would've typed if we were running it manually
 		// char *const *envp = NULL;
-		std::vector<std::string> envp = env_table(route, request);
+		std::vector<std::string> envp = env_table();
 		std::vector<const char*> char_envp;
 		for (size_t i = 0; i < envp.size(); ++i) {
 			char_envp.push_back(envp[i].c_str());
@@ -99,26 +121,23 @@ void process_cgi(const Route& route,
 		//if it returns it's a mistake so we react here:
 		std::cerr << "Error: execve for CGI" << std::endl;
 		_exit(1);
-	}
 }
 
-
-
-void process_output(std::string& output, Response& response) {
+void CgiProcessor::process_output(std::string& output) {
 	size_t headers_end = output.find("\r\n\r\n");
 	if (headers_end == std::string::npos) {
 		std::cerr << "CGI: invalid output" << std::endl;
-		return cgi_error(response);
+		return cgi_error();
 	}
 
 	std::string headers = output.substr(0, headers_end);
-	parse_headers(headers, response);
+	parse_headers(headers);
 	if (response.error == true)
 		return;
 	response.body = output.substr(headers_end + 4);
 }
 
-void parse_headers(std::string& line, Response& response) {
+void CgiProcessor::parse_headers(std::string& line) {
 	std::string cur_line;
 	size_t pos_start = 0;
 	size_t pos_end = 0;
@@ -127,7 +146,7 @@ void parse_headers(std::string& line, Response& response) {
 		if (pos_end == std::string::npos)
 			pos_end = line.size();
 		cur_line = line.substr(pos_start, pos_end - pos_start);
-		process_line(cur_line, response);
+		process_line(cur_line);
 		if (response.error == true)
 			return;
 		if (pos_end == line.size())
@@ -136,24 +155,24 @@ void parse_headers(std::string& line, Response& response) {
 	}
 }
 
-void process_line(std::string& line, Response& response) {
+void CgiProcessor::process_line(std::string& line) {
 	//don't know if it's valid, but we consider empty and malformed lines errors
 	if (line.empty()) {
 		std::cerr << "CGI: empty header line" << std::endl;
-		return cgi_error(response);
+		return cgi_error();
 	}
 
 	size_t colon = line.find(":");
 	if (colon == std::string::npos) {
 		std::cerr << "CGI: malformed header line" << std::endl;
-		return cgi_error(response);
+		return cgi_error();
 	}
 	for (size_t i = 0; i < colon; i++) 
 		line[i] = std::tolower(line[i]);
 	std::string name = trim_spaces(line.substr(0, colon));
 	if (name.empty()) {
 		std::cerr << "CGI: malformed header line" << std::endl;
-		return cgi_error(response);
+		return cgi_error();
 	}
 	std::string value = trim_spaces(line.substr(colon + 1));
 	response.headers[name] = value;
@@ -171,7 +190,7 @@ void process_line(std::string& line, Response& response) {
 // GATEWAY_INTERFACE=CGI/1.1
 
 //communicating to the program what context the html request is running in
-std::vector<std::string> env_table(const Route& route, const Request& request) {
+std::vector<std::string> CgiProcessor::env_table() {
 	std::vector<std::string> result;
 	std::string method = "REQUEST_METHOD=" + method_enum_to_string(request.method);
 	result.push_back(method);
@@ -196,7 +215,7 @@ std::vector<std::string> env_table(const Route& route, const Request& request) {
 	return result;
 }
 
-std::string method_enum_to_string(Method method) {
+std::string CgiProcessor::method_enum_to_string(Method method) {
 	std::string result;
 	switch (method) {
 		case GET:
@@ -215,26 +234,26 @@ std::string method_enum_to_string(Method method) {
 	return result;
 }
 
-void cgi_error(Response& response) {
+void CgiProcessor::cgi_error() {
 	response.error = true;
 	response.status = 500;
 }
 
-void close_pipes(int pipe1[], int pipe2[]) {
-	if (pipe1[0] != -1) {
-		close(pipe1[0]);
-		pipe1[0] = -1;
+void CgiProcessor::close_pipes() {
+	if (pipe_to_cgi[0] != -1) {
+		close(pipe_to_cgi[0]);
+		pipe_to_cgi[0] = -1;
 	}
-	if (pipe1[1] != -1) {
-		close(pipe1[1]);
-		pipe1[1] = -1;
+	if (pipe_to_cgi[1] != -1) {
+		close(pipe_to_cgi[1]);
+		pipe_to_cgi[1] = -1;
 	}
-	if (pipe2[0] != -1) {
-		close(pipe2[0]);
-		pipe2[0] = -1;
+	if (pipe_from_cgi[0] != -1) {
+		close(pipe_from_cgi[0]);
+		pipe_from_cgi[0] = -1;
 	}
-	if (pipe2[1] != -1) {
-		close(pipe2[1]);
-		pipe2[1] = -1;
+	if (pipe_from_cgi[1] != -1) {
+		close(pipe_from_cgi[1]);
+		pipe_from_cgi[1] = -1;
 	}
 }

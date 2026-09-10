@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
+#    By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/07/05 14:06:51 by mrazem           ###   ########.fr        #
+#    Updated: 2026/09/10 23:16:44 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -16,17 +16,19 @@ CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
 SRC			:= \
-			main.cpp \
+			test/test_parsing.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \
-			socket/EventLoop.cpp \
+			socket/WebServer.cpp \
 			http/Response.cpp \
 			http/HttpException.cpp \
 			http/Request.cpp \
 			http/RequestHandling.cpp \
 			http/MimeTypes.cpp \
-			config/ServerConfig.cpp \
+			config/Parser.cpp \
+			config/ParserServer.cpp \
+			config/ParserLocation.cpp \
 			routing/Routing.cpp \
 			utils/utils.cpp
 			
@@ -41,7 +43,7 @@ OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
 all: $(NAME)
 $(NAME): $(OBJ)
 	@$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
-	@echo "Compiled. \nrun with: .$(NAME)"
+	@echo "Compiled. \nrun with: ./$(NAME)"
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 	@mkdir -p $(dir $@)

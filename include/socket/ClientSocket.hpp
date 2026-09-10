@@ -6,28 +6,28 @@
 #include "ServerConfig.hpp"
 #include <string>
 
+
 class ClientSocket : public Socket
 {
 	private:
-		void handle_read(EventLoop& loop);
-		void handle_write(EventLoop& loop);
-		const ServerConfig&		_config;
-		const Config&			_full_config;
+		void handle_read(WebServer& server);
+		void handle_write(WebServer& server);
+		std::vector<const ServerConfig*> _configs;
 
 	public:
 		std::string _requestBuffer;
 		std::string _responseBuffer;
 		size_t _bytesSent;
 
-		ClientSocket(int fd, const ServerConfig& config, const Config& full_config);
+		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 
 		//Poll handler
-		void handle_events(EventLoop& loop, short revents);
+		void handle_events(WebServer& server, short revents);
 		bool request_complete();
 
-		const ServerConfig& getConfig() const
+		std::vector<const ServerConfig*> getConfigs() const
 		{
-			return _config;
+			return _configs;
 		}
 };
 

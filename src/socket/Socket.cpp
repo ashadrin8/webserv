@@ -1,7 +1,10 @@
 #include "Socket.hpp"
-#include "EventLoop.hpp"
+#include "WebServer.hpp"
 #include <poll.h>
 #include "Response.hpp"
+#include <cerrno>
+#include <cstring>
+
 
 Socket::Socket(int fd)
 : _fd(fd)
@@ -34,4 +37,12 @@ int Socket::setNonblocking()
 	if (fcntl(_fd, F_SETFL, flags) == -1)
 		return -1;
 	return 0;
+}
+
+void Socket::throwSocketError(const std::string& function)
+{
+	int err = errno;
+
+	closeFd();
+	throw std::runtime_error(function + " failed: " + std::strerror(err));
 }

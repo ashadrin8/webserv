@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   parse_config.cpp                                   :+:      :+:    :+:   */
+/*   test_multiple_servers.cpp                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 11:46:20 by mrazem            #+#    #+#             */
-/*   Updated: 2026/07/05 11:21:19 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/08/06 12:18:58 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@ ConfigError parse_config(std::ifstream &file, Config& config)
 
 	// TODO
 	// parse and return CONFIG_ERR_PARSE_FAILED on failure
-	// parse listen
+	// parse port
 	// Config_error err;
 	// parse port
 	// parse server_name
@@ -78,7 +78,7 @@ void fake_config(Config &config)
 {
 	ServerConfig fake_server;
 	
-	fake_server.listen = 8080;
+	fake_server.port = 8080;
 	fake_server.host = "127.0.0.1";
 	fake_server.server_name = "localhost";
 	fake_server.root = "./www";
@@ -98,7 +98,7 @@ void fake_config(Config &config)
 
 	ServerConfig fake_server_2;
 	
-	fake_server_2.listen = 6969;
+	fake_server_2.port = 6969;
 	fake_server_2.host = "127.0.0.69";
 	fake_server_2.server_name = "get_nuddles";
 	fake_server_2.root = "./www";
@@ -152,7 +152,7 @@ void print_locations(std::vector<LocationConfig>& loc)
 void print_server_config(ServerConfig& sc)
 {
 	std::cout << "Server name:	" << sc.server_name << std::endl; 
-	std::cout << "Host:Port	" << sc.host << ":" << sc.listen << std::endl;
+	std::cout << "Host:Port	" << sc.host << ":" << sc.port << std::endl;
 	std::cout << "Root:		" << sc.root << std::endl;
 	std::cout << "Index:		" << sc.index << std::endl;
 	std::cout << "maxbody_size:	" << sc.client_max_body_size << std::endl;

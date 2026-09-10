@@ -1,15 +1,14 @@
-#ifndef EVENTLOOP_HPP
-#define EVENTLOOP_HPP
+#ifndef POLL_LOOP_HPP
+#define POLL_LOOP_HPP
 
 
 #include <vector>
 #include <poll.h>
-#include "Config.hpp"
-#include "ServerConfig.hpp"
+#include "../parsing/webserv.hpp"
 
 class Socket; //forward declaration
 
-class EventLoop
+class PollLoop
 {
     private:
     std::vector<Socket*>	_sockets;
@@ -17,17 +16,10 @@ class EventLoop
     Config&					_config;
 
     public:
-	EventLoop(Config& config);
-    ~EventLoop();
-
+	PollLoop(Config& config);
     void run();
     void add_socket(Socket* socket, short events);
     void remove_socket(size_t fds_index);
-    void update_events(int _fd, short events);
-
-    void remove_socket_by_fd(int fd);
-    Config& getConfig();
-
 
 };
 

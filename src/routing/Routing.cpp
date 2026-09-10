@@ -21,6 +21,7 @@
 
 Route processRoute(const Config& config, Request& request) {
 	Route route;
+	std::cout << "Processing ROUTE!!!" << std::endl;
 	
 	route.config = findHost(config, request);
 	if (route.config == nullptr) {
@@ -35,8 +36,10 @@ Route processRoute(const Config& config, Request& request) {
 		std::string filesystem = request.path.substr(route.location_config->path.size());
 		route.filesystemPath = route.location_config->root + filesystem;
 	}
+	//CHECK IF ROUTE IS VALID?
 	checkingMethods(request, route);
 	decidingType(route);
+	printRoute(route);
 	return route;
 }
 
@@ -178,3 +181,35 @@ const ServerConfig* findHost(const Config& config, Request& request) {
 	return nullptr; //if found nothing
 }
 
+
+////
+/// DEBUGGING
+/// probably doesnt need all the 
+
+void printServerConfig(const ServerConfig* s_config)
+{
+	std::cout << "--------- ServerConfig ----------" << std::endl;
+	std::cout << "SRV_Name:	" << s_config->server_name << std::endl;
+	std::cout << "host:port:	" << s_config->host << ":" << s_config->port << std::endl;
+	std::cout << "Index:		" << s_config->index << std::endl;
+	std::cout << "Root:		" << s_config->root << std::endl;
+}
+
+
+
+void printRoute(Route& route)
+{
+	std::cout << "---------- Route -----------" << std::endl;
+	std::cout << "Path:		" << route.filesystemPath << std::endl;
+	std::cout << "Route Type:	" << RouteType(route.type) << std::endl;
+	std::cout << "hasIndex:	" << route.hasIndex << std::endl;
+	std::cout << "autoIndexOn:	" << route.autoindexOn << std::endl;
+	std::cout << "methodAllowd:	" << route.methodAllowed << std::endl;
+	std::cout << "errorCode:	" << route.errorCode << std::endl;
+	printServerConfig(route.config);
+
+}
+
+
+
+///

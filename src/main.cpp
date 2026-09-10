@@ -61,7 +61,10 @@ int main() {
 			close (client_fd);
 			continue ;
 		}
+		///
+		std::cout << "HandleRequest()" << std:: endl;
 
+		///
 		res = handleRequest(req, config);
 		std::string res_buffer = res.buildMeABuffer();
 		send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);

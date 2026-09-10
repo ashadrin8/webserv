@@ -44,3 +44,7 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);
+
+//DEBUG
+void printServerConfig(const ServerConfig* s_config);
+void printRoute(Route& route);

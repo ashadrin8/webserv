@@ -4,6 +4,7 @@
 #include "Response.hpp"
 #include <unistd.h>
 #include <sys/wait.h> //for waitpid
+#include <poll.h>
 
 class CgiProcessor {
 	public:
@@ -25,7 +26,9 @@ class CgiProcessor {
 		void run_parent();
 		void run_child();
 
+		// void manage_poll();
 		void parent_writes();
+		// void parent_reads();
 
 		void process_output(std::string& output);
 		void parse_headers(std::string& line);

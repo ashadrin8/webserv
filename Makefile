@@ -50,6 +50,18 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 $(OBJDIR):
 	@mkdir -p $(OBJDIR)
 
+CGI_SRCS = test/test_cgi/test_cgi.cpp \
+			cgi/Cgi.cpp \
+			http/Request.cpp \
+			http/Response.cpp \
+			routing/Routing.cpp \
+			http/HttpException.cpp \
+            http/MimeTypes.cpp \
+            utils/utils.cpp 
+CGI_SRCS := $(addprefix $(SRCDIR)/, $(CGI_SRCS))
+test-cgi: #if you write words separately, it compiles two times
+	c++  $(CGI_SRCS) $(CXXFLAGS) $(INCLUDES) -o test_cgi
+
 # Clean rules
 clean:
 	@rm -rf $(OBJDIR)

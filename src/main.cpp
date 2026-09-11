@@ -44,7 +44,7 @@ int main() {
 		if (bytes <= 0)
 			{ close(client_fd); continue; }
 		buffer[bytes] = '\0';
-		std::cout << buffer << std::endl;
+		// std::cout << buffer << std::endl;
 		
 		Request req;
 		Response res;

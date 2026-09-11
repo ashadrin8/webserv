@@ -12,7 +12,7 @@ class Response
 {
 	public:
 		std::string version;
-		int status;
+		int status = 0;
 		std::string reason;
 		std::map<std::string, std::string> headers;
 		std::string body;
@@ -21,6 +21,7 @@ class Response
 		// void GoodResponse(Request& req, std::string& body_part);
 		bool error = false;
 		void BadResponse(int error_code);
+		void print();
 };
 
 #endif

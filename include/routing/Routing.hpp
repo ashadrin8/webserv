@@ -39,8 +39,12 @@ struct Route {
 };
 
 Route processRoute(const Config& config, Request& request);
+
 const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);
+
 void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);
+
+void print_route(const Route& route);

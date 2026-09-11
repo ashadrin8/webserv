@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+         #
+#    By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/07/05 14:06:51 by mrazem           ###   ########.fr        #
+#    Updated: 2026/09/07 16:20:19 by ashadrin         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -15,8 +15,7 @@ CXX			:= c++
 CXXFLAGS	:= -Wall -Wextra -Werror -g -std=c++17
 
 SRCDIR		:= src
-SRC			:= \
-			main.cpp \
+SRC			:= main.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \
@@ -28,8 +27,9 @@ SRC			:= \
 			http/MimeTypes.cpp \
 			config/ServerConfig.cpp \
 			routing/Routing.cpp \
+			cgi/Cgi.cpp \
 			utils/utils.cpp
-			
+
 
 INCDIRS		:= include include/socket include/config include/http include/routing include/cgi include/utils
 INCLUDES	:= $(addprefix -I, $(INCDIRS))
@@ -49,6 +49,18 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 
 $(OBJDIR):
 	@mkdir -p $(OBJDIR)
+
+CGI_SRCS = test/test_cgi/test_cgi.cpp \
+			cgi/Cgi.cpp \
+			http/Request.cpp \
+			http/Response.cpp \
+			routing/Routing.cpp \
+			http/HttpException.cpp \
+            http/MimeTypes.cpp \
+            utils/utils.cpp 
+CGI_SRCS := $(addprefix $(SRCDIR)/, $(CGI_SRCS))
+test-cgi: #if you write words separately, it compiles two times
+	c++  $(CGI_SRCS) $(CXXFLAGS) $(INCLUDES) -o test_cgi
 
 # Clean rules
 clean:

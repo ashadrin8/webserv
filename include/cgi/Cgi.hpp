@@ -1,0 +1,58 @@
+#pragma once
+
+#include "Routing.hpp"
+#include "Response.hpp"
+#include <unistd.h>
+#include <sys/wait.h> //for waitpid
+#include <poll.h>
+
+#define READ_WRITE_BUFFER_SIZE 4096
+
+enum rw_status {
+	WORKING,
+	DONE,
+	ERROR
+};
+
+class CgiProcessor {
+	public:
+		const Route& route;
+		const Request& request;
+		Response& response;
+
+		int pipe_to_cgi[2];
+		int pipe_from_cgi[2];
+
+		pid_t fork_pid;
+		std::string output;
+
+		rw_status read_status;
+		rw_status write_status;
+		int total_written;
+		int content_length;
+
+		CgiProcessor(const Route& passed_route, 
+			const Request& passed_request, Response& passed_response);
+		CgiProcessor(const CgiProcessor& other) = default;
+		CgiProcessor& operator=(const CgiProcessor& other) = default;
+		~CgiProcessor();
+
+		void run_parent();
+		void run_child();
+
+		void polling_read_write();
+		void parent_writes();
+		void parent_reads();
+
+		void process_output(std::string& output);
+		void parse_headers(std::string& line);
+		void process_line(std::string& line);
+		std::vector<std::string> env_table();
+		std::string method_enum_to_string(Method method);
+		
+		void cgi_error();
+		void close_pipes();
+};
+
+void process_cgi(const Route& route, 
+		const Request& request, Response& response);

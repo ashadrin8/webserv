@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/07/05 14:07:47 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/08 20:16:08 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,6 +49,12 @@ void Request::parseRequestLine(std::string& request_line) {
 	if (!(stream >> method_part >> path >> version))
 		throw BadRequest();
 
+	size_t query = path.find("?");
+	if (query != std::string::npos) {
+		query_string = path.substr(query + 1);
+		std::string proper_path = path.substr(0, query);
+		path = proper_path;
+	}
 	if (method_part == "GET")
 		method = GET;
 	if (method_part == "POST")

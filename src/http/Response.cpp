@@ -75,3 +75,16 @@ std::string Response::buildMeABuffer() const
 
     return oss.str();
 }
+
+void Response::print() {
+	std::cout << "RESPONSE:\n"
+		<< "\nversion: " << version
+		<< "\nstatus: " << status
+		<< "\nreason: " << reason
+		<< "\nheaders:\n";
+	// range-based for
+	for (const auto &kv : headers) {
+		std::cout << "  " << kv.first << ": " << kv.second << "\n";
+	}
+	std::cout << "body:\n" << body;
+}

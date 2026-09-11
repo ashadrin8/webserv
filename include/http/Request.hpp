@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/28 17:16:15 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/08 20:09:40 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,7 @@ class Request {
 	public:
 		Method method = UNKNOWN;
 		std::string path;
+		std::string query_string;
 		std::string version;
 
 		std::map<std::string, std::string> headers;

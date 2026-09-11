@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/28 16:19:13 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/11 02:53:13 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,10 +19,18 @@
 // is on, or whether it should fail.
 #include "Routing.hpp"
 
+//
+// the ClientSocket that starts the Request handling process,
+// already has all the ServerConfigs relevant to the IP:Port pair inside the std::vector<const ServerConfig*> _configs
+// (they get grouped based on the IP:Port,... when parsing the main config)
+//
+// the only thing that we need to match is the server_name if they are requesting a specific website on that pair
+// or potentially serve a default value if there is no name match, and they try to access the IP:Port
+// 
+//
 Route processRoute(const Config& config, Request& request) {
 	Route route;
-	std::cout << "Processing ROUTE!!!" << std::endl;
-	
+
 	route.config = findHost(config, request);
 	if (route.config == nullptr) {
 		route.errorCode = 404;
@@ -42,6 +50,15 @@ Route processRoute(const Config& config, Request& request) {
 	printRoute(route);
 	return route;
 }
+
+// Route processRoute(const std::vector<ServerConfig*>& possible_configs, Request& request)
+// {
+// 	Route route;
+// 	std::cout << "Processing ROUTE!!!" << std::endl;
+
+// 	// route.config = possible_configs.find()
+
+// }
 
 void decidingNoLocationType(Route& route) {
 	struct stat info;
@@ -159,7 +176,11 @@ const ServerConfig* findHost(const Config& config, Request& request) {
 	//sentinel value;
 	bool port_given = false;
 	std::string host = request.headers["host"];
-
+	
+	// TOUCHED 
+	std::cout << "HOST: " << host << std::endl;
+	
+	// 
 	auto colon = host.find(':');
 	if (colon == std::string::npos) {
 		hostname = host;
@@ -174,7 +195,7 @@ const ServerConfig* findHost(const Config& config, Request& request) {
 		it != config.servers.end(); ++it) {
 		if (port_given && port != it->port)
 			continue;
-		if (hostname != it->server_name)
+		if (hostname != it->server_names[0])//YOHOOOOO
 			continue;
 		return &*it;
 	}
@@ -186,17 +207,6 @@ const ServerConfig* findHost(const Config& config, Request& request) {
 /// DEBUGGING
 /// probably doesnt need all the 
 
-void printServerConfig(const ServerConfig* s_config)
-{
-	std::cout << "--------- ServerConfig ----------" << std::endl;
-	std::cout << "SRV_Name:	" << s_config->server_name << std::endl;
-	std::cout << "host:port:	" << s_config->host << ":" << s_config->port << std::endl;
-	std::cout << "Index:		" << s_config->index << std::endl;
-	std::cout << "Root:		" << s_config->root << std::endl;
-}
-
-
-
 void printRoute(Route& route)
 {
 	std::cout << "---------- Route -----------" << std::endl;
@@ -206,7 +216,6 @@ void printRoute(Route& route)
 	std::cout << "autoIndexOn:	" << route.autoindexOn << std::endl;
 	std::cout << "methodAllowd:	" << route.methodAllowed << std::endl;
 	std::cout << "errorCode:	" << route.errorCode << std::endl;
-	printServerConfig(route.config);
 
 }
 

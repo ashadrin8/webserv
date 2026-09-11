@@ -3,7 +3,6 @@
 
 #include "Socket.hpp"
 #include "Config.hpp"
-#include "ServerConfig.hpp"
 #include <string>
 
 
@@ -24,6 +23,9 @@ class ClientSocket : public Socket
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
 		bool request_complete();
+
+		void print_server_names(const std::vector<std::string>& server_names);
+		void print_client_socket_config();
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

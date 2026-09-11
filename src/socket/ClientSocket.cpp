@@ -16,6 +16,7 @@ ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
 //Extract the "Content-Length value from the request headers and return an unsigned long"
 size_t get_content_length(std::string& headers)
 {
+	std::cout << "get_content_length()" << std::endl;
 	std::string key = "Content-Length";
 
 	std::string::size_type position = headers.find(key);//TODO: should parse case insensitive
@@ -39,6 +40,7 @@ size_t get_content_length(std::string& headers)
 
 bool ClientSocket::request_complete()
 {
+	std::cout << "ClientSocket::request_complete()" << std::endl;
 	std::string::size_type header_end = _requestBuffer.find("\r\n\r\n");
 	if (header_end == std::string::npos)
 		return false;
@@ -52,6 +54,7 @@ bool ClientSocket::request_complete()
 
 void ClientSocket::handle_events(WebServer& server, short revents)
 {
+	std::cout << "ClientSocket::handle_events()" << std::endl;
 	if (revents & (POLLERR | POLLHUP | POLLNVAL))
 	{
 		server.remove_socket_by_fd(_fd);
@@ -65,6 +68,7 @@ void ClientSocket::handle_events(WebServer& server, short revents)
 
 void ClientSocket::handle_write(WebServer& server)
 {
+	std::cout << "ClientSocket::handle_write()" << std::endl;
 	// TODO: maybe support keeping the connection open?
 	// response and request buuffer vectors?
 
@@ -79,7 +83,7 @@ void ClientSocket::handle_write(WebServer& server)
 
 		if (_bytesSent >= _responseBuffer.size())
 		{
-			std::cout << "Sent " << _bytesSent << " bytes to "<< _fd <<std::endl;
+			std::cout << "Sent " << _bytesSent << " bytes to fd: "<< _fd <<std::endl;
 			_responseBuffer.clear();
 			_bytesSent = 0;
 			server.remove_socket_by_fd(_fd);
@@ -104,6 +108,7 @@ void ClientSocket::handle_write(WebServer& server)
 
 void ClientSocket::handle_read(WebServer& server)
 {
+	std::cout << "ClientSocket::handle_read()" << std::endl;
 	// std::cout << "TODO: ClientSocket::handle_read()" << std::endl;
 	// std::cout << _fd << std::endl;
 
@@ -120,7 +125,7 @@ void ClientSocket::handle_read(WebServer& server)
 	if (bytes_recv > 0) // Recieved something
 	{
 		_requestBuffer.append(buffer, bytes_recv);
-		std::cout << "Recieved " << bytes_recv << " bytes from " << _fd << std::endl;
+		std::cout << "Recieved " << bytes_recv << " bytes from fd: " << _fd << std::endl;
 		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl; 
 		if(request_complete())
 		{
@@ -128,31 +133,18 @@ void ClientSocket::handle_read(WebServer& server)
 			Response res;
 			try {
 				req.parse(_requestBuffer);
-				res = handleRequest(req, _full_config);// PLUG IN POINT FOR ROUTING
+				print_client_socket_config();
+				res = handleRequest(req, get);// PLUG IN POINT FOR ROUTING
 			}
 			catch (const HttpException &e)
 			{
 				std::cout << e.what() << std::endl;
-				//we don't know if req is parsed - so manually so far
 				res.version = "HTTP/1.1";
 				res.BadResponse(e.getErrCode());
-				// std::string res_buffer = res.buildMeABuffer();
-				// send(client_fd, res_buffer.c_str(), res_buffer.size(), 0);
-				// close (client_fd);
-				// continue ;
 			}
 			// TODO: RESPONSE HANDLER?
 			// Parse request and build a response?
 
-			// Response response;
-			// response.version = "HTTP/1.1";
-			// response.status = 200;
-			// response.reason = "OK";
-			// response.headers["Content-Type"] = "text/plain";
-			// response.headers["Connection"] = "close";
-			// response.body.assign(50 * 1024 * 1024, 'A');
-			// // response.body = "hi babes!\n";
-			// response.headers["Content-Length"] = std::to_string(response.body.size());
 			_responseBuffer = res.buildMeABuffer();
 			_bytesSent = 0;
 			server.update_events(_fd, POLLOUT);
@@ -167,3 +159,48 @@ void ClientSocket::handle_read(WebServer& server)
 		return;
 	}
 }
+
+
+
+
+
+
+
+
+
+
+
+//
+// DEBUGGERY
+//
+
+void ClientSocket::print_client_socket_config()
+{
+	std::cout << "----- Client Socket -----" << std::endl;
+	std::cout << "fd:			" << _fd << std::endl;
+	std::cout << "Host:Port:		" << _configs[0]->host << ":" << _configs[0]->port << std::endl;
+	std::cout << "-------------------------" << std::endl;
+	std::cout << "Client Socket's servers:" << std::endl;
+	for(size_t i = 0; i < _configs.size(); i++)
+	{
+		std::cout << "--- " << "Server #" << i << std::endl;
+		print_server_names(_configs[i]->server_names);
+		std::cout << "--- Root:		" << _configs[i]->root << std::endl;
+		std::cout << "--- Index:		" << _configs[i]->index << std::endl;
+		std::cout << "--- Autoindex:		" << _configs[i]->autoindex << std::endl;
+		std::cout << "--- Max_body_size:	" << _configs[i]->client_max_body_size << std::endl;
+		std::cout << std::endl;
+	}
+
+}
+
+void ClientSocket::print_server_names(const std::vector<std::string>& server_names)
+{
+	std::cout << "--- Server_names:	";
+	for (size_t i = 0; i < server_names.size(); i++)
+	{
+		std::cout << server_names[i] << " ";
+	}
+	std::cout << std::endl;
+}
+

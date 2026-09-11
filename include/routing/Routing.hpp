@@ -3,16 +3,16 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/28 16:10:44 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/11 02:41:50 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
-# include "ServerConfig.hpp"
+# include "Config.hpp"
 # include "Request.hpp"
 # include <sys/stat.h> //for stat struct and its statuses
 
@@ -45,6 +45,5 @@ void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);
 
-//DEBUG
-void printServerConfig(const ServerConfig* s_config);
+//DEBUGERY
 void printRoute(Route& route);

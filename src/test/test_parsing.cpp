@@ -32,7 +32,7 @@ int main(int ac, char** av)
 		server.init();
 		// server.printListeners();
 		printConfig(conf);
-		// server.run();
+		server.run();
 	}
 	catch(const std::exception& e)
 	{

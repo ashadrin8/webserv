@@ -3,20 +3,13 @@
 #include "Routing.hpp"
 #include "Cgi.hpp"
 
-// ├── GET, empty body
-// ├── POST, small body
-// ├── POST, huge body
-// ├── huge CGI output
-// ├── environment variables
-// ├── execve failure
-// └── empty/invalid CGI output
+
 //query string?
-// without content length
 
 int main() {
 	Request request; 
 	request.method = GET;
-	request.path = "public/cgi/lizard.py";
+	request.path = "src/test/test_cgi/get-this.py";
 	request.query_string = "a=4";
 	request.version = "HTTP/1.1";
 
@@ -26,7 +19,7 @@ int main() {
 	Route route;
 	route.config = nullptr;
 	route.location_config = nullptr;
-	route.filesystemPath = "public/cgi/lizard.py";
+	route.filesystemPath = "src/test/test_cgi/get-this.py";
 
 	Response response;
 
@@ -37,6 +30,16 @@ int main() {
 	// response.print();
 	std::cout << "content type: " << response.headers["content-type"]
 		<< "\nbody: " << response.body << std::endl;
+
+	
+	
+	//request without body length
+	request.headers.clear();
+	process_cgi(route, request, response);
+	std::cout << "\nsame request without content-length given:\n"
+		<<"content type: " << response.headers["content-type"]
+		<< "\nbody: " << response.body << std::endl;
+	
 
 	//POST request (small body)
 	request.method = POST;
@@ -52,14 +55,16 @@ int main() {
 		<< "body:\n" << request.body << std::endl;
 
 
+
 	//POST request (extra long body)
 	request.body = std::string(100000, 'A');
 	request.headers["content-length"] = "100000";
 	process_cgi(route, request, response);
 	std::cout << "\nnow we're processing a request with a very long body - 100 000 'A's:\n";
-	std::cout << "size of the output: " << response.body.size() << std::endl; 
+	std::cout << "size of the output: " << response.body.size() << std::endl;
 
-	//big CGI-generated output
+	//big CGI-generated output (an dthe input body stays extra long, 
+	//so without pollng it fails already)
 	request.path = "src/test/test_cgi/screaming.py";
 	route.filesystemPath = "src/test/test_cgi/screaming.py";
 	process_cgi(route, request, response);

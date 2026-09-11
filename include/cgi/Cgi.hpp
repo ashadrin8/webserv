@@ -6,6 +6,14 @@
 #include <sys/wait.h> //for waitpid
 #include <poll.h>
 
+#define READ_WRITE_BUFFER_SIZE 4096
+
+enum rw_status {
+	WORKING,
+	DONE,
+	ERROR
+};
+
 class CgiProcessor {
 	public:
 		const Route& route;
@@ -16,6 +24,12 @@ class CgiProcessor {
 		int pipe_from_cgi[2];
 
 		pid_t fork_pid;
+		std::string output;
+
+		rw_status read_status;
+		rw_status write_status;
+		int total_written;
+		int content_length;
 
 		CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response);
@@ -26,9 +40,9 @@ class CgiProcessor {
 		void run_parent();
 		void run_child();
 
-		// void manage_poll();
+		void polling_read_write();
 		void parent_writes();
-		// void parent_reads();
+		void parent_reads();
 
 		void process_output(std::string& output);
 		void parse_headers(std::string& line);

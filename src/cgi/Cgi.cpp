@@ -10,7 +10,20 @@
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response)
 			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1} { } //-1 for easier checkups
+			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, total_written(0) { 
+				//-1 for easier checkups
+	
+	response.error = false; //mostly for testing
+	response.status = 0;
+	// response.headers.clear();
+	// response.body.clear();
+	
+	auto it = request.headers.find("content-length");
+	if (it != request.headers.end())
+		content_length = std::stoi(it->second);
+	else
+		content_length = request.body.size();
+} 
 
 CgiProcessor::~CgiProcessor() {
 	close_pipes();
@@ -43,17 +56,8 @@ void CgiProcessor::run_parent() {
 		close(pipe_from_cgi[1]);
 		pipe_from_cgi[1] = -1;
 
-		parent_writes();
+		polling_read_write();
 
-		char buffer[4096];
-		ssize_t bytes_read = 0; //ssize_t - special type for results of read and write
-		std::string output;
-		while ((bytes_read = read(pipe_from_cgi[0], buffer, sizeof(buffer))) > 0)
-			output.append(buffer, bytes_read);
-		if (bytes_read == -1) {
-			std::cerr << "Error: read in CGI" << std::endl;
-			return cgi_error();
-		}
 		int status;
 		pid_t child_waiting = waitpid(fork_pid, &status, 0);
 		if (child_waiting == -1) {
@@ -67,28 +71,98 @@ void CgiProcessor::run_parent() {
 		process_output(output);
 }
 
-void CgiProcessor::parent_writes() { //because if writes ends up not covering 
-	// the whole content - it's still a successful completion. we need to make sure
-	int total_written = 0;
-	ssize_t bytes_written;
-	int content_length;
-	auto it = request.headers.find("content-length");
-	if (it != request.headers.end())
-		content_length = std::stoi(it->second);
-	else
-		content_length = request.body.size();
-	while (total_written < content_length) {
-		if ((bytes_written = write(pipe_to_cgi[1], 
-				request.body.c_str() + total_written, 
-				content_length - total_written)) == -1) {
-			std::cerr << "Error: write in CGI" << std::endl;
+void CgiProcessor::polling_read_write() {
+	pollfd fds[2];
+
+	fds[0].fd = pipe_to_cgi[1];
+	fds[0].events = POLLOUT;
+	fds[1].fd = pipe_from_cgi[0];
+	fds[1].events = POLLIN;
+
+	read_status = WORKING;
+	write_status = WORKING;
+	
+	while (read_status == WORKING || write_status == WORKING) {
+		int poll_result = poll(fds, 2, -1); // (fd struct, number of fds, timeout)
+		if (poll_result == -1) {
+			std::cerr << "CGI: poll failed" << std::endl;
 			return cgi_error();
 		}
-		total_written += bytes_written;
+
+		if (write_status == WORKING && fds[0].fd != -1) { //bitwise AND
+			if (fds[0].revents & (POLLERR | POLLNVAL)) {
+				// error flags fire independently of what's in the events
+				// POLLERR - usually for write end when the read end's been closed from the other side
+				// POLLNVAL - the fd isn't open or valid
+				//when a child exits, it automatically closes its stdin and stdout -
+				//- other sides of pipes. and the parent might not be able to write its thing till the end
+				//if the child doesn't read. so revents would fire a POLLERR but it's not necessarily a problem
+				//either this condition or always reading in python files: sys.stdin.read()
+				write_status = DONE;
+			}
+			else if (fds[0].revents & (POLLOUT)) {
+				parent_writes();
+				if (write_status == ERROR)
+					return;
+			}
+			if (write_status == DONE) {
+				close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
+				pipe_to_cgi[1] = -1;
+				fds[0].fd = -1;
+			}
+		}
+		if (read_status == WORKING && fds[1].fd != -1) {
+			if (fds[1].revents & (POLLNVAL | POLLERR))
+				read_status = ERROR;
+			else if (fds[1].revents & (POLLIN | POLLHUP))
+				parent_reads();
+			if (read_status == ERROR)
+				return cgi_error();
+			if (read_status == DONE) {
+				close(pipe_from_cgi[0]);
+				pipe_from_cgi[0] = -1;
+				fds[1].fd = -1;
+			}
+		}
+	}
+}
+
+void CgiProcessor::parent_writes() {
+	int remaining_to_write = content_length - total_written;
+	if (remaining_to_write == 0) {
+		write_status = DONE;
+		return;
 	}
 
-	close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
-	pipe_to_cgi[1] = -1;
+	int write_size = READ_WRITE_BUFFER_SIZE;
+	if (remaining_to_write < write_size)
+		write_size = remaining_to_write;
+	ssize_t bytes_written;
+	bytes_written = write(pipe_to_cgi[1], 
+				request.body.c_str() + total_written, 
+				write_size);
+	if (bytes_written == -1) {
+		std::cerr << "Error: write in CGI" << std::endl;
+		write_status = ERROR;
+		return cgi_error();
+	}
+	total_written += bytes_written;
+}
+
+void CgiProcessor::parent_reads() {
+	char buffer[READ_WRITE_BUFFER_SIZE];
+	ssize_t bytes_read = 0; //ssize_t - special type for results of read and write
+	bytes_read = read(pipe_from_cgi[0], buffer, sizeof(buffer));
+	if (bytes_read == -1) {
+		std::cerr << "Error: read in CGI" << std::endl;
+		read_status = ERROR;
+		return cgi_error();
+	}
+	if (bytes_read == 0) {
+		read_status = DONE;
+		return;
+	}
+	output.append(buffer, bytes_read);
 }
 
 void CgiProcessor::run_child() {

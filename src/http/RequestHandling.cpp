@@ -41,9 +41,9 @@ Response handleRequest(Request& req, const std::vector<const ServerConfig*>& cli
 
 	if (req.method == POST) {
 		response.status = 201;
-		response.headers["Content-Type"] = "text/plain";
+		response.headers["content-type"] = "text/plain";
 		response.body = "good to hear!";
-		response.headers["Content-Length"] = std::to_string(response.body.size());
+		response.headers["content-length"] = std::to_string(response.body.size());
 	}
 	if (req.method == DELETE) {
 		response.status = 204;
@@ -54,7 +54,7 @@ Response handleRequest(Request& req, const std::vector<const ServerConfig*>& cli
 		// 	return response;
 		// }
 		response.body = "";
-		response.headers["Content-Length"] = "0";
+		response.headers["content-length"] = "0";
 	}
 	response.reason = getReason(response.status);
 
@@ -78,8 +78,8 @@ void handleGet(Response& response, const std::string& path) {
 			extension = "";
 		else
 			extension = path.substr(dot);	
-		response.headers["Content-Type"] = getMimeType(extension);
+		response.headers["content-type"] = getMimeType(extension);
 		response.body = std::string((std::istreambuf_iterator<char>(file)),
 		std::istreambuf_iterator<char>());
-		response.headers["Content-Length"] = std::to_string(response.body.size());
+		response.headers["content-length"] = std::to_string(response.body.size());
 }

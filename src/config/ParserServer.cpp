@@ -6,7 +6,7 @@
 #include <limits>
 #include <algorithm>
 
-ServerConfig Parser::parseServer(const Config& parsed_configs)
+ServerConfig Parser::parseServer()
 {
 	size_t						server_line = currentLine();
 
@@ -31,7 +31,6 @@ ServerConfig Parser::parseServer(const Config& parsed_configs)
 	}
 	expect("}");
 
-	(void)parsed_configs;
 	resolveLocationState(server, parsed_locations);
 	validateServerConfig(server, server_line);
 	return server;
@@ -490,32 +489,3 @@ void Parser::validateServerConfig(const ServerConfig& server, size_t server_line
 {
 	validateRoot(server.root, server.autoindex, server_line);
 }
-
-// void Parser::validateUniqueName(const ServerConfig& server, size_t server_line, const Config& parsed_configs)
-// {
-// 	for (size_t i = 0; i < server.server_names.size(); i++)
-// 	{
-// 		std::string host = server.host;
-// 		int port = server.port;
-// 		std::string lookup = server.server_names[i];
-	
-// 		for (size_t j = 0; j < parsed_configs.servers.size(); j++)
-// 		{
-// 			ServerConfig current = parsed_configs.servers[j];
-// 			if (port != current.port || host != current.host)
-// 				continue;
-			
-// 			for (size_t k = 0; k < current.server_names.size(); k++)
-// 			{
-// 				if (lookup == current.server_names[k])
-// 					throw ConfigException("Duplicate name for the same address:port pair, different serverblock", server_line);
-// 			}			
-// 		}
-// 		// loop tru parsed configs if same port and host and matching name
-	
-	
-	
-// 		std::cout << lookup << " @ " << host << ":" << port << std::endl;
-// 	}
-// }
-

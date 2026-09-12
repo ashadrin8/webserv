@@ -94,8 +94,7 @@ class Parser
 		//move to private TODO
 		// 
 		// 
-		// ServerConfig	parseServer();
-		ServerConfig	parseServer(const Config& parsed_configs);
+		ServerConfig	parseServer();
 		void 			parseServerDirective(ServerConfig& server, ServerDirectiveState& state);
 		std::string		parseRootDirective();
 		void 			parseIndexDirective(ServerConfig& server);

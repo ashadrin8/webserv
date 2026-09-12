@@ -89,7 +89,7 @@ void ListeningSocket::validateDuplicateServerNames(const ServerConfig& config)
 			for (size_t k = 0; k < curr.server_names.size(); k++)
 			{
 				if(curr.server_names[k] == lookup)
-					throw ConfigException(std::string("Server_name: " + lookup + " already exists for this ListeningSocket"));
+					throw ConfigException(std::string("Server_name: '" + lookup + "' already exists for this ListeningSocket"));
 			}
 		}
 	}

@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/11 02:41:50 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/12 01:48:30 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,8 @@ struct Route {
 	int errorCode = 0;
 };
 
-Route processRoute(const Config& config, Request& request);
+// Route processRoute(const Config& config, Request& request);
+Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request);
 const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);
 void checkingMethods(Request& request, Route& route);

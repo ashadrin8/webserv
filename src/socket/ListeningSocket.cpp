@@ -75,8 +75,30 @@ void ListeningSocket::accept_client(WebServer& server)
 	server.register_socket(socket, POLLIN);
 }
 
+
+// Check for server_name being already in use for the specific IP:PORT combination (only one Unique ServerName per Listening socket);
+void ListeningSocket::validateDuplicateServerNames(const ServerConfig& config)
+{
+	for (size_t i = 0; i < config.server_names.size(); i++)
+	{
+		std::string lookup = config.server_names[i];
+		
+		for (size_t j = 0; j < _configs.size(); j++)
+		{
+			const ServerConfig& curr = *_configs[j];
+			for (size_t k = 0; k < curr.server_names.size(); k++)
+			{
+				if(curr.server_names[k] == lookup)
+					throw ConfigException(std::string("Server_name: " + lookup + " already exists for this ListeningSocket"));
+			}
+		}
+	}
+}
+
+
 void ListeningSocket::add_serv_config(const ServerConfig* config)
 {
+	validateDuplicateServerNames(*config);
 	_configs.push_back(config);
 }
 

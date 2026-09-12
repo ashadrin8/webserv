@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   RequestHandling.hpp                                :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:06:02 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/28 17:29:46 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/12 01:44:34 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,6 +16,8 @@
 # include <cstdio> //for remove()
 # include <unistd.h> //for access()
 # include "Routing.hpp"
+// # include "Cgi.hpp"
 
-Response handleRequest(Request& req, const Config& config);
+// Response handleRequest(Request& req, const Config& config);
+Response handleRequest(Request& req, const std::vector<const ServerConfig*>& client_socket_configs);
 void handleGet(Response& response, const std::string& path);

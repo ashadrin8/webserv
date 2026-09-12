@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/11 21:35:21 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/12 13:15:45 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,37 +28,42 @@
 // or potentially serve a default value if there is no name match, and they try to access the IP:Port
 // 
 //
-Route processRoute(const Config& config, Request& request) {
+// Route processRoute(const Config& config, Request& request) {
+// 	Route route;
+
+// 	route.config = findHost(config, request);
+// 	if (route.config == nullptr) {
+// 		route.errorCode = 404;
+// 		return route;
+// 	}
+// 	route.location_config = findLocation(route.config, request);
+// 	if (route.location_config == nullptr)
+// 		route.filesystemPath = route.config->root + request.path;
+
+// 	if (route.location_config != nullptr) {
+// 		std::string filesystem = request.path.substr(route.location_config->path.size());
+// 		route.filesystemPath = route.location_config->root + filesystem;
+// 	}
+// 	//CHECK IF ROUTE IS VALID?
+// 	checkingMethods(request, route);
+// 	decidingType(route);
+// 	printRoute(route);
+// 	return route;
+// }
+
+Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request)
+{
 	Route route;
+	std::cout << "Processing ROUTE!!!" << std::endl;
 
-	route.config = findHost(config, request);
-	if (route.config == nullptr) {
-		route.errorCode = 404;
-		return route;
-	}
-	route.location_config = findLocation(route.config, request);
-	if (route.location_config == nullptr)
-		route.filesystemPath = route.config->root + request.path;
+	
+	route.config = possible_configs[0];
+	request.path = possible_configs[0]->root;
 
-	if (route.location_config != nullptr) {
-		std::string filesystem = request.path.substr(route.location_config->path.size());
-		route.filesystemPath = route.location_config->root + filesystem;
-	}
-	//CHECK IF ROUTE IS VALID?
-	checkingMethods(request, route);
-	decidingType(route);
-	printRoute(route);
+	// route.config = possible_configs.find()
+
 	return route;
 }
-
-// Route processRoute(const std::vector<ServerConfig*>& possible_configs, Request& request)
-// {
-// 	Route route;
-// 	std::cout << "Processing ROUTE!!!" << std::endl;
-
-// 	// route.config = possible_configs.find()
-
-// }
 
 void decidingNoLocationType(Route& route) {
 	struct stat info;

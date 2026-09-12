@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/11 01:23:56 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/12 22:51:49 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,4 +81,16 @@ size_t strToSizeT(const std::string& str)
 		num = num * 10 + digit;
 	}
 	return num;
+}
+
+
+std::string toLower(const std::string& str)
+{
+	std::string result = str;
+
+	for (size_t i = 0; i < result.size(); i++ )
+	{
+		result[i] = std::towlower(static_cast<unsigned char>(result[i]));
+	}
+	return result;
 }

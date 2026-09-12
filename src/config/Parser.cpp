@@ -134,7 +134,7 @@ Config	Parser::parseConfig()
 	while(!atEnd())
 	{
 		if (currentToken()._value == "server")
-			config.servers.push_back(parseServer());
+			config.servers.push_back(parseServer(config));
 		else
 		{
 			throw ConfigException("Unexpected token at top level: \"" + currentToken()._value + "\"", 

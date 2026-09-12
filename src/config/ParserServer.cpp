@@ -6,7 +6,7 @@
 #include <limits>
 #include <algorithm>
 
-ServerConfig Parser::parseServer()
+ServerConfig Parser::parseServer(const Config& parsed_configs)
 {
 	size_t						server_line = currentLine();
 
@@ -31,6 +31,7 @@ ServerConfig Parser::parseServer()
 	}
 	expect("}");
 
+	(void)parsed_configs;
 	resolveLocationState(server, parsed_locations);
 	validateServerConfig(server, server_line);
 	return server;
@@ -171,7 +172,7 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 		if (closing_bracket + 1 >= value.size() || value[closing_bracket + 1] != ':')
 			throw ConfigException("Missing port after IPv6 address", line);
 	
-		result.host = value.substr(1, closing_bracket - 1);
+		result.host = toLower(value.substr(1, closing_bracket - 1));
 		if(!isValidIPv6(result.host))
 			throw ConfigException("Invalid IPv6 address", line);
 		portString = value.substr(closing_bracket + 2);
@@ -194,7 +195,7 @@ ListenAddress Parser::parseListenAddress(const Token& token)
 			// listen localhost:8080
 			if (colon == 0)
 				throw ConfigException("Missing host in listen directive", line);
-			result.host = value.substr(0, colon);
+			result.host = toLower(value.substr(0, colon));
 			portString = value.substr(colon + 1);
 		}
 		if(lookslikeIPv4(result.host) && !isValidIPv4(result.host))
@@ -255,11 +256,12 @@ void Parser::parseServerNameDirective(ServerConfig& server)
 	while (!atEnd() && currentToken()._type != SEMICOLON)
 	{
 		const Token& token = consumeWordToken();
-		if (hasServerName(server, token._value))
+		std::string server_name = toLower(token._value);
+		if (hasServerName(server, server_name))
 		{
 			throw ConfigException("Duplicate server_name: " + token._value, token._line);
 		}
-		server.server_names.push_back(token._value);
+		server.server_names.push_back(server_name);
 	}
 	expect(";");
 }
@@ -486,5 +488,34 @@ std::vector<int> Parser::parseErrorPageCodes(const std::vector<Token>& err_code_
 // checks for impossible combinations?
 void Parser::validateServerConfig(const ServerConfig& server, size_t server_line)
 {
-	validateRoot(server.root,server.autoindex , server_line);
+	validateRoot(server.root, server.autoindex, server_line);
 }
+
+// void Parser::validateUniqueName(const ServerConfig& server, size_t server_line, const Config& parsed_configs)
+// {
+// 	for (size_t i = 0; i < server.server_names.size(); i++)
+// 	{
+// 		std::string host = server.host;
+// 		int port = server.port;
+// 		std::string lookup = server.server_names[i];
+	
+// 		for (size_t j = 0; j < parsed_configs.servers.size(); j++)
+// 		{
+// 			ServerConfig current = parsed_configs.servers[j];
+// 			if (port != current.port || host != current.host)
+// 				continue;
+			
+// 			for (size_t k = 0; k < current.server_names.size(); k++)
+// 			{
+// 				if (lookup == current.server_names[k])
+// 					throw ConfigException("Duplicate name for the same address:port pair, different serverblock", server_line);
+// 			}			
+// 		}
+// 		// loop tru parsed configs if same port and host and matching name
+	
+	
+	
+// 		std::cout << lookup << " @ " << host << ":" << port << std::endl;
+// 	}
+// }
+

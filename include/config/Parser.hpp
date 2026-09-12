@@ -94,7 +94,8 @@ class Parser
 		//move to private TODO
 		// 
 		// 
-		ServerConfig	parseServer();
+		// ServerConfig	parseServer();
+		ServerConfig	parseServer(const Config& parsed_configs);
 		void 			parseServerDirective(ServerConfig& server, ServerDirectiveState& state);
 		std::string		parseRootDirective();
 		void 			parseIndexDirective(ServerConfig& server);
@@ -166,7 +167,17 @@ class Parser
 
 			// look_at_next()??
 			// get_current();??
+	
+	
+/// Config Validation
+		void validateUniqueName(const ServerConfig& server, size_t server_line, const Config& parsed_configs);
+		// void validateServerConfig(const ServerConfig& server, size_t server_line, const Config& parsed_configs);
+
 };
+
+
+
+
 
 void printConfig(Config& config);
 

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/07/05 14:07:47 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/12 23:27:09 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -80,9 +80,9 @@ void Request::process_headline(std::string& line) {
 
 	//http header field names are usually case-insensitive ("host", "Host", "HOST")
 	//to_lower should be called on unsigned char
-	for (size_t i = 0; i < colon; i++) 
-		line[i] = std::tolower(line[i]);
-	std::string name = trim_spaces(line.substr(0, colon));
+	// for (size_t i = 0; i < colon; i++) 
+	// 	line[i] = std::tolower(line[i]);
+	std::string name = toLower((trim_spaces(line.substr(0, colon))));
 	std::string value = trim_spaces(line.substr(colon + 1));
 	headers[name] = value;
 }

@@ -13,29 +13,47 @@ ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
 {
 }
 
-//Extract the "Content-Length value from the request headers and return an unsigned long"
-size_t get_content_length(std::string& headers)
+// parses request header for content-lenght, extracts the value and throws on duplicate entries
+size_t get_content_length(const std::string& headers)
 {
-	std::cout << "get_content_length()" << std::endl;
-	std::string key = "Content-Length";
+	size_t start = 0;
+	size_t content_len = 0;
+	bool found = false;//check for duplicates
 
-	std::string::size_type position = headers.find(key);//TODO: should parse case insensitive
+	while(start < headers.size())
+	{
+		size_t end = headers.find("\r\n", start);
+		if (end == std::string::npos)
+			end = headers.size();
 
-	if (position == std::string::npos)
-		return 0;
-	
-	position += key.length();
-	size_t header_len = headers.size();
+		std::string line = headers.substr(start, end - start);
+		
+		size_t colon = line.find(":");
+		if (colon != std::string::npos)
+		{
+			std::string name = toLower(line.substr(0, colon));
+			if (name == "content-length")
+			{
+				if (found)
+					throw BadRequest();
+				std::string value = trim_spaces(line.substr(colon + 1));
+				try
+				{
+					content_len = strToSizeT(value);
+				}
+				catch(const std::exception&)
+				{
+					throw BadRequest();
+				}
+				found = true;
+			}
+		}
 
-	while (position < header_len && (headers[position] == ' ' || headers[position] == '\t' || headers[position] == ':'))
-		position++;
-
-	size_t line_end = headers.find("\r\n", position);
-	if (line_end == std::string::npos)
-		line_end = header_len;
-
-	std::string value = headers.substr(position, line_end - position);
-	return strtoul(value.c_str(), NULL, 10);
+		if (end == headers.size())
+			break;
+		start = end + 2;
+	}
+	return content_len;
 }
 
 bool ClientSocket::request_complete()
@@ -45,7 +63,7 @@ bool ClientSocket::request_complete()
 	if (header_end == std::string::npos)
 		return false;
 	
-	size_t body_start = header_end + 4;
+	size_t body_start = header_end + 4;//\r\n\r\n
 	std::string headers = _requestBuffer.substr(0, header_end);
 	size_t content_length = get_content_length(headers);
 
@@ -109,8 +127,6 @@ void ClientSocket::handle_write(WebServer& server)
 void ClientSocket::handle_read(WebServer& server)
 {
 	std::cout << "ClientSocket::handle_read()" << std::endl;
-	// std::cout << "TODO: ClientSocket::handle_read()" << std::endl;
-	// std::cout << _fd << std::endl;
 
 	char buffer[4200];
 	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
@@ -134,7 +150,7 @@ void ClientSocket::handle_read(WebServer& server)
 			try {
 				req.parse(_requestBuffer);
 				print_client_socket_config();
-				res = handleRequest(req, get);// PLUG IN POINT FOR ROUTING
+				res = handleRequest(req, _configs);// PLUG IN POINT FOR ROUTING
 			}
 			catch (const HttpException &e)
 			{

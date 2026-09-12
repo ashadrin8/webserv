@@ -19,6 +19,7 @@ class ListeningSocket : public Socket
 	public:
 		ListeningSocket(const addrinfo& candidate, const ServerConfig& config);
 	
+		void validateDuplicateServerNames(const ServerConfig& config);
 		void add_serv_config(const ServerConfig* config);
 		void accept_client(WebServer& server);
 		void handle_events(WebServer& server, short revents);

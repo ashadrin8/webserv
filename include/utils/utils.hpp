@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   utils.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 15:00:27 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/14 22:32:36 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/12 22:52:09 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,8 @@ std::string trim_spaces(const std::string& line);
 
 int get_address_data(const addrinfo& candidate, std::string& address, int& port);
 size_t strToSizeT(const std::string& str);
+std::string toLower(const std::string& str);
+
 
 void fake_config_B(Config &config);
 

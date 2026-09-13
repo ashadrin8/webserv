@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/12 01:48:30 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/13 15:48:58 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,6 +45,10 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);
+
+const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs);
+
+
 
 //DEBUGERY
 void printRoute(Route& route);

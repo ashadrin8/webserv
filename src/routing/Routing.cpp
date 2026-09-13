@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/13 12:46:35 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/14 01:09:02 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,7 @@
 // then the router decides whether there is an index file, whether autoindex 
 // is on, or whether it should fail.
 #include "Routing.hpp"
+#include "HttpException.hpp"
 
 //
 // the ClientSocket that starts the Request handling process,
@@ -27,7 +28,7 @@
 // the only thing that we need to match is the server_name if they are requesting a specific website on that pair
 // or potentially serve a default value if there is no name match, and they try to access the IP:Port
 // 
-//
+// //
 // Route processRoute(const Config& config, Request& request) {
 // 	Route route;
 
@@ -51,19 +52,99 @@
 // 	return route;
 // }
 
+std::string extractHostName(const std::string& host, int socket_port)
+{
+	std::string hostname;
+	int 		port = 0;
+	bool		port_set = false;
+
+	if (host.empty())
+		throw BadRequest();
+	
+	//IPv6 branch
+	if(host[0] == '[')
+	{
+		size_t closing_bracket = host.find(']');
+		if (closing_bracket == std::string::npos)
+			throw BadRequest();
+		
+		hostname = host.substr(1, closing_bracket - 1);
+
+		if(host[closing_bracket + 1] == ':')
+		{
+			port = strToSizeT(host.substr(closing_bracket + 2));
+			std::cout << "PORT: " << port << std::endl;
+			port_set = true;
+		}
+	}
+	else
+	{
+		size_t colon = host.find(':');
+		if (colon != std::string::npos)
+		{
+			hostname = host.substr(0, colon);
+			port = strToSizeT(host.substr(colon + 1));
+			port_set = true;
+			std::cout << "IPv4 - PORT: " << port << std::endl;
+		}
+		else
+			hostname = host;
+	}
+
+	if (port_set && port != socket_port)
+		throw BadRequest();
+	if (hostname.empty())
+		throw BadRequest();
+		
+	return toLower(hostname);
+}
+
+
+const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs)
+{
+	std::cout << "selectServerConfig()" << std::endl;
+	
+	if (client_socket_configs.empty())
+		throw std::runtime_error("ClientSocket has no ServerConfig");
+	
+	const ServerConfig* default_config = client_socket_configs[0];
+	auto it = req.headers.find("host");
+	if (it == req.headers.end())
+		throw BadRequest();
+
+
+	std::string host = extractHostName(it->second, client_socket_configs[0]->port);
+	for (size_t i = 0; i < client_socket_configs.size(); i++)
+	{
+		const ServerConfig* config = client_socket_configs[i];
+		
+		for (size_t j = 0; j < config->server_names.size(); j++)
+		{
+			if (host == config->server_names[j])
+				return config;
+		}
+	}
+	return default_config; 
+}
+
+const LocationConfig* selectLocationConfig(const Request& req)
+{
+	(void)req;
+	return nullptr;
+}
+
+
 Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request)
 {
 	Route route;
 	std::cout << "Processing ROUTE!!!" << std::endl;
 
-	
 	// route.config =
 	
-	route.config = possible_configs[0];
-	request.path = possible_configs[0]->root;
-
+	route.config = selectServerConfig(request, possible_configs);
+	route.location_config = selectLocationConfig(request);
 	// route.config = possible_configs.find()
-
+	printRoute(route);
 	return route;
 }
 

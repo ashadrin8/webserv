@@ -9,6 +9,6 @@ TODO
 
 - max_body_size: 0; NGINX treats as disable checking (413 error needs a check if its not set to 0 I think)
 
-
+- Bad Request throwing in get_content_lenght() terminates server... YIKES!
 
 DONE

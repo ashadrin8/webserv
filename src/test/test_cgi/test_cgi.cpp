@@ -84,4 +84,12 @@ int main() {
 	std::cout << "\nnow we will try to access a non-existent child:\n" << std::endl;
 	process_cgi(route, request, response);
 
+	//relative access
+	request.path = "src/test/test_cgi/folder-checker.py";
+	route.filesystemPath = "src/test/test_cgi/folder-checker.py";
+	request.body = "bup";
+	process_cgi(route, request, response);
+	std::cout << "\nnow we're checking for whether the file can "
+		<< "access the files in the same folder without an absolute path:\n"
+		<<	response.body << std::endl;
 }

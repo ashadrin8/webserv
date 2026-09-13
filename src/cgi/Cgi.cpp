@@ -177,10 +177,21 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		close_pipes(); 
 		//closing all, because 2 are replaced and other 2 child won't use
 
+		std::string executable = route.filesystemPath;
+		size_t last_slash = route.filesystemPath.find_last_of('/');
+		if (last_slash != std::string::npos) {
+			executable = route.filesystemPath.substr(last_slash + 1);
+			std::string folder = route.filesystemPath.substr(0, last_slash);
+			if (chdir(folder.c_str()) == -1) {
+				std::cerr << "CGI: error while ebtering a folder" << std::endl;
+				_exit(1);
+			}
+		}
+
 		const char* path = "/usr/bin/python3";
 		const char *argv[] = {
 		"python3",
-		route.filesystemPath.c_str(),
+		executable.c_str(),
 		NULL
 		};
 		//argv - command line arguments we would've typed if we were running it manually

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/28 17:16:15 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/13 12:45:12 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,4 +50,5 @@ class Request {
 		void process_headline(std::string& line);
 		void parseHeaders(std::string& line);
 		void parseBody(std::string& body);
+
 };

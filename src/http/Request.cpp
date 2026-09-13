@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/12 23:27:09 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/13 13:41:06 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,16 +45,22 @@ void Request::parse(const std::string& request) {
 void Request::parseRequestLine(std::string& request_line) {
 	std::istringstream stream(request_line);
 	std::string method_part;
+	std::string extra_part;//GET /index.html HTTP/1.1 extrastuffthatmightbehere?
 
 	if (!(stream >> method_part >> path >> version))
+		throw BadRequest();
+	
+	if (stream >> extra_part)
 		throw BadRequest();
 
 	if (method_part == "GET")
 		method = GET;
-	if (method_part == "POST")
+	else if (method_part == "POST")
 		method = POST;
-	if (method_part == "DELETE")
+	else if (method_part == "DELETE")
 		method = DELETE;
+	else
+		throw BadRequest();
 }
 
 //MULTIPLE DEFINITIONS?

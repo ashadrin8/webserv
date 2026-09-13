@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/12 13:15:45 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/13 12:46:35 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -56,6 +56,8 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	Route route;
 	std::cout << "Processing ROUTE!!!" << std::endl;
 
+	
+	// route.config =
 	
 	route.config = possible_configs[0];
 	request.path = possible_configs[0]->root;

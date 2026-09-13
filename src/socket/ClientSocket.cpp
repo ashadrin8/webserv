@@ -157,6 +157,7 @@ void ClientSocket::handle_read(WebServer& server)
 			Response	res;
 
 			req.parse(_requestBuffer);
+			req.print();
 			res = handleRequest(req, _configs);
 
 			_responseBuffer = res.buildMeABuffer();

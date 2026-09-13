@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/13 13:41:06 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/13 14:31:58 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,7 +60,7 @@ void Request::parseRequestLine(std::string& request_line) {
 	else if (method_part == "DELETE")
 		method = DELETE;
 	else
-		throw BadRequest();
+		method = UNKNOWN;
 }
 
 //MULTIPLE DEFINITIONS?

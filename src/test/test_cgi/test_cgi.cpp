@@ -92,4 +92,12 @@ int main() {
 	std::cout << "\nnow we're checking for whether the file can "
 		<< "access the files in the same folder without an absolute path:\n"
 		<<	response.body << std::endl;
+	
+	//additional interpreter
+	request.path = "src/test/test_cgi/php-huh.php";
+	route.filesystemPath = "src/test/test_cgi/php-huh.php";
+	std::cout << "\nand this is whether the additional interpreter works:\n"
+			<< response.body << std::endl;
 }
+
+

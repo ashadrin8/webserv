@@ -44,6 +44,8 @@ class CgiProcessor {
 		void parent_writes();
 		void parent_reads();
 
+		std::string establish_interpreter(std::string& filename);
+
 		void process_output(std::string& output);
 		void parse_headers(std::string& line);
 		void process_line(std::string& line);

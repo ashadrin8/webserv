@@ -187,10 +187,14 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 				_exit(1);
 			}
 		}
+		std::string interpreter = establish_interpreter(executable);
+		if (interpreter.empty())
+			_exit(1);
 
-		const char* path = "/usr/bin/python3";
+		std::string calculate_path = "/usr/bin/" + interpreter;
+		const char* path = calculate_path.c_str();
 		const char *argv[] = {
-		"python3",
+		interpreter.c_str(),
 		executable.c_str(),
 		NULL
 		};
@@ -206,6 +210,22 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		//if it returns it's a mistake so we react here:
 		std::cerr << "Error: execve for CGI" << std::endl;
 		_exit(1);
+}
+
+
+//once we're done with config parser merge, this should better be a rule from config locations
+//or leave like that
+std::string CgiProcessor::establish_interpreter(std::string& filename) {
+	size_t dot = filename.find_last_of('.');
+	if (dot == std::string::npos)
+		return "";
+	std::string extension = filename.substr(dot);
+	if (extension == ".py")
+		return "python3";
+	if (extension == ".php")
+		return "php";
+	std::cerr << "CGI: couldn't find a suitable interpreter" << std::endl;
+	return "";
 }
 
 void CgiProcessor::process_output(std::string& output) {

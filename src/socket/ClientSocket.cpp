@@ -131,41 +131,53 @@ void ClientSocket::handle_read(WebServer& server)
 	char buffer[4200];
 	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
 
-	if (bytes_recv == 0) //transmission successfuly closed
+
+	// RECV 0 - TRANSMISSION CLOSED
+	if (bytes_recv == 0)
 	{
 		// close socket and return
 		std::cout << "Connection with fd: " << _fd << " succesfully closed" << std::endl;
 		server.remove_socket_by_fd(_fd);
 		return ;
 	}
+
+	// RECV SUCCESS
 	if (bytes_recv > 0) // Recieved something
 	{
 		_requestBuffer.append(buffer, bytes_recv);
 		std::cout << "Recieved " << bytes_recv << " bytes from fd: " << _fd << std::endl;
-		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl; 
-		if(request_complete())
+		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl;
+		
+		try
 		{
-			Request req;
-			Response res;
-			try {
-				req.parse(_requestBuffer);
-				print_client_socket_config();
-				res = handleRequest(req, _configs);// PLUG IN POINT FOR ROUTING
-			}
-			catch (const HttpException &e)
-			{
-				std::cout << e.what() << std::endl;
-				res.version = "HTTP/1.1";
-				res.BadResponse(e.getErrCode());
-			}
-			// TODO: RESPONSE HANDLER?
-			// Parse request and build a response?
+			if (!request_complete())
+				return;
+
+			Request		req;
+			Response	res;
+
+			req.parse(_requestBuffer);
+			res = handleRequest(req, _configs);
 
 			_responseBuffer = res.buildMeABuffer();
 			_bytesSent = 0;
 			server.update_events(_fd, POLLOUT);
 		}
+
+		catch (const HttpException& e)
+		{
+			Response error_res;
+			std::cout << e.what() << std::endl;
+			error_res.version = "HTTP/1.1";
+			error_res.BadResponse(e.getErrCode());
+
+			_responseBuffer = error_res.buildMeABuffer();
+			_bytesSent = 0;
+			server.update_events(_fd, POLLOUT);
+		}
 	}
+
+	//RECV FAILED
 	if(bytes_recv < 0)
 	{
 		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)

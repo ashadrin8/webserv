@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/14 01:09:02 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/16 08:59:24 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,6 +28,7 @@
 // the only thing that we need to match is the server_name if they are requesting a specific website on that pair
 // or potentially serve a default value if there is no name match, and they try to access the IP:Port
 // 
+
 // //
 // Route processRoute(const Config& config, Request& request) {
 // 	Route route;
@@ -52,52 +53,6 @@
 // 	return route;
 // }
 
-std::string extractHostName(const std::string& host, int socket_port)
-{
-	std::string hostname;
-	int 		port = 0;
-	bool		port_set = false;
-
-	if (host.empty())
-		throw BadRequest();
-	
-	//IPv6 branch
-	if(host[0] == '[')
-	{
-		size_t closing_bracket = host.find(']');
-		if (closing_bracket == std::string::npos)
-			throw BadRequest();
-		
-		hostname = host.substr(1, closing_bracket - 1);
-
-		if(host[closing_bracket + 1] == ':')
-		{
-			port = strToSizeT(host.substr(closing_bracket + 2));
-			std::cout << "PORT: " << port << std::endl;
-			port_set = true;
-		}
-	}
-	else
-	{
-		size_t colon = host.find(':');
-		if (colon != std::string::npos)
-		{
-			hostname = host.substr(0, colon);
-			port = strToSizeT(host.substr(colon + 1));
-			port_set = true;
-			std::cout << "IPv4 - PORT: " << port << std::endl;
-		}
-		else
-			hostname = host;
-	}
-
-	if (port_set && port != socket_port)
-		throw BadRequest();
-	if (hostname.empty())
-		throw BadRequest();
-		
-	return toLower(hostname);
-}
 
 
 const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs)
@@ -113,7 +68,8 @@ const ServerConfig* selectServerConfig( const Request& req, const std::vector<co
 		throw BadRequest();
 
 
-	std::string host = extractHostName(it->second, client_socket_configs[0]->port);
+	int socket_port = client_socket_configs[0]->port;
+	std::string host = extractHostName(it->second, socket_port);
 	for (size_t i = 0; i < client_socket_configs.size(); i++)
 	{
 		const ServerConfig* config = client_socket_configs[i];

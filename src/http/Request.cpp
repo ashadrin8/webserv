@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/13 14:31:58 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/16 08:59:23 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,7 @@ void Request::parse(const std::string& request) {
 	std::string body = request.substr(headers_end + 4);
 	parseBody(body);
 }
-	
+
 // GET /index.html HTTP/1.1 ----- method, path, version
 // stringstream - processing strings as streams
 //istringstream(read-only), ostringstream(write-only), stringstream(classic two-way)
@@ -47,11 +47,11 @@ void Request::parseRequestLine(std::string& request_line) {
 	std::string method_part;
 	std::string extra_part;//GET /index.html HTTP/1.1 extrastuffthatmightbehere?
 
-	if (!(stream >> method_part >> path >> version))
+	if (!(stream >> method_part >> path >> version) || stream >> extra_part)
 		throw BadRequest();
 	
-	if (stream >> extra_part)
-		throw BadRequest();
+	// if (stream >> extra_part)
+	// 	throw BadRequest();
 
 	if (method_part == "GET")
 		method = GET;
@@ -62,6 +62,7 @@ void Request::parseRequestLine(std::string& request_line) {
 	else
 		method = UNKNOWN;
 }
+
 
 //MULTIPLE DEFINITIONS?
 // std::string trim_spaces(const std::string& line) {
@@ -75,6 +76,55 @@ void Request::parseRequestLine(std::string& request_line) {
 // 	trimmed = line.substr(start, end - start);
 // 	return trimmed;
 // }
+
+
+void Request::validateHeaders(std::string& header_name, std::string& value)
+{
+	if (header_name == "content-length")
+	{
+		if(headers.find("content-length") != headers.end())
+			throw BadRequest();
+	}
+
+	if (header_name == "host")
+	{
+		if(headers.find("host") != headers.end())
+			throw BadRequest();
+		parseHeadersHost(value);
+	}
+	headers[header_name] = value;
+}
+
+
+void Request::parseHeadersHost(std::string value)
+{
+	std::cout << "parseHeadersHost()" << std::endl;
+	std::cout << "headers['host']" << value <<std::endl;
+	
+}
+
+void Request::parse_HeaderLine(std::string& line) {
+	if (line.empty())
+		throw BadRequest();
+
+	size_t colon = line.find(":");
+	if (colon == std::string::npos)
+		throw BadRequest();
+
+	std::string header_name = toLower((trim_spaces(line.substr(0, colon))));
+	std::string value = trim_spaces(line.substr(colon + 1));
+
+	try
+	{
+		validateHeaders(header_name, value);	
+	}
+	catch(const std::exception&)
+	{
+		throw BadRequest();
+	}
+
+	headers[header_name] = value;
+}
 
 void Request::process_headline(std::string& line) {
 	if (line.empty())
@@ -90,6 +140,10 @@ void Request::process_headline(std::string& line) {
 	// 	line[i] = std::tolower(line[i]);
 	std::string name = toLower((trim_spaces(line.substr(0, colon))));
 	std::string value = trim_spaces(line.substr(colon + 1));
+
+	parse_HeaderLine(name);
+
+
 	headers[name] = value;
 }
 
@@ -111,6 +165,107 @@ void Request::parseHeaders(std::string& line) {
 		pos_start = pos_end + 2;
 	}
 }
+
+
+
+std::string Request::extractHostName(const std::string& host)
+{
+	std::string hostname;
+	int			port;
+	
+	_port_set = false;
+
+	if (host.empty())
+		throw BadRequest();
+	
+	//IPv6 branch
+	if(host[0] == '[')
+	{
+		size_t closing_bracket = host.find(']');
+		if (closing_bracket == std::string::npos)
+			throw BadRequest();
+		
+		hostname = host.substr(1, closing_bracket - 1);
+
+		if(host[closing_bracket + 1] < host.size())//[::1]:...
+		{
+			if(host[closing_bracket + 1] != ':')
+				throw BadRequest();
+			try
+			{
+				port = parsePort(host.substr(closing_bracket + 2));
+				_port_set = true;
+				std::cout << "PORT: " << port << std::endl;
+			}
+			catch(const std::exception&)
+			{
+				throw BadRequest();
+			}
+		}
+
+	}
+	else
+	{
+		size_t colon = host.find(':');
+		if (colon != std::string::npos)
+		{
+			hostname = host.substr(0, colon);
+			try
+			{
+				port = parsePort();
+				_port_set = true;
+				std::cout << "IPv4 - PORT: " << port << std::endl;
+				std::cout << "IPv4 - PORT: " << _socket_port << std::endl;
+				
+			}
+		}
+		else
+			hostname = host;
+	}
+
+	if (_port_set && port != _socket_port)
+		throw BadRequest();
+	if (hostname.empty())
+		throw BadRequest();
+		
+	return toLower(hostname);
+}
+
+
+
+int Request::parsePort(const std::string& portString)
+{
+	if (portString.empty())
+		throw BadRequest();
+	
+	//check if all num
+	for (size_t i = 0; i < portString.size(); ++i)
+	{
+		if (portString[i] > '9' || portString[i] < '0')
+			throw BadRequest();
+	}
+
+	//Check Range
+	size_t port;
+	try
+	{
+		port = strToSizeT(portString);
+	}
+	catch(const std::exception& )
+	{
+		throw BadRequest();
+	}
+
+	if (port < 1 || port > 65535)
+		throw BadRequest();
+	return (static_cast<int>(port));
+}
+
+
+
+
+
+
 
 void Request::parseBody(std::string& line) {
 	body = line;
@@ -214,3 +369,4 @@ void Request::test() {
 // 	Request request;
 // 	request.test();
 // }
+

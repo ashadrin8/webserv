@@ -22,5 +22,4 @@
 # include <string>
 
 Response handleRequest(Request& request, const Config& config);
-bool valid_path(std::string& path, Route& route);
 void handleGet(Response& response, const std::string& path);

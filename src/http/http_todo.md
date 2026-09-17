@@ -5,3 +5,7 @@ error pagessssss
 check the body parsing in request
 
 generally check parsing the request :))))
+
+redirect?
+
+chunked requests also tracked in socked spectrum

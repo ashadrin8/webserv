@@ -37,7 +37,62 @@ Route processRoute(const Config& config, Request& request) {
 	}
 	checkingMethods(request, route);
 	decidingType(route);
+	std::string path = route.filesystemPath;
+	if (route.hasIndex)
+		path += route.config->index;
+	if (!valid_path(path, route)) {
+		route.errorCode = 403; //forbidden
+	}
 	return route;
+}
+
+bool valid_path(std::string& path, Route& route) {
+	std::string to_resolve; //there might be no file (for POST), so we either pick a full or a part path
+	if (stat(path.c_str(), NULL) != 0) { //no file
+		route.no_file_yet = true;
+		int slash = path.find_last_of("/");
+		if (slash == std::string::npos)
+			to_resolve = ".";
+		else {
+			to_resolve = path.substr(0, slash);
+			route.filename = path.substr(slash + 1);
+		}
+	}
+	else
+		to_resolve = path;
+
+	const char* c_file_path = to_resolve.c_str();
+	char* resolved_file_path = realpath(c_file_path, NULL); //allocates memory
+	if (resolved_file_path == NULL) {
+		std::cerr << "Routing: couldn't resolve file path" << std::endl;
+		return false;
+	}
+	std::string file_path = resolved_file_path;
+	free(resolved_file_path);  
+
+	std::string allowed_root;
+	if (route.location_config != nullptr) {
+		allowed_root = route.location_config->root;
+	}
+	else {
+		allowed_root = route.config->root;
+	}
+	char* absolute_folder_path = realpath((const char*)allowed_root.c_str(), NULL);
+	if (absolute_folder_path == NULL) {
+		std::cerr << "Routing: couldn't resolve folder path" << std::endl;
+		return false;
+	}
+	
+	std::string folder_path = absolute_folder_path;
+	free(absolute_folder_path);
+
+	int result = file_path.compare(0, folder_path.size(), folder_path);
+	if (file_path == folder_path || (result == 0 && file_path[folder_path.size()] == '/')) {
+		route.filesystemPath = file_path;
+		return true;
+	}
+	std::cerr << "Error: path out of allowed scope" << std::endl;
+	return false;
 }
 
 void decidingNoLocationType(Route& route) {

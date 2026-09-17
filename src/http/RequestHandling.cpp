@@ -26,14 +26,6 @@ Response handleRequest(Request& request, const Config& config) {
 		return response;
 	}
 
-	std::string path = route.filesystemPath;
-	if (route.hasIndex)
-		path += route.config->index;
-	if (!valid_path(path, route)) {
-		response.BadResponse(403); //forbidden
-		return response;
-	}
-
 	if (route.type == CGI) {
 		process_cgi(route, request, response);
 		if (response.error == true)
@@ -42,7 +34,7 @@ Response handleRequest(Request& request, const Config& config) {
 	}
 
 	if (request.method == GET) {
-		handleGet(response, path);
+		handleGet(response, route.filesystemPath);
 		if (response.error == true)
 			return response;
 	}
@@ -53,7 +45,7 @@ Response handleRequest(Request& request, const Config& config) {
 	}
 	if (request.method == DELETE) {
 		response.status = 204;
-		int removal_result = std::remove(path.c_str()); //returns 0 at success
+		int removal_result = std::remove(route.filesystemPath.c_str()); //returns 0 at success
 		if (removal_result != 0) {
 			response.BadResponse(404);
 			return response;
@@ -64,36 +56,6 @@ Response handleRequest(Request& request, const Config& config) {
 	response.reason = getReason(response.status);
 
 	return response;
-}
-
-bool valid_path(std::string& path, Route& route) {
-	const char* c_file_path = path.c_str();
-	char* resolved_file_path = realpath(c_file_path, NULL); //allocates memory
-	std::string file_path = resolved_file_path;
-	free(resolved_file_path);
-
-	size_t end = 0;
-	std::string valid_folder;
-	if (route.type == CGI) {
-		if (file_path.find("/cgi") != std::string::npos)
-			end = file_path.find("/cgi") + 3; //like that? maybe def the folder in the header
-		valid_folder = "cgi";
-	}
-	else {
-		if (file_path.find("/public") != std::string::npos)
-			end = file_path.find("/public") + 6; //?? what if there's same named folder somewhere else
-		valid_folder = "public";
-	}
-	char* absolute_folder_path = realpath((const char*)valid_folder.c_str(), NULL);
-	
-	std::string folder_path = absolute_folder_path;
-	free(absolute_folder_path);
-
-	int result = file_path.compare(0, end, folder_path, 0, end);
-	if (result == 0)
-		return true;
-	std::cerr << "Error: path out of allowed scope" << std::endl;
-	return false;
 }
 
 void handleGet(Response& response, const std::string& path) {

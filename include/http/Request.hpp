@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/16 08:17:29 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/17 18:50:37 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,13 +44,13 @@ class Request {
 		void test();
 		void print();
 		void clear();
-
-	private:
-
+		
 		//hostname + port = host
-		std::string _hostname;
-		int			_socket_port;
-		bool 		_port_set = false;
+		std::string hostname;
+		int			host_port;
+		bool 		port_set = false;
+		
+	private:
 	
 		void parseRequestLine(std::string& request_line);
 		void process_headline(std::string& line);
@@ -60,12 +60,15 @@ class Request {
 // HEADERS PARSING
 //
 		void parseHeaders(std::string& line);
-		void validateHeaders(std::string& header_name, std::string& value);
+		void validateAndStoreHeaders(std::string& header_name, std::string& value);
 		
-		void parseHeadersHost(std::string value);
-		std::string extractHostName(const std::string& host);
+		void parseHeadersHost(std::string& value);
 		int parsePort(const std::string& portString);
 
 		void parseBody(std::string& body);
+
+		
+
+		
 
 };

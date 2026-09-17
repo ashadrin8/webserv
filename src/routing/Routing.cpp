@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/16 08:59:24 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/17 20:43:47 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,8 +53,29 @@
 // 	return route;
 // }
 
+Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request)
+{
+	std::cout << "processRoute()" << std::endl;
 
+	Route route;
+	route.config = selectServerConfig(request, possible_configs);
+	// route.location_config = selectLocationConfig(request);
+	route.location_config = findLocation(route.config, request);
+	if (route.location_config == nullptr)
+		route.filesystemPath = route.config->root + request.path;
 
+	if (route.location_config != nullptr) {
+		std::string filesystem = request.path.substr(route.location_config->path.size());
+		route.filesystemPath = route.location_config->root + filesystem;
+	}
+	
+	checkingMethods(request, route);
+	decidingType(route);
+	printRoute(route);
+	return route;
+}
+
+// find config based on server_name, configs are passed from clientsocket that creates the request
 const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs)
 {
 	std::cout << "selectServerConfig()" << std::endl;
@@ -63,48 +84,33 @@ const ServerConfig* selectServerConfig( const Request& req, const std::vector<co
 		throw std::runtime_error("ClientSocket has no ServerConfig");
 	
 	const ServerConfig* default_config = client_socket_configs[0];
-	auto it = req.headers.find("host");
-	if (it == req.headers.end())
+
+	//Headers port and socket port dont match - err 421??
+	if(req.port_set && req.host_port != default_config->port)
 		throw BadRequest();
 
-
-	int socket_port = client_socket_configs[0]->port;
-	std::string host = extractHostName(it->second, socket_port);
+		
 	for (size_t i = 0; i < client_socket_configs.size(); i++)
 	{
 		const ServerConfig* config = client_socket_configs[i];
 		
 		for (size_t j = 0; j < config->server_names.size(); j++)
 		{
-			if (host == config->server_names[j])
+			if (req.hostname == config->server_names[j])
 				return config;
 		}
 	}
 	return default_config; 
 }
 
-const LocationConfig* selectLocationConfig(const Request& req)
+// const LocationConfig* selectLocationConfig(const Request& req)
+// {
+// 	(void)req;
+// 	return nullptr;
+// }
+
+void decidingNoLocationType(Route& route)
 {
-	(void)req;
-	return nullptr;
-}
-
-
-Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request)
-{
-	Route route;
-	std::cout << "Processing ROUTE!!!" << std::endl;
-
-	// route.config =
-	
-	route.config = selectServerConfig(request, possible_configs);
-	route.location_config = selectLocationConfig(request);
-	// route.config = possible_configs.find()
-	printRoute(route);
-	return route;
-}
-
-void decidingNoLocationType(Route& route) {
 	struct stat info;
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
@@ -214,42 +220,42 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 	return nullptr; //if found nothing
 }
 
-const ServerConfig* findHost(const Config& config, Request& request) {
-	std::string hostname;
-	int port = 0;
-	//sentinel value;
-	bool port_given = false;
-	std::string host = request.headers["host"];
+// const ServerConfig* findHost(const Config& config, Request& request) {
+// 	std::string hostname;
+// 	int port = 0;
+// 	//sentinel value;
+// 	bool port_given = false;
+// 	std::string host = request.headers["host"];
 	
-	// TOUCHED 
-	std::cout << "HOST: " << host << std::endl;
+// 	// TOUCHED 
+// 	std::cout << "HOST: " << host << std::endl;
 	
-	// 
-	auto colon = host.find(':');
-	if (colon == std::string::npos) {
-		hostname = host;
-	}
-	else {
-		hostname = host.substr(0, colon);
-		port = std::atoi(host.substr(colon + 1).c_str());
-		port_given = true;
-	}
+// 	// 
+// 	auto colon = host.find(':');
+// 	if (colon == std::string::npos) {
+// 		hostname = host;
+// 	}
+// 	else {
+// 		hostname = host.substr(0, colon);
+// 		port = std::atoi(host.substr(colon + 1).c_str());
+// 		port_given = true;
+// 	}
 	
-	for (auto it = config.servers.begin(); 
-		it != config.servers.end(); ++it) {
-		if (port_given && port != it->port)
-			continue;
-		if (hostname != it->server_names[0])//YOHOOOOO
-			continue;
-		return &*it;
-	}
-	return nullptr; //if found nothing
-}
+// 	for (auto it = config.servers.begin(); 
+// 		it != config.servers.end(); ++it) {
+// 		if (port_given && port != it->port)
+// 			continue;
+// 		if (hostname != it->server_names[0])//YOHOOOOO
+// 			continue;
+// 		return &*it;
+// 	}
+// 	return nullptr; //if found nothing
+// }
 
 
 ////
 /// DEBUGGING
-/// probably doesnt need all the 
+///
 
 void printRoute(Route& route)
 {

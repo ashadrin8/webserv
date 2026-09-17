@@ -13,11 +13,6 @@
 #include "Request.hpp"
 #include "HttpException.hpp"
 
-//body size more than content-length?
-//no content-length?
-//extra large body?
-//multiple requests in one?
-
 //\r - carriage return
 //headers, even if single line, must have a separate /r/n at the end
 ///n/n is not idiomatic but sometimes gets acceptd
@@ -57,24 +52,13 @@ void Request::parseRequestLine(std::string& request_line) {
 	}
 	if (method_part == "GET")
 		method = GET;
-	if (method_part == "POST")
+	else if (method_part == "POST")
 		method = POST;
-	if (method_part == "DELETE")
+	else if (method_part == "DELETE")
 		method = DELETE;
+	else
+		method = UNKNOWN;
 }
-
-//MULTIPLE DEFINITIONS?
-// std::string trim_spaces(const std::string& line) {
-// 	std::string trimmed;
-// 	size_t start = 0;
-// 	size_t end = line.size();
-// 	while (start < end && line[start] == ' ')
-// 		start++;
-// 	while (end > start && line[end - 1] == ' ')
-// 		end--;
-// 	trimmed = line.substr(start, end - start);
-// 	return trimmed;
-// }
 
 void Request::process_headline(std::string& line) {
 	if (line.empty())
@@ -112,8 +96,34 @@ void Request::parseHeaders(std::string& line) {
 	}
 }
 
+//if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.
+//size, newline, chunk. usually also a concluding zero-size chunk:
+// 7\r\n
+// oh Mio,
+// 8\r\n
+//  my Mio!\r\n
+// 0\r\n
+// \r\n
 void Request::parseBody(std::string& line) {
-	body = line;
+	if (headers["transfer-encoding"] == "chunked") {
+		size_t chunk_size = 0;
+		std::string number;
+		size_t separator;
+		std::string to_add;
+		for (size_t i = 0; i < line.size();) {
+			separator = line.find("\r\n", i);
+			number = line.substr(i, separator - i);
+			chunk_size = std::stoi(number, NULL, 16); //16 to switch it from hexadecimal
+			//HTTP chunked design shows numbers in hexadecimal to make it more compact
+			if (chunk_size == 0)
+				break;
+			to_add = line.substr(separator + 2, chunk_size);
+			body += to_add;
+			i = separator + 2 + chunk_size + 2;
+		}
+	}
+	else
+		body = line;
 }
 
 void Request::print() {
@@ -209,8 +219,3 @@ void Request::test() {
 		std::cout << e.what() << std::endl;
 	}
 }
-
-// int main() {
-// 	Request request;
-// 	request.test();
-// }

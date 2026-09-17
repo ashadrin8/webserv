@@ -245,7 +245,9 @@ void CgiProcessor::process_output(std::string& output) {
 	parse_headers(headers);
 	if (response.error == true)
 		return;
-	response.body = output.substr(headers_end + separator_size);
+	std::string output_body = output.substr(headers_end + separator_size);
+	response.body = output_body;
+	response.headers["Content-Length"] = output_body.size();
 }
 
 void CgiProcessor::parse_headers(std::string& line) {

@@ -6,57 +6,30 @@
 // Content-Type: text/html
 // Content-Length: 56
 
-// <html>404 Not Found</html>
-
-// std::string Response::GoodResponse(Request& req, std::string& body_part) {
-// 	version = req.version;
-// 	if (req.method == GET)
-// 		status = 200;
-// 	if (req.method == POST)
-// 		status = 201;
-// 	if (req.method == DELETE)
-// 		status = 204;
-
-// 	reason = getReason(status);
-// 	std::string extension; 
-// 	auto dot = req.path.rfind('.');
-// 	if (dot == std::string::npos)
-// 		extension = "";
-// 	else
-// 		extension = req.path.substr(dot);
-// 	std::cout << "EXTENSION: " << extension << std::endl;	
-// 	headers["Content-Type"] = getMimeType(extension);
-// 	headers["Content-Length"] = std::to_string(body_part.size());
-// 	body = body_part;
-
-// 	return buildMeABuffer();
-// }
-
 void Response::BadResponse(int error_code) {
 	error = true;
 	status = error_code;
 	reason = getReason(error_code);
-	//here we need separate html files for different mistakes
-	if (error_code == 404) {
-		std::cerr << "404: Not Found" << std::endl;
-		body = R"(
-		<html>
- 		 <body>
-   		 <h1>404 Not Found</h1>
- 		 </body>
-		</html>
-		)";
+	headers["content-type"] = "text/html";
+
+	std::string error_file_path = "errors/error" 
+		+ std::to_string(error_code) + ".html";
+
+	std::ifstream file(error_file_path);
+	if (!file.is_open()) {
+		std::cerr << "couldn't open the html error file" << std::endl;
+		if (status == 500)
+			return;
+		return BadResponse(500);
 	}
-	if (error_code == 403) {
-		std::cerr << "403: Forbidden" << std::endl;
-		body = R"(
-		<html>
- 		 <body>
-   		 <h1>403 Forbidden</h1>
- 		 </body>
-		</html>
-		)";
-	}
+	std::stringstream buffer;
+	//rdbuf() gets the inner buffer of an ifstrem to pass it as a whole
+	//we need a stringstream because ifstream cannot be stored in a string diectly
+	buffer << file.rdbuf();
+
+	body = buffer.str(); //we still need to bring it to a string
+	headers["content-length"] = std::to_string(body.size());
+	file.close();
 }
 
 //serialization - converting an object into a byte stream

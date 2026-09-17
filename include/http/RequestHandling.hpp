@@ -17,6 +17,10 @@
 # include <unistd.h> //for access()
 # include "Routing.hpp"
 # include "Cgi.hpp"
+# include <stdlib.h>
+# include <limits.h> //for realpat
+# include <string>
 
-Response handleRequest(Request& req, const Config& config);
+Response handleRequest(Request& request, const Config& config);
+bool valid_path(std::string& path, Route& route);
 void handleGet(Response& response, const std::string& path);

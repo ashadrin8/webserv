@@ -15,7 +15,6 @@
 // 	DELETE
 // };
 
-
 //VALID REDIRECT CODES
 static const std::vector<int> allowed_redirect_codes = {
 	301,
@@ -56,7 +55,7 @@ struct ServerConfig {
 	ServerConfig()
 		:port(8080),
 		host(""),//empty, because 0.0.0.0 is only wildcard for ipv4; create_candidates() fills it
-		root("./www"),
+		root("./public"),
 		index("index.html"),
 		client_max_body_size(1024*1024),
 		autoindex(false)

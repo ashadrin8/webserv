@@ -36,3 +36,13 @@ std::string getMimeType(std::string extension) {
 		return "application/octet-stream";
 	return it->second;
 }
+
+std::string getExtension(std::string mime_type) {
+	for (auto it = mimes.begin(); it != mimes.end(); ++it) {
+		if (it->second == mime_type)
+			return it->first;
+	}
+	return ".txt";
+	//.bin - arbitrary binary data
+	//.dat - unknown data type
+}

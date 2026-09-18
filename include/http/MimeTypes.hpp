@@ -17,3 +17,4 @@
 # include <string>
 
 std::string getMimeType(std::string extension);
+std::string getExtension(std::string mime_type);

@@ -15,6 +15,7 @@
 # include "ServerConfig.hpp"
 # include "Request.hpp"
 # include <sys/stat.h> //for stat struct and its statuses
+# include <limits.h> //for realpath
 
 
 enum RouteType {
@@ -45,7 +46,7 @@ Route processRoute(const Config& config, Request& request);
 const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);
 
-bool valid_path(std::string& path, Route& route);
+bool valid_path(std::string& path, Route& route, Request& request);
 void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);

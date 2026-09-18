@@ -18,8 +18,12 @@
 # include "Routing.hpp"
 # include "Cgi.hpp"
 # include <stdlib.h>
-# include <limits.h> //for realpat
 # include <string>
+# include <iostream> //for writing a post requst body into a file
+# include <ctime> //for naming a file with a time() timestamp
 
 Response handleRequest(Request& request, const Config& config);
 void handleGet(Response& response, const std::string& path);
+void handlePost(Response& response, Route& route, Request& request);
+std::string choose_extension(Request& request);
+void handleDelete(Response& response, const std::string& path);

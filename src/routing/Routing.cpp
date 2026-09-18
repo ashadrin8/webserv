@@ -40,17 +40,20 @@ Route processRoute(const Config& config, Request& request) {
 	std::string path = route.filesystemPath;
 	if (route.hasIndex)
 		path += route.config->index;
-	if (!valid_path(path, route)) {
+	if (!valid_path(path, route, request)) {
 		route.errorCode = 403; //forbidden
 	}
 	return route;
 }
 
-bool valid_path(std::string& path, Route& route) {
+bool valid_path(std::string& path, Route& route, Request& request) {
 	std::string to_resolve; //there might be no file (for POST), so we either pick a full or a part path
-	if (stat(path.c_str(), NULL) != 0) { //no file
+	struct stat info;
+	if (stat(path.c_str(), &info) != 0) { //no file
+		if (request.method != POST)
+			return false;
 		route.no_file_yet = true;
-		int slash = path.find_last_of("/");
+		size_t slash = path.find_last_of('/');
 		if (slash == std::string::npos)
 			to_resolve = ".";
 		else {

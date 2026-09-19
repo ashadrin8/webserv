@@ -319,13 +319,14 @@ std::vector<std::string> CgiProcessor::env_table() {
 		std::string content_type = "CONTENT_TYPE=" + it->second;
 		result.push_back(content_type);
 	}
-	// if (route.config != nullptr) { //this if is just for tester file,
-	// 	//otherwise we always have a server config
-	// 	std::string server_name = "SERVER_NAME=" + route.config->server_name;
-	// 	result.push_back(server_name);
-	// 	std::string server_port = "SERVER_PORT=" + std::to_string(route.config->port);
-	// 	result.push_back(server_port);
-	// }
+	if (route.config != nullptr) { //this if is just for tester file,
+		//otherwise we always have a server config
+		// std::string server_name = "SERVER_NAME=" + route.config->server_name;//picked the first config
+		std::string server_name = "SERVER_NAME=" + route.config->server_names[0];
+		result.push_back(server_name);
+		std::string server_port = "SERVER_PORT=" + std::to_string(route.config->port);
+		result.push_back(server_port);
+	}
 	std::string server_protocol = "SERVER_PROTOCOL=" + request.version;
 	result.push_back(server_protocol);
 	return result;

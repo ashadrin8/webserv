@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/19 12:07:12 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/19 13:19:17 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,7 @@
 //headers, even if single line, must have a separate /r/n at the end
 ///n/n is not idiomatic but sometimes gets acceptd
 void Request::parse(const std::string& request) {
+	std::cout << "Request::parse()" << std::endl;
 
 	size_t first_end = request.find("\r\n");
 	if (first_end == std::string::npos)
@@ -33,15 +34,18 @@ void Request::parse(const std::string& request) {
 	std::string body = request.substr(headers_end + 4);
 	parseBody(body);
 }
-	
+
 // GET /index.html HTTP/1.1 ----- method, path, version
 // stringstream - processing strings as streams
 //istringstream(read-only), ostringstream(write-only), stringstream(classic two-way)
 void Request::parseRequestLine(std::string& request_line) {
+	std::cout << "parseRequestLine()" << std::endl;
+	
 	std::istringstream stream(request_line);
 	std::string method_part;
+	std::string extra_part;//GET /index.html HTTP/1.1 extrastuffthatmightbehere?
 
-	if (!(stream >> method_part >> path >> version))
+	if (!(stream >> method_part >> path >> version) || stream >> extra_part)
 		throw BadRequest();
 
 	size_t query = path.find("?");
@@ -60,27 +64,114 @@ void Request::parseRequestLine(std::string& request_line) {
 		method = UNKNOWN;
 }
 
-void Request::process_headline(std::string& line) {
+
+// Checks for duplicate entries in the headers map
+// can parse the value of the entry for special cases
+void Request::validateAndStoreHeaders(std::string& header_name, std::string& value)
+{
+	std::cout << "Request::validateAndStoreHeaders()" << std::endl;
+	if (header_name == "content-length")
+	{
+		if(headers.find("content-length") != headers.end())
+			throw BadRequest();
+	}
+
+	if (header_name == "host")
+	{
+		if(headers.find("host") != headers.end())
+			throw BadRequest();
+
+		parseHeadersHost(value);
+	}
+	headers[header_name] = value;
+}
+
+//Parse the header value, extracts the hostname and port if there is one into the request object
+void Request::parseHeadersHost(std::string& value)
+{	
+	std::cout << "Request::parseHeadersHost()" << std::endl;
+	std::cout << "headers['host']: " << value <<std::endl;
+
+	if (value.empty())
+		throw BadRequest();
+	
+	//IPv6 
+	if(value[0] == '[')
+	{
+		size_t closing_bracket = value.find(']');
+		if (closing_bracket == std::string::npos)
+			throw BadRequest();
+		
+		hostname = value.substr(1, closing_bracket - 1);
+		
+		if(closing_bracket + 1 < value.size())
+		{
+			if (value[closing_bracket + 1] != ':')
+				throw BadRequest();
+			host_port = parsePort(value.substr(closing_bracket + 2));
+			port_set = true;
+		}	
+	}
+
+	//IPv4
+	else
+	{
+		size_t colon = value.find(':');
+		if (colon != std::string::npos)
+		{
+			hostname = value.substr(0, colon);
+			host_port = parsePort(value.substr(colon + 1));
+			port_set = true;
+		}
+		else
+			hostname = value;	
+	}	
+	if (hostname.empty())
+		throw BadRequest();
+}
+
+void Request::parse_HeaderLine(std::string& line) {
+	std::cout << "Request::parse_HeaderLine" << std::endl;
 	if (line.empty())
-		return;
+		throw BadRequest();
 
 	size_t colon = line.find(":");
 	if (colon == std::string::npos)
-		return ;
+		throw BadRequest();
 
-	//http header field names are usually case-insensitive ("host", "Host", "HOST")
-	//to_lower should be called on unsigned char
-	for (size_t i = 0; i < colon; i++) 
-		line[i] = std::tolower(line[i]);
-	std::string name = trim_spaces(line.substr(0, colon));
+	std::string header_name = toLower((trim_spaces(line.substr(0, colon))));
 	std::string value = trim_spaces(line.substr(colon + 1));
-	headers[name] = value;
+
+	validateAndStoreHeaders(header_name, value);
 }
+
+// void Request::process_headline(std::string& line) {
+// 	std::cout << "Request::process_headline()" << std::endl;
+	
+// 	if (line.empty())
+// 		return;
+
+// 	size_t colon = line.find(":");
+// 	if (colon == std::string::npos)
+// 		return ;
+
+// 	//http header field names are usually case-insensitive ("host", "Host", "HOST")
+// 	//to_lower should be called on unsigned char
+// 	// for (size_t i = 0; i < colon; i++) 
+// 	// 	line[i] = std::tolower(line[i]);
+// 	std::string name = toLower((trim_spaces(line.substr(0, colon))));
+// 	std::string value = trim_spaces(line.substr(colon + 1));
+
+// 	parse_HeaderLine(value);
+// 	headers[name] = value;
+// }
 
 // Host: localhost
 // Content-Type: text/plain
 // Content-Length: 11
 void Request::parseHeaders(std::string& line) {
+	std::cout << "Request::parseHeaders()" << std::endl;
+	
 	std::string cur_line;
 	size_t pos_start = 0;
 	size_t pos_end = 0;
@@ -89,12 +180,42 @@ void Request::parseHeaders(std::string& line) {
 		if (pos_end == std::string::npos)
 			pos_end = line.size();
 		cur_line = line.substr(pos_start, pos_end - pos_start);
-		process_headline(cur_line);
+		// process_headline(cur_line);
+		parse_HeaderLine(cur_line);
 		if (pos_end == line.size())
 			break;
 		pos_start = pos_end + 2;
 	}
 }
+
+int Request::parsePort(const std::string& portString)
+{
+	if (portString.empty())
+		throw BadRequest();
+	
+	//check if all num
+	for (size_t i = 0; i < portString.size(); ++i)
+	{
+		if (portString[i] > '9' || portString[i] < '0')
+			throw BadRequest();
+	}
+
+	//Check Range
+	size_t port;
+	try
+	{
+		port = strToSizeT(portString);
+	}
+	catch(const std::exception& )
+	{
+		throw BadRequest();
+	}
+
+	if (port < 1 || port > 65535)
+		throw BadRequest();
+	return (static_cast<int>(port));
+}
+
 
 
 //if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.

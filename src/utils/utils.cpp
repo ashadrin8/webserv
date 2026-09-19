@@ -3,16 +3,15 @@
 /*                                                        :::      ::::::::   */
 /*   utils.cpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/07/05 14:00:29 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/14 23:04:29 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "utils.hpp"
 #include "Config.hpp" //B
-#include "ServerConfig.hpp" //A
 
 std::string getReason(int status) {
 	switch (status) {
@@ -42,72 +41,56 @@ std::string trim_spaces(const std::string& line) {
 	return trimmed;
 }
 
-// //A
-// //Takes A populates B struct with A data
-// void fake_config_A_to_B(conf &config_A, Config& config_B)
-// {
-// 	ServerConfig fake_server;
-	
-// 	// Currently parsed
-// 	fake_server.port = config_A.port;
-// 	fake_server.host = config_A.host;
-// 	fake_server.root = config_A.root;
-// 	fake_server.index = config_A.index;
-
-// 	fake_server.client_max_body_size = 1000000;
-// 	fake_server.error_pages[404] = "./errors/404.html";
-
-// 	LocationConfig fake_loc;
-// 	fake_loc.path = "/";
-// 	fake_loc.methods.push_back("GET");
-// 	fake_loc.methods.push_back("POST");
-// 	fake_loc.methods.push_back("DELETE");
-// 	fake_loc.autoindex = false;
-
-// 	fake_server.locations.push_back(fake_loc);
-// 	config_B.servers.push_back(fake_server);
-// }
-
-//B
-void fake_config_B(Config &config)
+int get_address_data(const addrinfo& candidate, std::string& address, int& port)
 {
-	ServerConfig fake_server;
-	
-	fake_server.port = 8080;
-	fake_server.host = "127.0.0.1";
-	fake_server.server_name = "localhost";
-	fake_server.root = "./www";
-	fake_server.index = "index.html";
-	fake_server.client_max_body_size = 1000000;
-	fake_server.error_pages[404] = "./errors/404.html";
+	char host[NI_MAXHOST];
+	char service[NI_MAXSERV];
 
-	LocationConfig fake_loc;
-	fake_loc.path = "/";
-	fake_loc.methods.push_back("GET");
-	fake_loc.methods.push_back("POST");
-	fake_loc.methods.push_back("DELETE");
-	fake_loc.autoindex = false;
-	
-	fake_server.locations.push_back(fake_loc);
-	config.servers.push_back(fake_server);
+	int status = getnameinfo(candidate.ai_addr, candidate.ai_addrlen, 
+		host, sizeof(host),
+		service, sizeof(service),
+		NI_NUMERICHOST | NI_NUMERICSERV);
 
-	ServerConfig fake_server_2;
-	
-	fake_server_2.port = 6969;
-	fake_server_2.host = "127.0.0.69";
-	fake_server_2.server_name = "get_nuddles";
-	fake_server_2.root = "./www";
-	fake_server_2.index = "index.html";
-	fake_server_2.client_max_body_size = 1000000;
-	fake_server_2.error_pages[404] = "./errors/404.html";
-	fake_server_2.error_pages[69] = "./errors/69.html";
+	if (status != 0)
+		return -1;
 
-	LocationConfig fake_loc_2;
-	fake_loc_2.path = "/";
-	fake_loc_2.methods.push_back("GET");
-	fake_loc_2.autoindex = false;
+	address = host;
+	port = std::atoi(service);
 	
-	fake_server_2.locations.push_back(fake_loc_2);
+	return 0;
+}
 
-	config.servers.push_back(fake_server_2);
+size_t strToSizeT(const std::string& str)
+{
+	if (str.empty())
+		throw std::invalid_argument("strToSizeT: string empty");
+	for (size_t i = 0; i < str.size(); i++)
+	{
+		if (str[i] > '9' || str[i] < '0')
+			throw std::invalid_argument("strToSizeT: non numeric character in: " + str);
+	}
+	
+	size_t num = 0;
+	size_t max = std::numeric_limits<size_t>::max();
+	
+	for(size_t i = 0; i < str.size(); i++)
+	{
+		size_t digit = str[i] - '0';
+		if(num > (max - digit) / 10)
+			throw std::overflow_error("Number too large - overflow");
+		num = num * 10 + digit;
+	}
+	return num;
+}
+
+
+std::string toLower(const std::string& str)
+{
+	std::string result = str;
+
+	for (size_t i = 0; i < result.size(); i++ )
+	{
+		result[i] = std::towlower(static_cast<unsigned char>(result[i]));
+	}
+	return result;
 }

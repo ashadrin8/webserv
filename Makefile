@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+         #
+#    By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/09/07 16:20:19 by ashadrin         ###   ########.fr        #
+#    Updated: 2026/09/19 13:06:09 by mrazem           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -19,13 +19,15 @@ SRC			:= main.cpp \
 			socket/Socket.cpp \
 			socket/ClientSocket.cpp \
 			socket/ListeningSocket.cpp \
-			socket/EventLoop.cpp \
+			socket/WebServer.cpp \
 			http/Response.cpp \
 			http/HttpException.cpp \
 			http/Request.cpp \
 			http/RequestHandling.cpp \
 			http/MimeTypes.cpp \
-			config/ServerConfig.cpp \
+			config/Parser.cpp \
+			config/ParserServer.cpp \
+			config/ParserLocation.cpp \
 			routing/Routing.cpp \
 			cgi/Cgi.cpp \
 			utils/utils.cpp
@@ -41,7 +43,7 @@ OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
 all: $(NAME)
 $(NAME): $(OBJ)
 	@$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
-	@echo "Compiled. \nrun with: .$(NAME)"
+	@echo "Compiled. \nrun with: ./$(NAME)"
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 	@mkdir -p $(dir $@)

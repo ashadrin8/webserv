@@ -3,16 +3,16 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/08/28 16:10:44 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/19 17:17:25 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #pragma once
 
-# include "ServerConfig.hpp"
+# include "Config.hpp"
 # include "Request.hpp"
 # include <sys/stat.h> //for stat struct and its statuses
 # include <limits.h> //for realpath
@@ -41,10 +41,10 @@ struct Route {
 	std::string filename;
 };
 
-Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request);
 
 const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs);
-// const ServerConfig* findHost(const Config& config, Request& request);
+Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request);
+const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);
 
 bool valid_path(std::string& path, Route& route, Request& request);

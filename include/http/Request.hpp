@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/08 20:09:40 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/19 13:10:21 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,10 +45,31 @@ class Request {
 		void test();
 		void print();
 		void clear();
-
+		
+		//hostname + port = host
+		std::string hostname;
+		int			host_port;
+		bool 		port_set = false;
+		
 	private:
+	
 		void parseRequestLine(std::string& request_line);
 		void process_headline(std::string& line);
+		void parse_HeaderLine(std::string& line);
+
+//
+// HEADERS PARSING
+//
 		void parseHeaders(std::string& line);
+		void validateAndStoreHeaders(std::string& header_name, std::string& value);
+		
+		void parseHeadersHost(std::string& value);
+		int parsePort(const std::string& portString);
+
 		void parseBody(std::string& body);
+
+		
+
+		
+
 };

@@ -1,3 +1,4 @@
+
 #ifndef SOCKET_HPP
 #define SOCKET_HPP
 
@@ -8,7 +9,7 @@
 #include "Config.hpp"
 
 //Fwd declarations
-class EventLoop;
+class WebServer;
 
 //Basic Socket class
 class Socket
@@ -21,9 +22,10 @@ class Socket
 		virtual ~Socket();
 
 		int getFd() const;
-		virtual void handle_events(EventLoop& loop, short revents) = 0;
+		virtual void handle_events(WebServer& server, short revents) = 0;
 		void closeFd();
 		int setNonblocking();
+		void throwSocketError(const std::string& function);
 };
 
 

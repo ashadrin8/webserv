@@ -13,6 +13,7 @@
 #include "RequestHandling.hpp"
 
 
+
 Response handleRequest(Request& request,  const std::vector<const ServerConfig*>& client_socket_configs) {
 	Response response;
 	response.version = request.version;
@@ -71,7 +72,7 @@ void handleGet(Response& response, const std::string& path) {
 			extension = "";
 		else
 			extension = path.substr(dot);	
-		response.headers["Content-Type"] = getMimeType(extension);
+		response.headers["content-type"] = getMimeType(extension);
 		response.body = std::string((std::istreambuf_iterator<char>(file)),
 		std::istreambuf_iterator<char>());
 		response.headers["Content-Length"] = std::to_string(response.body.size());

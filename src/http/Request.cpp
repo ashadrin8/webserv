@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/08 20:16:08 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/09/19 12:07:12 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,6 +95,7 @@ void Request::parseHeaders(std::string& line) {
 		pos_start = pos_end + 2;
 	}
 }
+
 
 //if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.
 //size, newline, chunk. usually also a concluding zero-size chunk:

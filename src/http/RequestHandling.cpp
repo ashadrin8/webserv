@@ -13,47 +13,41 @@
 #include "RequestHandling.hpp"
 
 
-Response handleRequest(Request& req, const Config& config) {
+Response handleRequest(Request& request,  const std::vector<const ServerConfig*>& client_socket_configs) {
 	Response response;
-	
-	Route route = processRoute(config, req);
+	response.version = request.version;
+	if (request.method == UNKNOWN) {
+		response.BadResponse(405); //method not allowed
+		return response;
+	}
+	Route route = processRoute(client_socket_configs, request);
 	if (route.errorCode != 0) {
 		response.BadResponse(route.errorCode);
 		return response;
 	}
-	response.version = req.version;
+
 	if (route.type == CGI) {
-		process_cgi(route, req, response);
+		process_cgi(route, request, response);
 		if (response.error == true)
 			response.BadResponse(response.status);
 		return response;	
 	}
-	std::string path = route.filesystemPath;
-	if (route.hasIndex)
-		path += "/" + route.config->index;
-	
-	if (req.method == GET) {
-		handleGet(response, path);
+
+	if (request.method == GET) {
+		handleGet(response, route.filesystemPath);
 		if (response.error == true)
 			return response;
 	}
-
-	if (req.method == POST) {
-		response.status = 201;
-		response.headers["Content-Type"] = "text/plain";
-		response.body = "good to hear!";
-		response.headers["Content-Length"] = std::to_string(response.body.size());
+	//client's sending data and the server needs to do something about it
+	else if (request.method == POST) {
+		handlePost(response, route, request);
+		if (response.error == true)
+			return response;
 	}
-	if (req.method == DELETE) {
-		response.status = 204;
-		//returns 0 at success
-		// int removal_result = std::remove(path.c_str());
-		// if (removal_result != 0) {
-		// 	response.BadResponse(404);
-		// 	return response;
-		// }
-		response.body = "";
-		response.headers["Content-Length"] = "0";
+	else if (request.method == DELETE) {
+		handleDelete(response, route.filesystemPath);
+		if (response.error == true)
+			return response;
 	}
 	response.reason = getReason(response.status);
 
@@ -81,4 +75,57 @@ void handleGet(Response& response, const std::string& path) {
 		response.body = std::string((std::istreambuf_iterator<char>(file)),
 		std::istreambuf_iterator<char>());
 		response.headers["Content-Length"] = std::to_string(response.body.size());
+}
+
+void handlePost(Response& response, Route& route, Request& request) {
+	if (route.no_file_yet) {
+		if (route.filename.empty()) {
+			std::time_t timestamp = std::time(nullptr); //can break in 2038
+			std::string extension = choose_extension(request);
+			route.filename = std::to_string(timestamp) + extension;
+		}
+		route.filesystemPath += "/" + route.filename;
+		response.status = 201; //created
+	}
+	else
+		response.status = 200; //OK
+
+	std::ofstream outfile(route.filesystemPath);
+	if (!outfile.is_open()) {
+		std::cerr << "Error: couldn't open ofstream in request handling" << std::endl;
+		response.BadResponse(500);
+		return;
+	}
+	outfile << request.body;
+	if (response.headers.find("Content-Length") == response.headers.end())
+		response.headers["Content-Length"] = std::to_string(response.body.size());
+}
+
+std::string choose_extension(Request& request) {
+	if (request.headers.find("content-type") == request.headers.end())
+		return ".txt";
+	else
+		return getExtension(request.headers["content-type"]);
+}
+
+void handleDelete(Response& response, const std::string& path) {
+	// should check if they have access to delete the file
+	response.status = 204;
+	std::string directory;
+	size_t slash = path.find_last_of("/");
+	if (slash == std::string::npos)
+		directory = ".";
+	else
+		directory = path.substr(0, slash);
+	if (access(directory.c_str(), W_OK) != 0) {
+		response.BadResponse(403); //forbidden
+		return;
+	}
+	int removal_result = std::remove(path.c_str()); //returns 0 at success
+	if (removal_result != 0) {
+		response.BadResponse(500);
+		return;
+	} 
+	response.body = "";
+	response.headers["Content-Length"] = "0";
 }

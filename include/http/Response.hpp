@@ -6,6 +6,7 @@
 # include "Request.hpp"
 # include "MimeTypes.hpp"
 # include "utils.hpp"
+# include <fstream> //for reading error files
 
 
 class Response

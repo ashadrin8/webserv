@@ -17,6 +17,13 @@
 # include <unistd.h> //for access()
 # include "Routing.hpp"
 # include "Cgi.hpp"
+# include <stdlib.h>
+# include <string>
+# include <iostream> //for writing a post requst body into a file
+# include <ctime> //for naming a file with a time() timestamp
 
-Response handleRequest(Request& req, const Config& config);
+Response handleRequest(Request& request,  const std::vector<const ServerConfig*>& client_socket_configs);
 void handleGet(Response& response, const std::string& path);
+void handlePost(Response& response, Route& route, Request& request);
+std::string choose_extension(Request& request);
+void handleDelete(Response& response, const std::string& path);

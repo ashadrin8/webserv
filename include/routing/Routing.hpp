@@ -15,6 +15,7 @@
 # include "ServerConfig.hpp"
 # include "Request.hpp"
 # include <sys/stat.h> //for stat struct and its statuses
+# include <limits.h> //for realpath
 
 
 enum RouteType {
@@ -36,13 +37,17 @@ struct Route {
 	bool autoindexOn = false;
 	bool methodAllowed = false;
 	int errorCode = 0;
+	bool no_file_yet = false;
+	std::string filename;
 };
 
-Route processRoute(const Config& config, Request& request);
+Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request);
 
-const ServerConfig* findHost(const Config& config, Request& request);
+const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs);
+// const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);
 
+bool valid_path(std::string& path, Route& route, Request& request);
 void checkingMethods(Request& request, Route& route);
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);

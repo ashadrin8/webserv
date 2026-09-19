@@ -96,35 +96,6 @@ void Request::parseHeaders(std::string& line) {
 	}
 }
 
-//if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.
-//size, newline, chunk. usually also a concluding zero-size chunk:
-// 7\r\n
-// oh Mio,
-// 8\r\n
-//  my Mio!\r\n
-// 0\r\n
-// \r\n
-void Request::parseBody(std::string& line) {
-	if (headers["transfer-encoding"] == "chunked") {
-		size_t chunk_size = 0;
-		std::string number;
-		size_t separator;
-		std::string to_add;
-		for (size_t i = 0; i < line.size();) {
-			separator = line.find("\r\n", i);
-			number = line.substr(i, separator - i);
-			chunk_size = std::stoi(number, NULL, 16); //16 to switch it from hexadecimal
-			//HTTP chunked design shows numbers in hexadecimal to make it more compact
-			if (chunk_size == 0)
-				break;
-			to_add = line.substr(separator + 2, chunk_size);
-			body += to_add;
-			i = separator + 2 + chunk_size + 2;
-		}
-	}
-	else
-		body = line;
-}
 
 void Request::print() {
 	std::cout << "\nmethod: ";
@@ -218,4 +189,34 @@ void Request::test() {
 	catch (const std::exception &e) {
 		std::cout << e.what() << std::endl;
 	}
+}
+
+//if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.
+//size, newline, chunk. usually also a concluding zero-size chunk:
+// 7\r\n
+// oh Mio,
+// 8\r\n
+//  my Mio!\r\n
+// 0\r\n
+// \r\n
+void Request::parseBody(std::string& line) {
+	if (headers["transfer-encoding"] == "chunked") {
+		size_t chunk_size = 0;
+		std::string number;
+		size_t separator;
+		std::string to_add;
+		for (size_t i = 0; i < line.size();) {
+			separator = line.find("\r\n", i);
+			number = line.substr(i, separator - i);
+			chunk_size = std::stoi(number, NULL, 16); //16 to switch it from hexadecimal
+			//HTTP chunked design shows numbers in hexadecimal to make it more compact
+			if (chunk_size == 0)
+				break;
+			to_add = line.substr(separator + 2, chunk_size);
+			body += to_add;
+			i = separator + 2 + chunk_size + 2;
+		}
+	}
+	else
+		body = line;
 }

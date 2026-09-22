@@ -47,12 +47,12 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 			location.autoindex = parseAutoindexDirective();
 			loc_state.autoindex = true;
 		}
-		else if (token._value == "redirect")
+		else if (token._value == "return")
 		{
-			if (loc_state.redirect)
+			if (loc_state.return_)
 				throw ConfigException("Duplicate redirect directive", token._line);
-			location.redirect = parseRedirectDirective();
-			loc_state.redirect = true;		
+			location.return_dir = parseReturnDirective();
+			loc_state.return_ = true;		
 		}
 		else if (token._value == "cgi")
 		{
@@ -140,21 +140,32 @@ bool Parser::isValidMethod(const std::string& method)
 // 
 // REDIRECT
 //
-RedirectConfig Parser::parseRedirectDirective()
-{
-	
-	RedirectConfig redirect;
+ReturnConfig Parser::parseReturnDirective()
+{	
+	ReturnConfig return_dir;
 	Token code_token = consumeWordToken();
-	Token path_token = consumeWordToken();
+	std::optional<Token> text_token; //wraps a potentially empty version of a struct
+	if (currentToken()._type == WORD)
+		text_token = consumeWordToken();
 	expect(";");
 
-	redirect.code = parseRedirectCode(code_token);
-	redirect.new_path = validateRedirectPath(path_token);
-	redirect.enabled = true;
-	return redirect;
+	return_dir.code = parseReturnCode(code_token);
+	if (std::find(allowed_redirect_codes.begin(), allowed_redirect_codes.end(), 
+			return_dir.code) != allowed_redirect_codes.end()) {
+		return_dir.is_redirect = true;
+		if (text_token)
+			return_dir.new_path = validateRedirectPath(*text_token);
+		else
+			throw ConfigException("No redirect path: " + code_token._value, code_token._line);
+	}
+	else if (text_token) 
+		return_dir.message = text_token->_value;
+	//maybe should validate the message as well??
+	return_dir.enabled = true;
+	return return_dir;
 }
 
-int Parser::parseRedirectCode(const Token& code_token)
+int Parser::parseReturnCode(const Token& code_token)
 {
 	size_t parsed;
 
@@ -163,17 +174,16 @@ int Parser::parseRedirectCode(const Token& code_token)
 	}
 	catch(const std::exception&)
 	{
-		throw ConfigException("Invalid redirect code: " + code_token._value, code_token._line);
+		throw ConfigException("Invalid return code: " + code_token._value, code_token._line);
 	}
 	
 	// overflow safety check before size_t to int conversion
 	if (parsed > static_cast<size_t>(std::numeric_limits<int>::max()))
-		throw ConfigException("Invalid redirect code: " + code_token._value, code_token._line);
+		throw ConfigException("Invalid return code: " + code_token._value, code_token._line);
 
 	int code = static_cast<int>(parsed);
-	
-	if (std::find(allowed_redirect_codes.begin(), allowed_redirect_codes.end(), code) == allowed_redirect_codes.end())
-		throw ConfigException("Unsupported redirect code: " + code_token._value, code_token._line);
+	if (parsed < 100 || parsed > 599)
+		throw ConfigException("Invalid status code range", "100-599", code_token._line);
 
 	return code;
 }

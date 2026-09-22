@@ -23,7 +23,9 @@
 Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request) {
 	Route route;
 	
-	route.config = selectServerConfig(request, possible_configs);
+	route.config = selectServerConfig(request, possible_configs, route);
+	if (route.config = nullptr)
+		return route;
 	route.location_config = findLocation(route.config, request);
 	if (route.location_config == nullptr)
 		route.filesystemPath = route.config->root + request.path;
@@ -38,6 +40,8 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	std::string path = route.filesystemPath;
 	if (route.hasIndex)
 		path += route.config->index;
+	if (route.type == RETURN_)
+		return; //don't need to check for the path then
 	if (!valid_path(path, route, request)) {
 		route.errorCode = 403; //forbidden
 	}
@@ -116,12 +120,20 @@ void decidingNoLocationType(Route& route) {
 }
 
 void decidingType (Route& route) {
+	if (route.config->return_dir.enabled) {
+		route.type = RETURN_;
+		route.return_config = &route.config->return_dir;
+		return; //if it's on the server level, we don't check further
+	}
 	if (route.location_config == nullptr) {
 		decidingNoLocationType(route);
 		return;
 	}
-	if (route.location_config->redirect.code != 0)
-		route.type = REDIRECT;
+	if (route.location_config->return_dir.enabled) {
+		route.type = RETURN_;
+		route.return_config = &route.location_config->return_dir;
+		return;
+	}
 	struct stat info;
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
@@ -206,7 +218,8 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 	return nullptr; //if found nothing
 }
 
-const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs)
+const ServerConfig* selectServerConfig(const Request& req, 
+		const std::vector<const ServerConfig*>& client_socket_configs, Route& route)
 {
 	if (client_socket_configs.empty())
 		throw std::runtime_error("ClientSocket has no ServerConfig");
@@ -214,8 +227,10 @@ const ServerConfig* selectServerConfig( const Request& req, const std::vector<co
 	const ServerConfig* default_config = client_socket_configs[0];
 
 	//Headers port and socket port dont match - err 421??
-	if(req.port_set && req.host_port != default_config->port)
-		throw BadRequest();
+	if (req.port_set && req.host_port != default_config->port) {
+		route.errorCode = 421;
+		return nullptr;
+	}
 
 	for (size_t i = 0; i < client_socket_configs.size(); i++)
 	{
@@ -240,7 +255,7 @@ void print_route(const Route& route) {
 		case CGI:
 			string_type = "CGI";
 			break;
-		case REDIRECT:
+		case RETURN_:
 			string_type = "REDIRECT";
 			break;
 		case DIRECTORY_LISTING:

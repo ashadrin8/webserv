@@ -10,7 +10,7 @@ void Response::BadResponse(int error_code) {
 	error = true;
 	status = error_code;
 	reason = getReason(error_code);
-	headers["content-type"] = "text/html";
+	headers["Content-Type"] = "text/html";
 
 	std::string error_file_path = "errors/error" 
 		+ std::to_string(error_code) + ".html";
@@ -28,8 +28,29 @@ void Response::BadResponse(int error_code) {
 	buffer << file.rdbuf();
 
 	body = buffer.str(); //we still need to bring it to a string
-	headers["content-length"] = std::to_string(body.size());
+	headers["Content-Length"] = std::to_string(body.size());
 	file.close();
+}
+
+void Response::ReturnResponse(int code, std::string message) {
+	status = code;
+	reason = getReason(code);
+	headers["Content-Type"] = "text/plain";
+	if (message.empty()) {
+		headers["Content-Length"] = "0";
+		body = "";
+	}
+	else {
+		headers["Content-Length"] = std::to_string(message.size());
+		body = message;
+	}
+}
+
+void Response::RedirectResponse(int code, std::string url) {
+	status = code;
+	reason = getReason(code);
+	headers["Location"] = url;
+	headers["Content-Length"] = "0"; //for safety
 }
 
 //serialization - converting an object into a byte stream

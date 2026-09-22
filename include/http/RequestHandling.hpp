@@ -27,3 +27,4 @@ void handleGet(Response& response, const std::string& path);
 void handlePost(Response& response, Route& route, Request& request);
 std::string choose_extension(Request& request);
 void handleDelete(Response& response, const std::string& path);
+void processReturn(Response& response, Route& route);

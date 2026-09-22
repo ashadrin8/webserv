@@ -24,8 +24,10 @@ static const std::vector<int> allowed_redirect_codes = {
 	308
 };
 
-struct RedirectConfig {
+struct ReturnConfig {
 	int							code = 0;
+	std::string					message;
+	bool						is_redirect = 0;
 	std::string 				new_path;
 	bool						enabled = false;
 };
@@ -35,7 +37,7 @@ struct LocationConfig {
 	std::string					root;
 	std::vector<std::string>	methods;	
 	bool 						autoindex = false;
-	RedirectConfig				redirect;
+	ReturnConfig				return_dir;
 	bool 						cgi = false; //too little?
 };
 
@@ -47,6 +49,7 @@ struct ServerConfig {
 	std::string 				index;
 	size_t						client_max_body_size;
 	bool 						autoindex;
+	ReturnConfig				return_dir;
 
 	std::map<int, std::string> 	error_pages;
 	std::vector<LocationConfig> locations;
@@ -59,6 +62,7 @@ struct ServerConfig {
 		index("index.html"),
 		client_max_body_size(1024*1024),
 		autoindex(false)
+		//do we also need a return directive here?
 	{
 	}
 };

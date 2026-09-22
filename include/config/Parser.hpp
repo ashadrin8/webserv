@@ -4,6 +4,7 @@
 #include <vector>
 #include <iostream>
 #include "Config.hpp"
+#include <optional> //for an optional token
 
 
 // struct Config;
@@ -53,6 +54,7 @@ struct ServerDirectiveState
 	bool		index = false;
 	bool		client_max_body_size = false;
 	bool		autoindex = false;
+	bool		return_ = false;
 };
 
 struct LocationDirectiveState
@@ -60,7 +62,7 @@ struct LocationDirectiveState
 	bool 		root = false;
 	bool 		methods = false;
 	bool 		autoindex = false;
-	bool 		redirect = false;
+	bool 		return_ = false;
 	bool 		cgi = false;
 };
 
@@ -148,8 +150,8 @@ class Parser
 
 
 // REDIRECT
-		RedirectConfig	parseRedirectDirective();
-		int 			parseRedirectCode(const Token& code_token);
+		ReturnConfig	parseReturnDirective();
+		int 			parseReturnCode(const Token& code_token);
 		std::string		validateRedirectPath(const Token& token);	
 
 		bool 	lookslikeIPv4(const std::string& host);

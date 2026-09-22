@@ -126,6 +126,12 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 	}
 	else if (value == "error_page")
 		parseErrorPageDirective(server);
+	else if (value == "return") {
+		if (state.return_)
+			throw ConfigException("Duplicate return directive", line);
+		server.return_dir = parseReturnDirective();
+		state.return_ = true;
+	}
 	else
 		throw ConfigException("Uknown server directive", value, line);
 	}

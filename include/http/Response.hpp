@@ -22,6 +22,8 @@ class Response
 		// void GoodResponse(Request& req, std::string& body_part);
 		bool error = false;
 		void BadResponse(int error_code);
+		void ReturnResponse(int code, std::string message); 
+		void RedirectResponse(int code, std::string url);
 		void print();
 };
 

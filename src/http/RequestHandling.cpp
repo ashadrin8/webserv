@@ -14,7 +14,7 @@
 
 
 
-Response handleRequest(Request& request,  const std::vector<const ServerConfig*>& client_socket_configs) {
+Response handleRequest(Request& request, const std::vector<const ServerConfig*>& client_socket_configs) {
 	Response response;
 	response.version = request.version;
 	if (request.method == UNKNOWN) {
@@ -24,6 +24,10 @@ Response handleRequest(Request& request,  const std::vector<const ServerConfig*>
 	Route route = processRoute(client_socket_configs, request);
 	if (route.errorCode != 0) {
 		response.BadResponse(route.errorCode);
+		return response;
+	}
+	if (route.type = RETURN_) {
+		processReturn(response, route);
 		return response;
 	}
 
@@ -129,4 +133,13 @@ void handleDelete(Response& response, const std::string& path) {
 	} 
 	response.body = "";
 	response.headers["Content-Length"] = "0";
+}
+
+void processReturn(Response& response, Route& route) {
+	if (route.return_config->is_redirect)
+		response.RedirectResponse(route.return_config->code, 
+				route.return_config->new_path);
+	else
+		response.ReturnResponse(route.return_config->code,
+			route.return_config->message);
 }

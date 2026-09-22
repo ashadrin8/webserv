@@ -21,7 +21,7 @@
 enum RouteType {
 	STATIC_FILE,
 	CGI, //common gateway interface
-	REDIRECT,
+	RETURN_,
 	DIRECTORY_LISTING,
 	UNKNOWN_ROUTE
 };
@@ -31,6 +31,8 @@ struct Route {
 	//reference would mean that it can't be default or reassigned, so pointer
 	const ServerConfig* config;
 	const LocationConfig* location_config;
+	const ReturnConfig* return_config;
+
 	std::string filesystemPath;
 	RouteType type = UNKNOWN_ROUTE;
 	bool hasIndex = false;
@@ -42,7 +44,8 @@ struct Route {
 };
 
 
-const ServerConfig* selectServerConfig( const Request& req, const std::vector<const ServerConfig*>& client_socket_configs);
+const ServerConfig* selectServerConfig( const Request& req, 
+		const std::vector<const ServerConfig*>& client_socket_configs, Route& route);
 Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request);
 const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);

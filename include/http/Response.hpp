@@ -21,6 +21,7 @@ class Response
 		std::string buildMeABuffer() const;
 		// void GoodResponse(Request& req, std::string& body_part);
 		bool error = false;
+		const std::map<int, std::string>* error_pages = nullptr;
 		void BadResponse(int error_code);
 		void ReturnResponse(int code, std::string message); 
 		void RedirectResponse(int code, std::string url);

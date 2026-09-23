@@ -12,8 +12,18 @@ void Response::BadResponse(int error_code) {
 	reason = getReason(error_code);
 	headers["Content-Type"] = "text/html";
 
-	std::string error_file_path = "errors/error" 
-		+ std::to_string(error_code) + ".html";
+	std::string error_file_path;
+
+	if (error_pages) {
+		std::map<int, std::string>::const_iterator it;
+		it = error_pages->find(error_code);
+		if (it != error_pages->end()) {
+			error_file_path = it->second;
+		}
+	}
+	if (error_file_path.empty())
+		error_file_path = "errors/error" 
+			+ std::to_string(error_code) + ".html";
 
 	std::ifstream file(error_file_path);
 	if (!file.is_open()) {

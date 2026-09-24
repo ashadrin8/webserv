@@ -15,15 +15,16 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 	
 	response.error = false; //mostly for testing
 	response.status = 0;
-	// response.headers.clear();
-	// response.body.clear();
+	response.reason.clear();
+	response.headers.clear();
+	response.body.clear();
 	
 	auto it = request.headers.find("content-length");
 	if (it != request.headers.end())
 		content_length = std::stoi(it->second);
 	else
 		content_length = request.body.size();
-} 
+}
 
 CgiProcessor::~CgiProcessor() {
 	close_pipes();
@@ -230,10 +231,12 @@ std::string CgiProcessor::establish_interpreter(std::string& filename) {
 
 void CgiProcessor::process_output(std::string& output) {
 	size_t separator_size = 4;
+	newline_separator = "\r\n";
 	size_t headers_end = output.find("\r\n\r\n"); 
 	//but pyton doesn't naturally send it, so we chack for \n\n as well
 	if (headers_end == std::string::npos) {
 		separator_size = 2;
+		newline_separator = "\n";
 		headers_end = output.find("\n\n");
 		if (headers_end == std::string::npos) {
 			std::cerr << "CGI: invalid output" << std::endl;
@@ -247,7 +250,17 @@ void CgiProcessor::process_output(std::string& output) {
 		return;
 	std::string output_body = output.substr(headers_end + separator_size);
 	response.body = output_body;
-	response.headers["Content-Length"] = output_body.size();
+	size_t length = response.body.size();
+	if (response.headers.find("Content-Length") == response.headers.end())
+		response.headers["Content-Length"] = std::to_string(length);
+	if (std::stoul(response.headers["Content-Length"]) != length) {
+		std::cerr << "CGI: content length doesn't match body length" << std::endl;
+		return cgi_error();
+	}
+	if (response.status == 0) {
+		response.status = 200;
+		response.reason = getReason(200);
+	}
 }
 
 void CgiProcessor::parse_headers(std::string& line) {
@@ -255,7 +268,7 @@ void CgiProcessor::parse_headers(std::string& line) {
 	size_t pos_start = 0;
 	size_t pos_end = 0;
 	while (pos_end != line.size()) {
-		pos_end = line.find("\r\n", pos_start);
+		pos_end = line.find(newline_separator, pos_start);
 		if (pos_end == std::string::npos)
 			pos_end = line.size();
 		cur_line = line.substr(pos_start, pos_end - pos_start);
@@ -264,10 +277,11 @@ void CgiProcessor::parse_headers(std::string& line) {
 			return;
 		if (pos_end == line.size())
 			break;
-		pos_start = pos_end + 2;
+		pos_start = pos_end + newline_separator.size();
 	}
 }
 
+// Status - cgi-specific header, containing both the code and the reason
 void CgiProcessor::process_line(std::string& line) {
 	//don't know if it's valid, but we consider empty and malformed lines errors
 	if (line.empty()) {
@@ -280,15 +294,81 @@ void CgiProcessor::process_line(std::string& line) {
 		std::cerr << "CGI: malformed header line" << std::endl;
 		return cgi_error();
 	}
-	for (size_t i = 0; i < colon; i++) 
-		line[i] = std::tolower(line[i]);
+	// for (size_t i = 0; i < colon; i++) 
+	// 	line[i] = std::tolower(line[i]);
 	std::string name = trim_spaces(line.substr(0, colon));
 	if (name.empty()) {
 		std::cerr << "CGI: malformed header line" << std::endl;
 		return cgi_error();
 	}
 	std::string value = trim_spaces(line.substr(colon + 1));
-	response.headers[name] = value;
+	if (name == "Status") {
+		process_status_line(value);
+		if (response.error == true)
+			return;
+	}
+	if (name == "Content-Length") {
+		process_content_length(value);
+		if (response.error == true)
+			return;
+	}
+	if (name != "Status")
+		response.headers[name] = value;
+}
+
+void CgiProcessor::process_status_line(std::string& value) {
+	if (had_status) {
+		std::cerr << "CGI: doubled headers" << std::endl;
+		return cgi_error();
+	}
+	had_status = true;
+	std::istringstream stream(value);
+	int code;
+	std::string reason;
+	stream >> code; //automatically converts to int, but we should still check if it fails
+	if (stream.fail() || (code < 100 || code > 599 )) {
+		std::cerr << "CGI: malformed status header" << std::endl;
+		return cgi_error();
+	}
+	response.status = code;
+	std::getline(stream, reason);
+	reason = trim_spaces(reason);
+	if (reason.empty()) {
+		std::cerr << "CGI: malformed status header" << std::endl;
+		return cgi_error();
+	}
+	response.reason = reason;
+}
+
+void CgiProcessor::process_content_length(std::string& value) {
+	if (response.headers.find("Content-Length") != response.headers.end()) {
+		std::cerr << "CGI: doubled content length headers" << std::endl;
+		return cgi_error();
+	}
+	if (!valid_length(value))
+		return cgi_error();
+	std::istringstream stream(value);
+	size_t length;
+	stream >> length;
+	if (stream.fail()) {
+		std::cerr << "CGI: malformed content length header" << std::endl;
+		return cgi_error();
+	}
+	response.headers["Content-Length"] = value;
+}
+
+bool CgiProcessor::valid_length(std::string& number) {
+	if (number.empty()) {
+		std::cerr << "CGI: invalid content length" << std::endl;
+		return false;
+	}
+	for (auto i = number.begin(); i != number.end(); ++i) {
+		if (!std::isdigit(*i)) {
+			std::cerr << "CGI: invalid content length" << std::endl;
+			return false;
+		}
+	}
+	return true;
 }
 
 // REQUEST_METHOD=POST
@@ -354,6 +434,7 @@ std::string CgiProcessor::method_enum_to_string(Method method) {
 void CgiProcessor::cgi_error() {
 	response.error = true;
 	response.status = 500;
+	response.reason = getReason(500);
 }
 
 void CgiProcessor::close_pipes() {

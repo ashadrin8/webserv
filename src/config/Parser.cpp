@@ -207,10 +207,10 @@ void printConfig(Config& config) {
 			}
 			std::cout << std::endl;
 			
-			if(location.redirect.enabled)
+			if(location.return_dir.enabled)
 			{
-				std::cout << "redirect: ";
-				std::cout << location.redirect.code << " new_path: " << location.redirect.new_path << std::endl;  
+				std::cout << "return_dir: ";
+				std::cout << location.return_dir.code << " new_path: " << location.return_dir.new_path << std::endl;  
 			}
 			
 			std::cout << "  autoindex: ";

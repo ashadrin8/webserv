@@ -24,8 +24,9 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	Route route;
 	
 	route.config = selectServerConfig(request, possible_configs, route);
-	if (route.config = nullptr)
+	if (route.config == nullptr)
 		return route;
+	
 	route.location_config = findLocation(route.config, request);
 	if (route.location_config == nullptr)
 		route.filesystemPath = route.config->root + request.path;
@@ -41,7 +42,7 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	if (route.hasIndex)
 		path += route.config->index;
 	if (route.type == RETURN_)
-		return; //don't need to check for the path then
+		return route; //don't need to check for the path then
 	if (!valid_path(path, route, request)) {
 		route.errorCode = 403; //forbidden
 	}

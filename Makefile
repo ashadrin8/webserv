@@ -52,7 +52,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 $(OBJDIR):
 	@mkdir -p $(OBJDIR)
 
-CGI_SRCS = main.cpp \
+CGI_SRCS = test/test_cgi/test_cgi.cpp \
 			cgi/Cgi.cpp \
 			http/Request.cpp \
 			http/Response.cpp \

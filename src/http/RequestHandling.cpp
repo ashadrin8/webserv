@@ -26,7 +26,8 @@ Response handleRequest(Request& request, const std::vector<const ServerConfig*>&
 		response.BadResponse(route.errorCode);
 		return response;
 	}
-	if (route.type = RETURN_) {
+	response.error_pages = &route.config->error_pages;
+	if (route.type == RETURN_) {
 		processReturn(response, route);
 		return response;
 	}

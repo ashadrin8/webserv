@@ -28,13 +28,14 @@ int main() {
 	process_cgi(route, request, response);
 	std::cout << "test a GET request:" << std::endl;
 	// response.print();
-	std::cout << "content type: " << response.headers["content-type"]
+	std::cout << "content type: " << response.headers["Content-Type"]
 		<< "\nbody: " << response.body << std::endl;
 
 	
 	
 	//request without body length
 	request.headers.clear();
+	request.version = "HTTP/1.1";
 	process_cgi(route, request, response);
 	std::cout << "\nsame request without content-length given:\n"
 		<<"content type: " << response.headers["content-type"]
@@ -96,8 +97,19 @@ int main() {
 	//additional interpreter
 	request.path = "src/test/test_cgi/php-huh.php";
 	route.filesystemPath = "src/test/test_cgi/php-huh.php";
+	process_cgi(route, request, response);
 	std::cout << "\nand this is whether the additional interpreter works:\n"
 			<< response.body << std::endl;
+
+	//header parsing
+	request.path = "src/test/test_cgi/headers-no-length.py";
+	route.filesystemPath = "src/test/test_cgi/headers-no-length.py";
+	process_cgi(route, request, response);
+	std::cout << "\nparsing a file that doesn't send the length of the content"
+		<< "but sends a specific status:\n" << std::endl;
+	response.print();
+
+
 }
 
 

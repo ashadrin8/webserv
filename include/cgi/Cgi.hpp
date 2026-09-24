@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <sys/wait.h> //for waitpid
 #include <poll.h>
+#include <string>
 
 #define READ_WRITE_BUFFER_SIZE 4096
 
@@ -29,7 +30,10 @@ class CgiProcessor {
 		rw_status read_status;
 		rw_status write_status;
 		int total_written;
-		int content_length;
+		size_t content_length;
+
+		bool had_status = false;
+		std::string newline_separator;
 
 		CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response);
@@ -49,6 +53,10 @@ class CgiProcessor {
 		void process_output(std::string& output);
 		void parse_headers(std::string& line);
 		void process_line(std::string& line);
+		void process_status_line(std::string& value);
+		void process_content_length(std::string& value);
+		bool valid_length(std::string& number);
+
 		std::vector<std::string> env_table();
 		std::string method_enum_to_string(Method method);
 		

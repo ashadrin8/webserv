@@ -50,7 +50,14 @@ struct ServerConfig {
 	size_t						client_max_body_size;
 	bool 						autoindex;
 	ReturnConfig				return_dir;
+	
+	// MARKED ;)
+	// added so we can select them server wide instead of just location wide like before
+	// at best we had '/' location as a "server-wide"..
+	std::vector<std::string>	methods;
+	bool						cgi; // probably needs more, added for the same reason as methods
 
+	
 	std::map<int, std::string> 	error_pages;
 	std::vector<LocationConfig> locations;
 
@@ -61,10 +68,13 @@ struct ServerConfig {
 		root("./public"),
 		index("index.html"),
 		client_max_body_size(1024*1024),
-		autoindex(false)
+		autoindex(false),
+		cgi(false)
 		//do we also need a return directive here?
-	{
-	}
+{
+	//Default methods that get overwritten in parsing
+	methods = {"GET", "POST", "DELETE"};
+}
 };
 
 class ConfigException : public std::exception {
@@ -96,9 +106,5 @@ struct Config {
 	std::vector<ServerConfig> servers;
 };
 
-void parseServer(std::ifstream& file, ServerConfig& config);
-void parseLocation(std::string line, LocationConfig& location, std::ifstream& file);
-void parseDirective(std::string line, ServerConfig& config);
-void parseLocationDirective(std::string line, LocationConfig& location);
-Config parseConfig();
+
 void printConfig(Config& config);

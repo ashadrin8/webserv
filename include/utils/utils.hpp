@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 15:00:27 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/16 07:51:26 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/27 00:25:00 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,10 +15,12 @@
 #include <string>
 #include <netdb.h>
 #include <limits>
+#include <vector>
 
 
 //fwd declared
 struct Config;
+struct ReturnConfig;
 
 std::string getReason(int status);
 std::string trim_spaces(const std::string& line);
@@ -26,6 +28,17 @@ std::string trim_spaces(const std::string& line);
 int get_address_data(const addrinfo& candidate, std::string& address, int& port);
 size_t strToSizeT(const std::string& str);
 std::string toLower(const std::string& str);
+
+
+//PRINTING
+
+void printServerNames(const std::vector<std::string>& server_names);
+void printMethods(const std::vector<std::string>& methods);
+void printCGI(const bool& cgi);
+void printAutoindex(const bool& autoindex);
+void printReturnConfig(const ReturnConfig& ret);
+
+
 
 
 void fake_config_B(Config &config);

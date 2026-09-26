@@ -160,7 +160,7 @@ ReturnConfig Parser::parseReturnDirective()
 	}
 	else if (text_token) 
 		return_dir.message = text_token->_value;
-	//maybe should validate the message as well??
+	//maybe should validate the message as well?? I dont think its a big deal?
 	return_dir.enabled = true;
 	return return_dir;
 }

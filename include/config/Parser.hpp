@@ -50,20 +50,25 @@ struct ServerDirectiveState
 {
 	bool		listen = false;
 	bool		server_name = false;
+
 	bool		root = false;
 	bool		index = false;
 	bool		client_max_body_size = false;
 	bool		autoindex = false;
 	bool		return_ = false;
+	bool		methods = false;
+	bool		cgi = false;
 };
 
 struct LocationDirectiveState
 {
-	bool 		root = false;
-	bool 		methods = false;
-	bool 		autoindex = false;
-	bool 		return_ = false;
-	bool 		cgi = false;
+	bool		root = false;
+	bool		index = false;
+	bool		client_max_body_size = false;
+	bool		autoindex = false;
+	bool		return_ = false;
+	bool		methods = false;
+	bool		cgi = false;
 };
 
 struct ParsedLocation

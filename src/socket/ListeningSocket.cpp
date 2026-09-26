@@ -8,6 +8,7 @@
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cstring>
+#include "utils.hpp"
 // #include "ServerConfig.hpp"
 ///////////////////////////////////////////////////////////////////////////////
 //SERVER SOCKET
@@ -108,12 +109,20 @@ void ListeningSocket::printConfigs() const
 	for (size_t i = 0; i < _configs.size(); i++)
 	{
 		const ServerConfig* curr = _configs[i];
-		std::cout << "[" << curr->host << "]" << ":" << curr->port << " ";
-		for (size_t i = 0; i < curr->server_names.size(); i++)
-		{
-			std::cout << curr->server_names[i] << std::endl;
-		}
+		std::cout << "---- " << curr->host << ":" << curr->port << " ----" << std::endl;;
+		printServerNames(curr->server_names);
+		std::cout << "root: " << curr->root << std::endl;
+		std::cout << "index: " << curr->index << std::endl;
+		std::cout << "max_size: " << curr->client_max_body_size << std::endl;
+		printAutoindex(curr->autoindex);
+		printMethods(curr->methods);
+		printCGI(curr->cgi);
+		// printErrorPages();
+		// printLocations();
 	}
+
+	
+	
 }
 
 void ListeningSocket::printSocket() const

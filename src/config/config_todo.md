@@ -1,6 +1,54 @@
 This folder includes everything to do with configuration parsing
 
+Directive				|	Server Block	|	Location Block
+________________________|___________________|__________________
+Listen					|		yes			|		no
+server_name				|		yes			|		no
+location				|		yes			|		no
+
+root					|		yes			|		yes
+index					|		yes			|		yes
+client_max_body_size	|		yes			|		yes
+autoindex				|		yes			|		yes
+error_page				|		yes			|		yes
+methods					|		yes			|		yes
+cgi						|		yes			|		yes
+return					|		yes			|		yes
+
 TODO:
+
+Sketchy:
+---------- Open Listening Sockets:----------
+---------- Listening Socket[0]----------
+_fd:            4
+IP:PORT:        0.0.0.0:7070
+family:         IPv4
+Configs:
+[]:7070 testing - YOOOHOOOO should check it out
+
+I think its just the debug printing atm...
+ListeningSocket::PrintConfigs();
+
+---------- Listening Socket[1]----------
+_fd:            5
+IP:PORT:        [::]:7070
+family          IPv6
+Configs:
+[]:7070 testing
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 PORT PARSING
 	-empty
@@ -32,9 +80,6 @@ root
 
 
 - CGI
-
-
-
 
 MAYBE:
 - REDIRECT (external path validation - https://... or http://...)

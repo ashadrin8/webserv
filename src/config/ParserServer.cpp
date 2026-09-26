@@ -132,6 +132,20 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 		server.return_dir = parseReturnDirective();
 		state.return_ = true;
 	}
+	else if (value == "methods")
+	{
+		if(state.methods)
+			throw ConfigException("Duplicate methods directive", line);
+		server.methods = parseMethodsDirective();
+		state.methods = true;
+	}
+	else if (value == "cgi")
+	{
+		if(state.cgi)
+			throw ConfigException("Duplicate cgi directive", line);
+		server.cgi = parseCGIDirective();
+		state.cgi = true;
+	}
 	else
 		throw ConfigException("Uknown server directive", value, line);
 	}

@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/27 01:18:36 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/27 10:36:35 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -111,7 +111,6 @@ std::string toLower(const std::string& str)
 	return result;
 }
 
-
 // 
 // PRINTING
 // 
@@ -135,25 +134,6 @@ void printMethods(const std::vector<std::string>& methods)
 
 	std::cout << std::endl;
 }
-
-
-
-
-// 
-// PRINT UTILS
-// 
-// void Parser::printServerDirective(ServerConfig& server)
-// {
-// 	std::cout << "Port:			" << server.port << std::endl;
-// 	std::cout << "Host:			" << server.host << std::endl;
-// 	std::cout << "Srv_name:		" << server.server_names[0] << std::endl;
-// 	std::cout << "root:			" << server.root << std::endl;
-// 	std::cout << "index:			" << server.index << std::endl;
-// 	std::cout << "client_max_body_size:	" << server.client_max_body_size << std::endl;
-// 	std::cout << "autoindex:		" << server.autoindex << std::endl;
-// 	std::cout << "error_pages.size():	" << server.error_pages.size() << std::endl;
-// 	std::cout << "locations.size():	" << server.locations.size() << std::endl;
-// }
 
 
 //Print Config structure

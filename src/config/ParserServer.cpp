@@ -107,14 +107,14 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 	{
 		if(state.index)
 			throw ConfigException("Duplicate index directive", line);
-		parseIndexDirective(server);
+		server.index = parseIndexDirective();
 		state.index = true;
 	}
 	else if (value == "client_max_body_size")
 	{
 		if (state.client_max_body_size)
 			throw ConfigException("Duplicate client_max_body_size", line);
-		parseMaxBodySizeDirective(server);
+		server.client_max_body_size = parseMaxBodySizeDirective();
 		state.client_max_body_size = true;
 	}
 	else if (value == "autoindex")
@@ -334,27 +334,28 @@ void Parser::validateRoot(const std::string& path, bool autoindex, size_t line) 
 // 
 // INDEX
 // 
-void Parser::parseIndexDirective(ServerConfig& server)
+std::string Parser::parseIndexDirective()
 {
 	if (atEnd())
 		throw ConfigException("Missing index file name", currentLine());
 
 	Token token = consumeWordToken();
 	expect(";");
-	server.index = token._value;
+	// server.index = token._value;
+	return token._value;
 }
 
 // 
 // MAX_BODY_SIZE
 // 
-void Parser::parseMaxBodySizeDirective(ServerConfig& server)
+size_t Parser::parseMaxBodySizeDirective()
 {
 	if(atEnd())
 		throw ConfigException("Missing max body size amount", currentLine());
 
 	Token token = consumeWordToken();
 	expect(";");
-	server.client_max_body_size = parseNum(token._value, token._line);
+	returnparseNum(token._value, token._line);
 }
 
 size_t Parser::parseNum(const std::string& value, size_t line)

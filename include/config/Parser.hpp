@@ -104,11 +104,12 @@ class Parser
 		ServerConfig	parseServer();
 		void 			parseServerDirective(ServerConfig& server, ServerDirectiveState& state);
 		std::string		parseRootDirective();
-		void 			parseIndexDirective(ServerConfig& server);
-		void 			parseMaxBodySizeDirective(ServerConfig& server);
+		size_t 			parseMaxBodySizeDirective();
 		void			printServerDirective(ServerConfig& server);
 
-
+// INDEX
+		// void 		parseIndexDirective(ServerConfig& server); //turned into a reusable helper
+		std::string 	parseIndexDirective();
 
 		ParsedLocation	parseLocation();
 		void			parseLocationDirective(LocationConfig& location, LocationDirectiveState& loc_state);

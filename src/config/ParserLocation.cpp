@@ -61,6 +61,15 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 			location.cgi = parseCGIDirective();
 			loc_state.cgi = true;
 		}
+		else if (token._value == "index")
+		{
+			if (loc_state.index)
+				throw ConfigException("Duplicate index directive", token._line);
+			location.index = parseIndexDirective();
+			loc_state.index = true;
+		}	
+
+		else if (token._value == "client_max_body_size")
 			else
 				throw ConfigException("uknown location directive", token._line);
 	}

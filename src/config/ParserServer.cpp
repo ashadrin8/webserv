@@ -55,23 +55,34 @@ void Parser::resolveLocationState(ServerConfig& server, const std::vector<Parsed
 		LocationConfig					resolved = parsed_locations[i].config;
 		const LocationDirectiveState&	state = parsed_locations[i].loc_state;
 
+		if (!state.index)
+			resolved.index = server.index;
 		if (!state.autoindex)
 			resolved.autoindex = server.autoindex;
-
-		//set default methods
 		if (!state.methods)
-			{
-				resolved.methods.push_back("GET");
-				resolved.methods.push_back("POST");
-				resolved.methods.push_back("DELETE");
-			}
-
+			resolved.methods = server.methods;
 		if (!state.root)
 			resolved.root = server.root;
+		if (!state.cgi)
+			resolved.cgi = server.cgi;
+		if (!state.client_max_body_size)
+			resolved.client_max_body_size = server.client_max_body_size;
 
+		mergeErrorPages(server.error_pages, resolved.error_pages);
 		validateRoot(resolved.root, resolved.autoindex, parsed_locations[i].declaration_line);
+
 		//add to serverConfig
 		server.locations.push_back(resolved);
+	}
+}
+//merge server and location error_pages, server pages get overwritten by location rules;
+void Parser::mergeErrorPages(const std::map<int, std::string>& srv_error_pages, 
+													std::map<int, std::string>& loc_error_pages)
+{
+	for (auto it = srv_error_pages.begin(); it != srv_error_pages.end(); it++)
+	{
+		if (loc_error_pages.find(it->first) == loc_error_pages.end())
+			loc_error_pages[it->first] = it->second;
 	}
 }
 
@@ -125,7 +136,7 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 		state.autoindex = true;
 	}
 	else if (value == "error_page")
-		parseErrorPageDirective(server);
+		parseErrorPageDirective(server.error_pages);
 	else if (value == "return") {
 		if (state.return_)
 			throw ConfigException("Duplicate return directive", line);
@@ -341,7 +352,9 @@ std::string Parser::parseIndexDirective()
 
 	Token token = consumeWordToken();
 	expect(";");
-	// server.index = token._value;
+
+	if(token._value[0] == '/')
+		throw ConfigException("Index must be a relative filename - '/' too much?", token._line);
 	return token._value;
 }
 
@@ -355,7 +368,7 @@ size_t Parser::parseMaxBodySizeDirective()
 
 	Token token = consumeWordToken();
 	expect(";");
-	returnparseNum(token._value, token._line);
+	return parseNum(token._value, token._line);
 }
 
 size_t Parser::parseNum(const std::string& value, size_t line)
@@ -432,7 +445,7 @@ bool Parser::parseAutoindexDirective()
 // 
 // ERROR_PAGE
 // 
-void Parser::parseErrorPageDirective(ServerConfig& server)
+void Parser::parseErrorPageDirective(std::map<int, std::string>& error_pages)
 {
 	if(atEnd())
 		throw ConfigException("Incomplete error_page directive", currentLine());
@@ -454,20 +467,20 @@ void Parser::parseErrorPageDirective(ServerConfig& server)
 	expect(";");
 
 	//populate the error_pages map
-	validateErrorPageDuplicates(server, codes, err_code_tokens);
+	validateErrorPageDuplicates(error_pages, codes, err_code_tokens);
 	for (size_t i = 0; i < codes.size(); i++)
 	{	
 		int code = codes[i];
-		server.error_pages[code] = path;
+		error_pages[code] = path;
 	}
 }
 
-void Parser::validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const
+void Parser::validateErrorPageDuplicates(std::map<int, std::string>& error_pages, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const
 {
 	for (size_t i = 0; i < codes.size(); i++)
 	{
 		int code = codes[i];
-		if(server.error_pages.find(code) != server.error_pages.end() || (std::find(codes.begin(), codes.begin() + i, code) != codes.begin() + i))
+		if(error_pages.find(code) != error_pages.end() || (std::find(codes.begin(), codes.begin() + i, code) != codes.begin() + i))
 		{
 			const Token& token = err_code_tokens[i];
 			throw ConfigException("Duplicate error status code: " + token._value, token._line);

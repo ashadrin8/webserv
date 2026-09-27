@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/27 10:36:35 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/09/27 16:23:13 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -146,45 +146,48 @@ void printConfig(Config& config) {
 		std::cout << "listen: " << server.port << std::endl;
 		std::cout << "host: " << server.host << std::endl;
 		printServerNames(server.server_names);
-		printMethods(server.methods);
 		std::cout << "root: " << server.root << std::endl;
 		std::cout << "index: " << server.index << std::endl;
 		printAutoindex(server.autoindex);
 		std::cout << "client_max_body_size: " << server.client_max_body_size << std::endl;
-		printCGI(server.autoindex);
 		if (server.return_dir.enabled)
 			printReturnConfig(server.return_dir);
-		std::cout << "locations:" << std::endl;
+		printMethods(server.methods);
+		printCGI(server.autoindex);
+		printErrorPages(server.error_pages);
+		printLocations(server.locations);
+		std::cout << std::endl;
+	}
+}
 
-		for (size_t j = 0; j < server.locations.size(); j++)
+void printLocations(const std::vector<LocationConfig>& locations)
+{
+	std::cout << "locations:" << std::endl;
+
+		for (size_t j = 0; j < locations.size(); j++)
 		{
-			const LocationConfig& location = server.locations[j];
+			const LocationConfig& location = locations[j];
 
-			std::cout << "  ---------- location " << j + 1 << " ----------" << std::endl;
+			std::cout << "  #" << j + 1 << " --- location " << location.path << " ----------" << std::endl;
 			std::cout << "  path: " << location.path << std::endl;
 			std::cout << "  root: " << location.root << std::endl;
-			std::cout << "  methods: ";
-			for (size_t k = 0; k < location.methods.size(); k++)
-			{
-				std::cout << location.methods[k];
-				if (k + 1 < location.methods.size())
-					std::cout << ", ";
-			}
-			std::cout << std::endl;
-			
+			std::cout << "  index: " << location.index << std::endl;
+			std::cout << "  ";
+			printAutoindex(location.autoindex);
+			std::cout << "  client_max_body_size: " << location.client_max_body_size << std::endl;
 			if(location.return_dir.enabled)
 			{
 				std::cout << "  ";
 				printReturnConfig(location.return_dir);
 			}
 			std::cout << "  ";
-			printAutoindex(location.autoindex);
+			printMethods(location.methods);
 			std::cout << "  ";
 			printCGI(location.cgi);
+			std::cout << "  ";
+			printErrorPages(location.error_pages);
+			std::cout << std::endl;
 		}
-
-		std::cout << std::endl;
-	}
 }
 
 void printCGI(const bool& cgi)
@@ -207,10 +210,25 @@ void printAutoindex(const bool& autoindex)
 }
 void printReturnConfig(const ReturnConfig& ret)
 {
-	std::cout << "return:" << std::endl;
-	std::cout << "  --------- " << ret.code << " ---------" <<std::endl;
-	std::cout << "  message: " << ret.message << std::endl;
-	std::cout << "  is_redirect(): " << ret.is_redirect << std::endl;
-	std::cout << "  new_path: " << ret.new_path << std::endl;
+	std::cout << "return: ";
+	if (ret.code)
+		std::cout << ret.code << " ";
+	if (!ret.message.empty())
+		std::cout << ret.message << " ";
+	if (!ret.new_path.empty())
+		std::cout << ret.new_path << " ";
+	std::cout << std::endl;
 	std::cout << "  enabled: " << ret.enabled << std::endl;
+	std::cout << "  is_redirect: " << ret.is_redirect << std::endl;
+
+}
+
+
+void printErrorPages(const std::map<int, std::string>& error_pages)
+{
+	std::cout << "Error_pages: " << std::endl;
+	for (auto it = error_pages.begin(); it != error_pages.end(); it++ )
+	{
+		std::cout << "  " << it->first << " " << it->second << std::endl;
+	}
 }

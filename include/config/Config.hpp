@@ -27,7 +27,7 @@ static const std::vector<int> allowed_redirect_codes = {
 struct ReturnConfig {
 	int							code = 0;
 	std::string					message;
-	bool						is_redirect = 0;
+	bool						is_redirect = false;
 	std::string 				new_path;
 	bool						enabled = false;
 };
@@ -39,6 +39,10 @@ struct LocationConfig {
 	bool 						autoindex = false;
 	ReturnConfig				return_dir;
 	bool 						cgi = false; //too little?
+
+	std::string 				index;
+	size_t						client_max_body_size;
+	std::map<int, std::string>	error_pages;
 };
 
 struct ServerConfig {
@@ -47,8 +51,8 @@ struct ServerConfig {
 	std::vector<std::string>	server_names;
 	std::string 				root;
 	std::string 				index;
-	size_t						client_max_body_size;
 	bool 						autoindex;
+	size_t						client_max_body_size;
 	ReturnConfig				return_dir;
 	
 	// MARKED ;)
@@ -67,8 +71,8 @@ struct ServerConfig {
 		host(""),//empty, because 0.0.0.0 is only wildcard for ipv4; create_candidates() fills it
 		root("./public"),
 		index("index.html"),
-		client_max_body_size(1024*1024),
 		autoindex(false),
+		client_max_body_size(1024*1024),
 		cgi(false)
 		//do we also need a return directive here?
 {

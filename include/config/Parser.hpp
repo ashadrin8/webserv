@@ -108,9 +108,7 @@ class Parser
 		void			printServerDirective(ServerConfig& server);
 
 // INDEX
-		// void 		parseIndexDirective(ServerConfig& server); //turned into a reusable helper
 		std::string 	parseIndexDirective();
-
 		ParsedLocation	parseLocation();
 		void			parseLocationDirective(LocationConfig& location, LocationDirectiveState& loc_state);
 
@@ -138,9 +136,12 @@ class Parser
 		bool			parseAutoindexDirective();
 
 // ERROR_PAGE
-		void 				parseErrorPageDirective(ServerConfig& server);
+		void 				parseErrorPageDirective(std::map<int, std::string>& error_pages);
+		// void 				parseErrorPageDirective(ServerConfig& server);
 		std::vector<int>	parseErrorPageCodes(const std::vector<Token>& err_code_tokens) const;
-		void				validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
+		// void				validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
+		void 				validateErrorPageDuplicates(std::map<int, std::string>& error_pages, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
+		void				mergeErrorPages(const std::map<int, std::string>& srv_error_pages, std::map<int, std::string>& loc_error_pages);
 
 		
 // LOCATION
@@ -167,19 +168,8 @@ class Parser
 // CGI
 		bool	parseCGIDirective();
 
-
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();
-
-
-			// look_at_next()??
-			// get_current();??
-	
-	
-/// Config Validation
-		void validateUniqueName(const ServerConfig& server, size_t server_line, const Config& parsed_configs);
-		// void validateServerConfig(const ServerConfig& server, size_t server_line, const Config& parsed_configs);
-
 };
 
 

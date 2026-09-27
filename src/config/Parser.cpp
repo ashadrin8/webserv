@@ -14,6 +14,7 @@ Parser::Parser(std::istream& input)
 {
 };
 
+// Splits the input stream into Tokens
 std::vector<Token> Parser::tokenize(std::istream& input)
 {
 	std::string line;
@@ -71,6 +72,7 @@ const std::vector<Token>& Parser::getTokensVec() const
 	return _tokens;
 }
 
+// Safety check if the index is still in token vector bounds
 bool Parser::atEnd() const
 {
 	if (_current >= _tokens.size())
@@ -78,6 +80,7 @@ bool Parser::atEnd() const
 	return false;
 }
 
+// Advance the token index (_current)
 void Parser::advance()
 {
 	if (!atEnd())
@@ -91,7 +94,7 @@ void Parser::advance()
 	return _tokens[_current];
  }
 
-//Consumes the expected token based on the input
+// Consumes the expected token based on the input and advances to the next token
 void Parser::expect(const std::string& expected)
 {
 	if (atEnd())
@@ -102,6 +105,8 @@ void Parser::expect(const std::string& expected)
 
 	advance();//consume the token
 }
+
+// Safely reads the current tokens' line
 size_t Parser::currentLine() const
 {
 	if(!atEnd())//if not at the end
@@ -111,6 +116,7 @@ size_t Parser::currentLine() const
 	throw std::runtime_error("Empty Token vector");//empty vector	
 }
 
+// Consumes a word token and advances to the next token;
 Token Parser::consumeWordToken()
 {
 	if (atEnd())
@@ -150,23 +156,8 @@ Config	Parser::parseConfig()
 
 
 
-// 
-// PRINT UTILS
-// 
-void Parser::printServerDirective(ServerConfig& server)
-{
-	std::cout << "Port:			" << server.port << std::endl;
-	std::cout << "Host:			" << server.host << std::endl;
-	std::cout << "Srv_name:		" << server.server_names[0] << std::endl;
-	std::cout << "root:			" << server.root << std::endl;
-	std::cout << "index:			" << server.index << std::endl;
-	std::cout << "client_max_body_size:	" << server.client_max_body_size << std::endl;
-	std::cout << "autoindex:		" << server.autoindex << std::endl;
-	std::cout << "error_pages.size():	" << server.error_pages.size() << std::endl;
-	std::cout << "locations.size():	" << server.locations.size() << std::endl;
-}
 
- //consumes tokens with advance() - just for testing atEnd() and advance()
+ // Consumes tokens with advance() - just for testing atEnd() and advance()
 void Parser::printTokens()
 {
 	expect("server");

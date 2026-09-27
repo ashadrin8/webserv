@@ -68,10 +68,17 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 			location.index = parseIndexDirective();
 			loc_state.index = true;
 		}	
-
 		else if (token._value == "client_max_body_size")
-			else
-				throw ConfigException("uknown location directive", token._line);
+		{
+			if (loc_state.client_max_body_size)
+				throw ConfigException("Duplicate client_max_body_size directive");
+			location.client_max_body_size = parseMaxBodySizeDirective();
+			loc_state.client_max_body_size = true;
+		}
+		else if (token._value == "error_page")
+			parseErrorPageDirective(location.error_pages);
+		else
+			throw ConfigException("uknown location directive", token._line);
 	}
 
 }

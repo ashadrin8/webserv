@@ -153,14 +153,22 @@ void ClientSocket::handle_read(WebServer& server)
 			if (!request_complete())
 				return;
 
-			Request		req;
-			Response	res;
+			Request		request;
+			Response	response;
+			Route		route;
 
-			req.parse(_requestBuffer);
-			req.print();
-			res = handleRequest(req, _configs);
+			request.parse(_requestBuffer);
+			request.print();
+			route = processRoute(_configs, request);
+			response = handleRequest(request, response, route, _configs);
+			if (route.type == CGI) {
+				process_cgi(route, request, response, server);
+				// if (response.error == true)
+				// 	response.BadResponse(response.status);
+				return;
+			}
 
-			_responseBuffer = res.buildMeABuffer();
+			_responseBuffer = response.buildMeABuffer();
 			_bytesSent = 0;
 			server.update_events(_fd, POLLOUT);
 		}

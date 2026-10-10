@@ -21,8 +21,10 @@
 # include <string>
 # include <iostream> //for writing a post requst body into a file
 # include <ctime> //for naming a file with a time() timestamp
+# include "WebServer.hpp"
 
-Response handleRequest(Request& request,  const std::vector<const ServerConfig*>& client_socket_configs);
+Response handleRequest(Request& request, Response& response, Route& route,
+	const std::vector<const ServerConfig*>& client_socket_configs);
 void handleGet(Response& response, const std::string& path);
 void handlePost(Response& response, Route& route, Request& request);
 std::string choose_extension(Request& request);

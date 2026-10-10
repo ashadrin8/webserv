@@ -8,12 +8,13 @@
 #include "Cgi.hpp"
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
-			const Request& passed_request, Response& passed_response)
+			const Request& passed_request, Response& passed_response,
+			WebServer& server)
 			: route(passed_route), request(passed_request), response(passed_response),
 			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, total_written(0) { 
 				//-1 for easier checkups
 	
-	response.error = false; //mostly for testing
+	response.error = false; //for testing
 	response.status = 0;
 	response.reason.clear();
 	response.headers.clear();
@@ -31,8 +32,8 @@ CgiProcessor::~CgiProcessor() {
 }
 
 void process_cgi(const Route& route, 
-		const Request& request, Response& response) {
-	CgiProcessor cgi(route, request, response);
+		const Request& request, Response& response, WebServer& server) {
+	CgiProcessor cgi(route, request, response, server);
 	if (pipe(cgi.pipe_to_cgi) == -1) { //stores the first two unoccupied fds
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
 		return cgi.cgi_error();

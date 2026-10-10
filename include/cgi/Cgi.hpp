@@ -2,6 +2,7 @@
 
 #include "Routing.hpp"
 #include "Response.hpp"
+#include "WebServer.hpp"
 #include <unistd.h>
 #include <sys/wait.h> //for waitpid
 #include <poll.h>
@@ -36,7 +37,8 @@ class CgiProcessor {
 		std::string newline_separator;
 
 		CgiProcessor(const Route& passed_route, 
-			const Request& passed_request, Response& passed_response);
+			const Request& passed_request, Response& passed_response,
+			WebServer& server);
 		CgiProcessor(const CgiProcessor& other) = default;
 		CgiProcessor& operator=(const CgiProcessor& other) = default;
 		~CgiProcessor();
@@ -65,4 +67,5 @@ class CgiProcessor {
 };
 
 void process_cgi(const Route& route, 
-		const Request& request, Response& response);
+		const Request& request, Response& response,
+		WebServer& server);

@@ -6,10 +6,11 @@
 #include <cstring>
 #include "HttpException.hpp"
 #include "RequestHandling.hpp"
+#include "Cgi.hpp"
 
 
 ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
-: Socket(fd), _configs(configs), _bytesSent(0)
+: Socket(fd), _configs(configs), _bytesSent(0), state(READING_REQUEST)
 {
 }
 
@@ -128,6 +129,8 @@ void ClientSocket::handle_read(WebServer& server)
 {
 	std::cout << "ClientSocket::handle_read()" << std::endl;
 
+	if (state != READING_REQUEST)
+		return;
 	char buffer[4200];
 	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
 
@@ -153,18 +156,17 @@ void ClientSocket::handle_read(WebServer& server)
 			if (!request_complete())
 				return;
 
-			Request		request;
-			Response	response;
-			Route		route;
-
 			request.parse(_requestBuffer);
 			request.print();
 			route = processRoute(_configs, request);
 			response = handleRequest(request, response, route, _configs);
 			if (route.type == CGI) {
-				process_cgi(route, request, response, server);
-				// if (response.error == true)
-				// 	response.BadResponse(response.status);
+				state = WAITING_FOR_CGI;
+				cgi = std::make_unique<CgiProcessor>(route, request, response, server);
+				cgi->process_cgi();
+				if (response.error == true)
+					response.BadResponse(response.status);
+				
 				return;
 			}
 

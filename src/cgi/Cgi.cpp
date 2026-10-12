@@ -11,14 +11,14 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 			const Request& passed_request, Response& passed_response,
 			WebServer& server)
 			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, total_written(0) { 
+			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, total_written(0), status(NOT_STARTED) { 
 				//-1 for easier checkups
 	
-	response.error = false; //for testing
-	response.status = 0;
-	response.reason.clear();
-	response.headers.clear();
-	response.body.clear();
+	// response.error = false; //for testing
+	// response.status = 0;
+	// response.reason.clear();
+	// response.headers.clear();
+	// response.body.clear();
 	
 	auto it = request.headers.find("content-length");
 	if (it != request.headers.end())
@@ -31,25 +31,25 @@ CgiProcessor::~CgiProcessor() {
 	close_pipes();
 }
 
-void process_cgi(const Route& route, 
-		const Request& request, Response& response, WebServer& server) {
-	CgiProcessor cgi(route, request, response, server);
-	if (pipe(cgi.pipe_to_cgi) == -1) { //stores the first two unoccupied fds
+void CgiProcessor::process_cgi() {
+
+	if (pipe(pipe_to_cgi) == -1) { //stores the first two unoccupied fds
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
-		return cgi.cgi_error();
+		return cgi_error();
 	}
-	if (pipe(cgi.pipe_from_cgi) == -1) {
+	if (pipe(pipe_from_cgi) == -1) {
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
-		return cgi.cgi_error();
+		return cgi_error();
 	}
-	cgi.fork_pid = fork();
+	fork_pid = fork();
+	status = RUNNING;
 	//tables get copied, pipes remain
-	if (cgi.fork_pid == -1)
-		return cgi.cgi_error();
-	else if (cgi.fork_pid > 0) //parent
-		cgi.run_parent();
+	if (fork_pid == -1)
+		return cgi_error();
+	else if (fork_pid > 0) //parent
+		run_parent();
 	else  //child
-		cgi.run_child();
+		run_child();
 }
 
 void CgiProcessor::run_parent() {
@@ -58,10 +58,13 @@ void CgiProcessor::run_parent() {
 		close(pipe_from_cgi[1]);
 		pipe_from_cgi[1] = -1;
 
-		polling_read_write();
+		// polling_read_write();
 
 		int status;
-		pid_t child_waiting = waitpid(fork_pid, &status, 0);
+		pid_t child_waiting = waitpid(fork_pid, &status, WNOHANG); 
+		//0 would mean pausing the process until the child exits
+		//WNOHANG is checking whether the child has exited and returning immediately if it hasn't
+		//pid - child has exited;  0 - child is running;  -1 - error
 		if (child_waiting == -1) {
 			std::cerr << "Error: child failure in CGI" << std::endl;
 			return cgi_error();
@@ -70,64 +73,64 @@ void CgiProcessor::run_parent() {
 			std::cerr << "Error: child failure in CGI" << std::endl;
 			return cgi_error();
 		}
-		process_output(output);
+		// process_output(output);
 }
 
-void CgiProcessor::polling_read_write() {
-	pollfd fds[2];
+// void CgiProcessor::polling_read_write() {
+// 	pollfd fds[2];
 
-	fds[0].fd = pipe_to_cgi[1];
-	fds[0].events = POLLOUT;
-	fds[1].fd = pipe_from_cgi[0];
-	fds[1].events = POLLIN;
+// 	fds[0].fd = pipe_to_cgi[1];
+// 	fds[0].events = POLLOUT;
+// 	fds[1].fd = pipe_from_cgi[0];
+// 	fds[1].events = POLLIN;
 
-	read_status = WORKING;
-	write_status = WORKING;
+// 	read_status = WORKING;
+// 	write_status = WORKING;
 	
-	while (read_status == WORKING || write_status == WORKING) {
-		int poll_result = poll(fds, 2, -1); // (fd struct, number of fds, timeout)
-		if (poll_result == -1) {
-			std::cerr << "CGI: poll failed" << std::endl;
-			return cgi_error();
-		}
+// 	while (read_status == WORKING || write_status == WORKING) {
+// 		int poll_result = poll(fds, 2, -1); // (fd struct, number of fds, timeout)
+// 		if (poll_result == -1) {
+// 			std::cerr << "CGI: poll failed" << std::endl;
+// 			return cgi_error();
+// 		}
 
-		if (write_status == WORKING && fds[0].fd != -1) { //bitwise AND
-			if (fds[0].revents & (POLLERR | POLLNVAL)) {
-				// error flags fire independently of what's in the events
-				// POLLERR - usually for write end when the read end's been closed from the other side
-				// POLLNVAL - the fd isn't open or valid
-				//when a child exits, it automatically closes its stdin and stdout -
-				//- other sides of pipes. and the parent might not be able to write its thing till the end
-				//if the child doesn't read. so revents would fire a POLLERR but it's not necessarily a problem
-				//either this condition or always reading in python files: sys.stdin.read()
-				write_status = DONE;
-			}
-			else if (fds[0].revents & (POLLOUT)) {
-				parent_writes();
-				if (write_status == ERROR)
-					return;
-			}
-			if (write_status == DONE) {
-				close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
-				pipe_to_cgi[1] = -1;
-				fds[0].fd = -1;
-			}
-		}
-		if (read_status == WORKING && fds[1].fd != -1) {
-			if (fds[1].revents & (POLLNVAL | POLLERR))
-				read_status = ERROR;
-			else if (fds[1].revents & (POLLIN | POLLHUP))
-				parent_reads();
-			if (read_status == ERROR)
-				return cgi_error();
-			if (read_status == DONE) {
-				close(pipe_from_cgi[0]);
-				pipe_from_cgi[0] = -1;
-				fds[1].fd = -1;
-			}
-		}
-	}
-}
+// 		if (write_status == WORKING && fds[0].fd != -1) { //bitwise AND
+// 			if (fds[0].revents & (POLLERR | POLLNVAL)) {
+// 				// error flags fire independently of what's in the events
+// 				// POLLERR - usually for write end when the read end's been closed from the other side
+// 				// POLLNVAL - the fd isn't open or valid
+// 				//when a child exits, it automatically closes its stdin and stdout -
+// 				//- other sides of pipes. and the parent might not be able to write its thing till the end
+// 				//if the child doesn't read. so revents would fire a POLLERR but it's not necessarily a problem
+// 				//either this condition or always reading in python files: sys.stdin.read()
+// 				write_status = DONE;
+// 			}
+// 			else if (fds[0].revents & (POLLOUT)) {
+// 				parent_writes();
+// 				if (write_status == ERROR)
+// 					return;
+// 			}
+// 			if (write_status == DONE) {
+// 				close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
+// 				pipe_to_cgi[1] = -1;
+// 				fds[0].fd = -1;
+// 			}
+// 		}
+// 		if (read_status == WORKING && fds[1].fd != -1) {
+// 			if (fds[1].revents & (POLLNVAL | POLLERR))
+// 				read_status = ERROR;
+// 			else if (fds[1].revents & (POLLIN | POLLHUP))
+// 				parent_reads();
+// 			if (read_status == ERROR)
+// 				return cgi_error();
+// 			if (read_status == DONE) {
+// 				close(pipe_from_cgi[0]);
+// 				pipe_from_cgi[0] = -1;
+// 				fds[1].fd = -1;
+// 			}
+// 		}
+// 	}
+// }
 
 void CgiProcessor::parent_writes() {
 	int remaining_to_write = content_length - total_written;
@@ -262,6 +265,7 @@ void CgiProcessor::process_output(std::string& output) {
 		response.status = 200;
 		response.reason = getReason(200);
 	}
+	status = FINISHED;
 }
 
 void CgiProcessor::parse_headers(std::string& line) {
@@ -436,6 +440,7 @@ void CgiProcessor::cgi_error() {
 	response.error = true;
 	response.status = 500;
 	response.reason = getReason(500);
+	status = FAILED;
 }
 
 void CgiProcessor::close_pipes() {

@@ -3,8 +3,21 @@
 
 #include "Socket.hpp"
 #include "Config.hpp"
+#include "Request.hpp"
+#include "Routing.hpp"
+#include "Response.hpp"
+#include "CgiPipe.hpp"
 #include <string>
+#include <memory> //for unique_ptr
 
+enum ClientSocketState {
+	READING_REQUEST,
+	WAITING_FOR_CGI,
+	WRITING_RESPONSE,
+	FINISHED
+};
+
+class CgiProcessor; //forward declaration for the pointer to know it's a class
 
 class ClientSocket : public Socket
 {
@@ -14,12 +27,18 @@ class ClientSocket : public Socket
 		std::vector<const ServerConfig*> _configs;
 
 	public:
+		ClientSocketState state;
+		Request request;
+		Route route;
+		Response response;
+		std::unique_ptr<CgiProcessor> cgi;
+
 		std::string _requestBuffer;
 		std::string _responseBuffer;
 		size_t _bytesSent;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
-
+		~ClientSocket() = default;
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
 		bool request_complete();

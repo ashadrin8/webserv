@@ -151,7 +151,7 @@ void WebServer::run()
 		{
 			short revents = _fds[i].revents;
 
-			if (revents & (POLLHUP | POLLERR | POLLNVAL))
+			if (revents & (POLLERR | POLLNVAL))
 			{
 				remove_socket(i);
 				continue;// skip i++, old index is now a new socket

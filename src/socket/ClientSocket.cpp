@@ -7,12 +7,16 @@
 #include "HttpException.hpp"
 #include "RequestHandling.hpp"
 #include "Cgi.hpp"
+#include "CgiPipe.hpp"
 
 
 ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
-: Socket(fd), _configs(configs), _bytesSent(0), state(READING_REQUEST)
+: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0)
 {
 }
+ClientSocket::~ClientSocket() = default; //definig it here, because the class has a unique_ptr member
+//but doesn't know the size of what it points to in the header file. in the cpp file we already have 
+//all the dependencies to say destructor is default
 
 // parses request header for content-lenght, extracts the value and throws on duplicate entries
 size_t get_content_length(const std::string& headers)
@@ -162,11 +166,19 @@ void ClientSocket::handle_read(WebServer& server)
 			response = handleRequest(request, response, route, _configs);
 			if (route.type == CGI) {
 				state = WAITING_FOR_CGI;
-				cgi = std::make_unique<CgiProcessor>(route, request, response, server);
+				cgi = std::make_unique<CgiProcessor>(route, request, response);
 				cgi->process_cgi();
 				if (response.error == true)
 					response.BadResponse(response.status);
-				
+				server.update_events(_fd, 0); //waiting
+
+				CgiPipe* pipe_to_cgi = new CgiPipe(cgi->pipe_to_cgi[1],
+					TO_CGI, cgi.get(), this);
+				server.register_socket(pipe_to_cgi, POLLOUT);
+
+				CgiPipe* pipe_from_cgi = new CgiPipe(cgi->pipe_from_cgi[0],
+					FROM_CGI,cgi.get(), this);
+				server.register_socket(pipe_from_cgi, POLLIN);
 				return;
 			}
 

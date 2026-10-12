@@ -8,10 +8,9 @@
 #include "Cgi.hpp"
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
-			const Request& passed_request, Response& passed_response,
-			WebServer& server)
+			const Request& passed_request, Response& passed_response)
 			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, total_written(0), status(NOT_STARTED) { 
+			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, status(CGI_NOT_STARTED), total_written(0) { 
 				//-1 for easier checkups
 	
 	// response.error = false; //for testing
@@ -28,7 +27,7 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 }
 
 CgiProcessor::~CgiProcessor() {
-	close_pipes();
+		close_pipes();
 }
 
 void CgiProcessor::process_cgi() {
@@ -42,7 +41,7 @@ void CgiProcessor::process_cgi() {
 		return cgi_error();
 	}
 	fork_pid = fork();
-	status = RUNNING;
+	status = CGI_RUNNING;
 	//tables get copied, pipes remain
 	if (fork_pid == -1)
 		return cgi_error();
@@ -265,7 +264,7 @@ void CgiProcessor::process_output(std::string& output) {
 		response.status = 200;
 		response.reason = getReason(200);
 	}
-	status = FINISHED;
+	status = CGI_FINISHED;
 }
 
 void CgiProcessor::parse_headers(std::string& line) {
@@ -440,7 +439,7 @@ void CgiProcessor::cgi_error() {
 	response.error = true;
 	response.status = 500;
 	response.reason = getReason(500);
-	status = FAILED;
+	status = CGI_FAILED;
 }
 
 void CgiProcessor::close_pipes() {

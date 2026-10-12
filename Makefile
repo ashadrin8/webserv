@@ -3,10 +3,10 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+         #
+#    By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/09/19 13:06:09 by mrazem           ###   ########.fr        #
+#    Updated: 2026/10/12 12:39:51 by ashadrin         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -30,6 +30,7 @@ SRC			:= main.cpp \
 			config/ParserLocation.cpp \
 			routing/Routing.cpp \
 			cgi/Cgi.cpp \
+			cgi/CgiPipe.cpp \
 			utils/utils.cpp
 
 

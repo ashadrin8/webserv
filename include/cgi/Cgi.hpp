@@ -17,11 +17,13 @@ enum rw_status {
 	ERROR
 };
 
+//ordinary(unscoped) enums intruduce variables into the surrounding scope
+//could use a scoped "enum class" if wanted to address everything scopewise
 enum cgi_status {
-	NOT_STARTED,
-	RUNNING,
-	FINISHED,
-	FAILED
+	CGI_NOT_STARTED,
+	CGI_RUNNING,
+	CGI_FINISHED,
+	CGI_FAILED
 };
 
 class CgiProcessor {
@@ -47,10 +49,9 @@ class CgiProcessor {
 		std::string newline_separator;
 
 		CgiProcessor(const Route& passed_route, 
-			const Request& passed_request, Response& passed_response,
-			WebServer& server);
-		CgiProcessor(const CgiProcessor& other) = default;
-		CgiProcessor& operator=(const CgiProcessor& other) = default;
+			const Request& passed_request, Response& passed_response);
+		// CgiProcessor(const CgiProcessor& other) = default;
+		// CgiProcessor& operator=(const CgiProcessor& other) = default;
 		~CgiProcessor();
 
 		void process_cgi();

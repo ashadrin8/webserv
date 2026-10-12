@@ -6,7 +6,6 @@
 #include "Request.hpp"
 #include "Routing.hpp"
 #include "Response.hpp"
-#include "CgiPipe.hpp"
 #include <string>
 #include <memory> //for unique_ptr
 
@@ -38,7 +37,7 @@ class ClientSocket : public Socket
 		size_t _bytesSent;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
-		~ClientSocket() = default;
+		~ClientSocket();
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
 		bool request_complete();

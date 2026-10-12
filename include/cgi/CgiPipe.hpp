@@ -2,7 +2,6 @@
 
 #include "Socket.hpp"
 #include "Config.hpp"
-#include "Cgi.hpp"
 #include <string>
 
 enum CgiPipeDirection {
@@ -10,12 +9,18 @@ enum CgiPipeDirection {
 	FROM_CGI
 };
 
+class CgiProcessor; //forward declaration to avoid circular dependencies
+
+class ClientSocket;
+
 class CgiPipe : public Socket {
 	public:
 		CgiProcessor* processor;
 		CgiPipeDirection direction;
+		ClientSocket* corresponding_client_socket;
 
-		CgiPipe(int fd, CgiPipeDirection pipe_direction);
+		CgiPipe(int fd, CgiPipeDirection pipe_direction, 
+			CgiProcessor* cgi_processor, ClientSocket* client_socket);
 		~CgiPipe() = default;
 		void handle_events(WebServer& server, short revents);
 };

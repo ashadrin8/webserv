@@ -31,7 +31,7 @@ CgiProcessor::~CgiProcessor() {
 }
 
 void CgiProcessor::process_cgi() {
-
+	std::cout << "CGI: entered processing" << std::endl;
 	if (pipe(pipe_to_cgi) == -1) { //stores the first two unoccupied fds
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
 		return cgi_error();
@@ -265,6 +265,7 @@ void CgiProcessor::process_output(std::string& output) {
 		response.reason = getReason(200);
 	}
 	status = CGI_FINISHED;
+	std::cout << "CGI: done processing output!" << std::endl;
 }
 
 void CgiProcessor::parse_headers(std::string& line) {

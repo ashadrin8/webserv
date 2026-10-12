@@ -14,30 +14,32 @@
 #include "Config.hpp"
 
 
-int main(int ac, char** av)
+int main(int argc, char** argv)
 {
-	if (ac != 2)
-	{
-		std::cerr << "Missing config" << std::endl;
+	if (argc > 2) {
+		std::cerr << "Too many configs" << std::endl;
 		return -1;
 	}
 
-	std::ifstream file(av[1]);
+	std::string filepath;
+	if (argc == 1)
+		filepath = "etc/webserv.conf";
+	else
+		filepath = argv[1];
+	std::ifstream file(filepath);
 	if(!file)
 		throw std::runtime_error("Couldnt open file");
-
 	try
 	{
 		// Parse
-		Parser a(file);
+		Parser parser(file);
 		// a.printTokens();
-		Config conf = a.parseConfig();
+		Config config = parser.parseConfig();
 
-		// Build and run server
-		WebServer server(conf);
+		WebServer server(config);
 		server.init();
-		server.printListeners();
-		printConfig(conf);
+		// server.printListeners();
+		// printConfig(config);
 		server.run();
 	}
 	catch(const std::exception& e)

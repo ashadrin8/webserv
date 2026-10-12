@@ -6,6 +6,9 @@
 // Content-Type: text/html
 // Content-Length: 56
 
+Response::Response() : version("HTTP/1.1") { } 
+//HTTP/1.1 - persistent connections by default, Host header required, widely used
+
 void Response::BadResponse(int error_code) {
 	error = true;
 	status = error_code;

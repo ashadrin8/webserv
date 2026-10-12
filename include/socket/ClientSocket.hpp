@@ -25,6 +25,9 @@ class ClientSocket : public Socket
 		void handle_write(WebServer& server);
 		std::vector<const ServerConfig*> _configs;
 
+		void handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server);
+		void handle_recv_error(WebServer& server);
+
 	public:
 		ClientSocketState state;
 		Request request;
@@ -44,6 +47,9 @@ class ClientSocket : public Socket
 
 		void print_server_names(const std::vector<std::string>& server_names);
 		void print_client_socket_config();
+
+		void reading_cgi(WebServer& server);
+		void reading_done(WebServer& server);
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

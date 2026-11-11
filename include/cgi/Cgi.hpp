@@ -62,6 +62,7 @@ class CgiProcessor {
 		// void polling_read_write();
 		void parent_writes();
 		void parent_reads();
+		void wait_for_child();
 
 		std::string establish_interpreter(std::string& filename);
 

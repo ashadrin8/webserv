@@ -65,6 +65,8 @@ struct ServerConfig {
 	std::map<int, std::string> 	error_pages;
 	std::vector<LocationConfig> locations;
 
+	std::map<std::string, std::string> cgi_interpreters;
+
 	//default constructor for an empty server
 	ServerConfig()
 		:port(8080),

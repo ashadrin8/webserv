@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   utils.cpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:59:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/27 16:23:13 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/11 19:56:43 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -154,10 +154,20 @@ void printConfig(Config& config) {
 			printReturnConfig(server.return_dir);
 		printMethods(server.methods);
 		printCGI(server.autoindex);
+		printCgiInterpreters(server.cgi_interpreters);
 		printErrorPages(server.error_pages);
 		printLocations(server.locations);
 		std::cout << std::endl;
 	}
+}
+
+void printCgiInterpreters(const std::map<std::string, std::string>& interpreters) {
+	std::cout << "cgi interpreters:" << std::endl;
+	
+	for (auto it = interpreters.begin(); it != interpreters.end(); it++) {
+		std::cout << it->first << ": " << it->second << std::endl;
+	}
+	
 }
 
 void printLocations(const std::vector<LocationConfig>& locations)

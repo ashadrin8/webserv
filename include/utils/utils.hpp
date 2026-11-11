@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   utils.hpp                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 15:00:27 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/27 13:08:08 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/11 20:01:26 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,6 +38,7 @@ std::string toLower(const std::string& str);
 void printServerNames(const std::vector<std::string>& server_names);
 void printMethods(const std::vector<std::string>& methods);
 void printCGI(const bool& cgi);
+void printCgiInterpreters(const std::map<std::string, std::string>& interpreters);
 void printAutoindex(const bool& autoindex);
 void printReturnConfig(const ReturnConfig& ret);
 void printErrorPages(const std::map<int, std::string>& error_pages);

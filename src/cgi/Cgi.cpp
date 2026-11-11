@@ -56,80 +56,23 @@ void CgiProcessor::run_parent() {
 		pipe_to_cgi[0] = -1;
 		close(pipe_from_cgi[1]);
 		pipe_from_cgi[1] = -1;
+}
 
-		// polling_read_write();
-
-		int status;
-		pid_t child_waiting = waitpid(fork_pid, &status, WNOHANG); 
+void CgiProcessor::wait_for_child() {
+	int status;
+	pid_t child_waiting = waitpid(fork_pid, &status, WNOHANG); 
 		//0 would mean pausing the process until the child exits
 		//WNOHANG is checking whether the child has exited and returning immediately if it hasn't
 		//pid - child has exited;  0 - child is running;  -1 - error
-		if (child_waiting == -1) {
-			std::cerr << "Error: child failure in CGI" << std::endl;
-			return cgi_error();
-		}
-		if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
-			std::cerr << "Error: child failure in CGI" << std::endl;
-			return cgi_error();
-		}
-		// process_output(output);
+	if (child_waiting == -1) {
+		std::cerr << "Error: child failure in CGI" << std::endl;
+		return cgi_error();
+	}
+	if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
+		std::cerr << "Error: child failure in CGI" << std::endl;
+		return cgi_error();
+	}
 }
-
-// void CgiProcessor::polling_read_write() {
-// 	pollfd fds[2];
-
-// 	fds[0].fd = pipe_to_cgi[1];
-// 	fds[0].events = POLLOUT;
-// 	fds[1].fd = pipe_from_cgi[0];
-// 	fds[1].events = POLLIN;
-
-// 	read_status = WORKING;
-// 	write_status = WORKING;
-	
-// 	while (read_status == WORKING || write_status == WORKING) {
-// 		int poll_result = poll(fds, 2, -1); // (fd struct, number of fds, timeout)
-// 		if (poll_result == -1) {
-// 			std::cerr << "CGI: poll failed" << std::endl;
-// 			return cgi_error();
-// 		}
-
-// 		if (write_status == WORKING && fds[0].fd != -1) { //bitwise AND
-// 			if (fds[0].revents & (POLLERR | POLLNVAL)) {
-// 				// error flags fire independently of what's in the events
-// 				// POLLERR - usually for write end when the read end's been closed from the other side
-// 				// POLLNVAL - the fd isn't open or valid
-// 				//when a child exits, it automatically closes its stdin and stdout -
-// 				//- other sides of pipes. and the parent might not be able to write its thing till the end
-// 				//if the child doesn't read. so revents would fire a POLLERR but it's not necessarily a problem
-// 				//either this condition or always reading in python files: sys.stdin.read()
-// 				write_status = DONE;
-// 			}
-// 			else if (fds[0].revents & (POLLOUT)) {
-// 				parent_writes();
-// 				if (write_status == ERROR)
-// 					return;
-// 			}
-// 			if (write_status == DONE) {
-// 				close(pipe_to_cgi[1]); // this sends EOF and lets the program stop reading
-// 				pipe_to_cgi[1] = -1;
-// 				fds[0].fd = -1;
-// 			}
-// 		}
-// 		if (read_status == WORKING && fds[1].fd != -1) {
-// 			if (fds[1].revents & (POLLNVAL | POLLERR))
-// 				read_status = ERROR;
-// 			else if (fds[1].revents & (POLLIN | POLLHUP))
-// 				parent_reads();
-// 			if (read_status == ERROR)
-// 				return cgi_error();
-// 			if (read_status == DONE) {
-// 				close(pipe_from_cgi[0]);
-// 				pipe_from_cgi[0] = -1;
-// 				fds[1].fd = -1;
-// 			}
-// 		}
-// 	}
-// }
 
 void CgiProcessor::parent_writes() {
 	int remaining_to_write = content_length - total_written;
@@ -187,7 +130,7 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 			executable = route.filesystemPath.substr(last_slash + 1);
 			std::string folder = route.filesystemPath.substr(0, last_slash);
 			if (chdir(folder.c_str()) == -1) {
-				std::cerr << "CGI: error while ebtering a folder" << std::endl;
+				std::cerr << "CGI: error while entering a folder" << std::endl;
 				_exit(1);
 			}
 		}
@@ -195,8 +138,8 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		if (interpreter.empty())
 			_exit(1);
 
-		std::string calculate_path = "/usr/bin/" + interpreter;
-		const char* path = calculate_path.c_str();
+		// std::string calculate_path = "/usr/bin/" + interpreter;
+		const char* path = interpreter.c_str();
 		const char *argv[] = {
 		interpreter.c_str(),
 		executable.c_str(),
@@ -224,10 +167,10 @@ std::string CgiProcessor::establish_interpreter(std::string& filename) {
 	if (dot == std::string::npos)
 		return "";
 	std::string extension = filename.substr(dot);
-	if (extension == ".py")
-		return "python3";
-	if (extension == ".php")
-		return "php";
+
+	auto it = route.config->cgi_interpreters.find(extension);
+	if (it != route.config->cgi_interpreters.end())
+		return it->second;
 	std::cerr << "CGI: couldn't find a suitable interpreter" << std::endl;
 	return "";
 }

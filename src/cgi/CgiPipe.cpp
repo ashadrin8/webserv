@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/11 23:19:32 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/10/12 20:18:48 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/11 13:59:02 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,25 +31,27 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 			return;
 		}
 		if (processor->write_status == ERROR) {
-			corresponding_client_socket->reading_done(server);
 			server.remove_socket_by_fd(_fd);
 			server.remove_socket_by_fd(processor->pipe_from_cgi[0]);
+			corresponding_client_socket->reading_done(server);
 			return;
 		}
 	}
 	if (direction == FROM_CGI && (revents & (POLLIN | POLLHUP))) {
-	//POLLHUP - the other side of the pipe has closed its end
+		//POLLHUP - the other side of the pipe has closed its end
 		processor->parent_reads();
 		if (processor->read_status == DONE) {
-			processor->process_output(processor->output);
-			
+			processor->wait_for_child();
+			if (processor->status != CGI_FAILED)
+				processor->process_output(processor->output);
+			server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
+			server.remove_socket_by_fd(_fd);					
 			corresponding_client_socket->reading_done(server);
-			server.remove_socket_by_fd(_fd);	
 		}
 		if (processor->read_status == ERROR) {
-			corresponding_client_socket->reading_done(server);
 			server.remove_socket_by_fd(_fd);
 			server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
+			corresponding_client_socket->reading_done(server);
 		}	
 	}
 }

@@ -157,10 +157,21 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 		server.cgi = parseCGIDirective();
 		state.cgi = true;
 	}
+	else if (value == "cgi_interpreter") {
+		parseCgiInterpreter(server);
+	}
 	else
 		throw ConfigException("Uknown server directive", value, line);
 	}
 
+void Parser::parseCgiInterpreter(ServerConfig& server) {
+	if (atEnd())
+		throw ConfigException("Empty cgi interpreter line", currentLine());
+	Token extension = consumeWordToken();
+	Token executable = consumeWordToken();
+	expect(";");
+	server.cgi_interpreters[extension._value] = executable._value;
+}
 
 // 
 // LISTEN

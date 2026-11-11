@@ -167,6 +167,7 @@ class Parser
 
 // CGI
 		bool	parseCGIDirective();
+		void	parseCgiInterpreter(ServerConfig& server);
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

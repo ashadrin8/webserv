@@ -6,12 +6,17 @@
 #include <cstring>
 #include "HttpException.hpp"
 #include "RequestHandling.hpp"
+#include "Cgi.hpp"
+#include "CgiPipe.hpp"
 
 
 ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
-: Socket(fd), _configs(configs), _bytesSent(0)
+: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0)
 {
 }
+ClientSocket::~ClientSocket() = default; //definig it here, because the class has a unique_ptr member
+//but doesn't know the size of what it points to in the header file. in the cpp file we already have 
+//all the dependencies to say destructor is default
 
 // parses request header for content-lenght, extracts the value and throws on duplicate entries
 size_t get_content_length(const std::string& headers)
@@ -128,6 +133,8 @@ void ClientSocket::handle_read(WebServer& server)
 {
 	std::cout << "ClientSocket::handle_read()" << std::endl;
 
+	if (state != READING_REQUEST)
+		return;
 	char buffer[4200];
 	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
 
@@ -138,55 +145,75 @@ void ClientSocket::handle_read(WebServer& server)
 		// close socket and return
 		std::cout << "Connection with fd: " << _fd << " succesfully closed" << std::endl;
 		server.remove_socket_by_fd(_fd);
-		return ;
+		return;
 	}
 
 	// RECV SUCCESS
 	if (bytes_recv > 0) // Recieved something
-	{
-		_requestBuffer.append(buffer, bytes_recv);
-		std::cout << "Recieved " << bytes_recv << " bytes from fd: " << _fd << std::endl;
+		handle_recv_success(buffer, bytes_recv, server);
+
+	//RECV FAILED
+	if(bytes_recv < 0)
+		handle_recv_error(server);
+}
+
+void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server) {
+		_requestBuffer.append(buffer, bytes);
+		std::cout << "Recieved " << bytes << " bytes from fd: " << _fd << std::endl;
 		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl;
 		
 		try
 		{
 			if (!request_complete())
 				return;
-
-			Request		req;
-			Response	res;
-
-			req.parse(_requestBuffer);
-			req.print();
-			res = handleRequest(req, _configs);
-
-			_responseBuffer = res.buildMeABuffer();
-			_bytesSent = 0;
-			server.update_events(_fd, POLLOUT);
+			request.parse(_requestBuffer);
+			request.print();
+			route = processRoute(_configs, request);
+			response = handleRequest(request, response, route, _configs);
+			if (route.type == CGI) {
+				reading_cgi(server);
+				return;
+			}
+			reading_done(server);
 		}
-
-		catch (const HttpException& e)
-		{
-			Response error_res;
-			std::cout << e.what() << std::endl;
-			error_res.version = "HTTP/1.1";
-			error_res.BadResponse(e.getErrCode());
-
-			_responseBuffer = error_res.buildMeABuffer();
-			_bytesSent = 0;
-			server.update_events(_fd, POLLOUT);
-		}
-	}
-
-	//RECV FAILED
-	if(bytes_recv < 0)
+	catch (const HttpException& e)
 	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-			return;
-		std::cerr << "fd " << _fd << "'s recv failed: " << strerror(errno) << std::endl;
-		server.remove_socket_by_fd(_fd);
-		return;
+		std::cout << e.what() << std::endl;
+		response.BadResponse(e.getErrCode());
+		reading_done(server);
 	}
+}
+
+void ClientSocket::handle_recv_error(WebServer& server) {
+	if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+			return;
+	std::cerr << "fd " << _fd << "'s recv failed: " << strerror(errno) << std::endl;
+	server.remove_socket_by_fd(_fd);
+		return;
+}
+
+void ClientSocket::reading_cgi(WebServer& server) {
+	state = WAITING_FOR_CGI;
+	cgi = std::make_unique<CgiProcessor>(route, request, response);
+	cgi->process_cgi();
+	if (response.error == true)
+	response.BadResponse(response.status);
+	server.update_events(_fd, 0); //waiting
+
+	CgiPipe* pipe_to_cgi = new CgiPipe(cgi->pipe_to_cgi[1],
+		TO_CGI, cgi.get(), this);
+	server.register_socket(pipe_to_cgi, POLLOUT);
+
+	CgiPipe* pipe_from_cgi = new CgiPipe(cgi->pipe_from_cgi[0],
+		FROM_CGI,cgi.get(), this);
+	server.register_socket(pipe_from_cgi, POLLIN);
+}
+
+void ClientSocket::reading_done(WebServer& server) {
+	_responseBuffer = response.buildMeABuffer();
+	_bytesSent = 0;
+	state = WRITING_RESPONSE;
+	server.update_events(_fd, POLLOUT);
 }
 
 

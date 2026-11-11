@@ -14,14 +14,14 @@
 
 
 
-Response handleRequest(Request& request, const std::vector<const ServerConfig*>& client_socket_configs) {
-	Response response;
+Response handleRequest(Request& request, Response& response, Route& route,
+		const std::vector<const ServerConfig*>& client_socket_configs) {
 	response.version = request.version;
 	if (request.method == UNKNOWN) {
 		response.BadResponse(405); //method not allowed
 		return response;
 	}
-	Route route = processRoute(client_socket_configs, request);
+	route = processRoute(client_socket_configs, request);
 	if (route.errorCode != 0) {
 		response.BadResponse(route.errorCode);
 		return response;
@@ -32,12 +32,8 @@ Response handleRequest(Request& request, const std::vector<const ServerConfig*>&
 		return response;
 	}
 
-	if (route.type == CGI) {
-		process_cgi(route, request, response);
-		if (response.error == true)
-			response.BadResponse(response.status);
-		return response;	
-	}
+	if (route.type == CGI)
+		return response;
 
 	if (request.method == GET) {
 		handleGet(response, route.filesystemPath);

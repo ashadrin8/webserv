@@ -15,14 +15,14 @@ Connection: close		close					close
 Connection: keep-alive	keep					keep
 no Connection header	keep					close					
 
-curl -v -http1.0 -h "Connection: close" localhost:8080 localhost:8080
-curl -v -http1.1 -h "Connection: close" localhost:8080 localhost:8080
+curl -v --http1.0 -h "Connection: close" localhost:8080 localhost:8080
+curl -v --http1.1 -h "Connection: close" localhost:8080 localhost:8080
 
-curl -v -http1.0 -h "Connection: keep-alive" localhost:8080 localhost:8080
-curl -v -http1.1 -h "Connection: keep-alive" localhost:8080 localhost:8080
+curl -v --http1.0 -h "Connection: keep-alive" localhost:8080 localhost:8080
+curl -v --http1.1 -h "Connection: keep-alive" localhost:8080 localhost:8080
 
-culr -v -http1.0 localhost:8080 localhost:8080
-culr -v -http1.1 localhost:8080 localhost:8080
+curl -v --http1.0 localhost:8080 localhost:8080
+curl -v --http1.1 localhost:8080 localhost:8080
 
 
 

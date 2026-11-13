@@ -11,7 +11,7 @@
 
 
 ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig*> configs)
-: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0)
+: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0), _keepAlive(false)
 {
 }
 ClientSocket::~ClientSocket() = default; //definig it here, because the class has a unique_ptr member
@@ -61,7 +61,7 @@ size_t get_content_length(const std::string& headers)
 	return content_len;
 }
 
-bool ClientSocket::request_complete()
+bool ClientSocket::request_complete(size_t& requestSize)
 {
 	std::cout << "ClientSocket::request_complete()" << std::endl;
 	std::string::size_type header_end = _requestBuffer.find("\r\n\r\n");
@@ -70,9 +70,13 @@ bool ClientSocket::request_complete()
 	
 	size_t body_start = header_end + 4;//\r\n\r\n
 	std::string headers = _requestBuffer.substr(0, header_end);
-	size_t content_length = get_content_length(headers);
 
-	return (_requestBuffer.size() >= body_start + content_length);
+	size_t content_length = get_content_length(headers);
+	if (content_length > _requestBuffer.size() - body_start)
+		return false;
+
+	requestSize = body_start + content_length;
+	return (true);
 }
 
 void ClientSocket::handle_events(WebServer& server, short revents)
@@ -109,13 +113,20 @@ void ClientSocket::handle_write(WebServer& server)
 			std::cout << "Sent " << _bytesSent << " bytes to fd: "<< _fd <<std::endl;
 			_responseBuffer.clear();
 			_bytesSent = 0;
-			server.remove_socket_by_fd(_fd);
+
+			//KEEP ALIVE
+			if (!_keepAlive)
+			{
+				server.remove_socket_by_fd(_fd);
+				return;
+			}
+			state = READING_REQUEST;
+			server.update_events(_fd, POLLIN);
 		}
-		return;
 	}
 	if (sent < 0)//send failed
 	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK)//Ignore the blocking errors
+		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
 			return;
 		server.remove_socket_by_fd(_fd);
 		return;
@@ -157,25 +168,26 @@ void ClientSocket::handle_read(WebServer& server)
 		handle_recv_error(server);
 }
 
-void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server) {
-		_requestBuffer.append(buffer, bytes);
-		std::cout << "Recieved " << bytes << " bytes from fd: " << _fd << std::endl;
-		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl;
+void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server)
+{
+	_requestBuffer.append(buffer, bytes);
+	std::cout << "Recieved " << bytes << " bytes from fd: " << _fd << std::endl;
+	std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl;
 		
-		try
-		{
-			if (!request_complete())
-				return;
-			request.parse(_requestBuffer);
-			request.print();
-			route = processRoute(_configs, request);
-			response = handleRequest(request, response, route, _configs);
-			if (route.type == CGI) {
-				reading_cgi(server);
-				return;
-			}
-			reading_done(server);
+	try
+	{
+		if (!request_complete())
+			return;
+		request.parse(_requestBuffer);
+		request.print();
+		route = processRoute(_configs, request);
+		response = handleRequest(request, response, route, _configs);
+		if (route.type == CGI) {
+			reading_cgi(server);
+			return;
 		}
+		reading_done(server);
+	}
 	catch (const HttpException& e)
 	{
 		std::cout << e.what() << std::endl;
@@ -184,15 +196,17 @@ void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebSer
 	}
 }
 
-void ClientSocket::handle_recv_error(WebServer& server) {
+void ClientSocket::handle_recv_error(WebServer& server)
+{
 	if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-			return;
+		return;
 	std::cerr << "fd " << _fd << "'s recv failed: " << strerror(errno) << std::endl;
 	server.remove_socket_by_fd(_fd);
-		return;
+	return;
 }
 
-void ClientSocket::reading_cgi(WebServer& server) {
+void ClientSocket::reading_cgi(WebServer& server)
+{
 	state = WAITING_FOR_CGI;
 	cgi = std::make_unique<CgiProcessor>(route, request, response);
 	cgi->process_cgi();

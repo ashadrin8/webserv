@@ -35,15 +35,17 @@ class ClientSocket : public Socket
 		Response response;
 		std::unique_ptr<CgiProcessor> cgi;
 
+
+		bool		_keepAlive;
 		std::string _requestBuffer;
 		std::string _responseBuffer;
-		size_t _bytesSent;
+		size_t		_bytesSent;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 		~ClientSocket();
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
-		bool request_complete();
+		bool request_complete(size_t& requestSize);
 
 		void print_server_names(const std::vector<std::string>& server_names);
 		void print_client_socket_config();

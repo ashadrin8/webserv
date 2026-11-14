@@ -13,6 +13,7 @@ ParsedLocation Parser::parseLocation()
 	ParsedLocation location;
 	location.declaration_line = token._line;
 	location.config.path = validateURI(token);
+	std::cout << "LOCATION PARSING RESULT" << location.config.path << std::endl;
 
 	expect("{");
 	parseLocationDirective(location.config, location.loc_state );
@@ -67,6 +68,8 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 				throw ConfigException("Duplicate index directive", token._line);
 			location.index = parseIndexDirective();
 			loc_state.index = true;
+			std::cout << "\nINDEX SETTING"  << std::endl;
+			std::cout << "parseIndexDirective() location.index: " << location.index << std::endl;
 		}	
 		else if (token._value == "client_max_body_size")
 		{

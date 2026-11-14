@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:06:02 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/19 13:11:08 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/13 20:24:32 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,3 +30,4 @@ void handlePost(Response& response, Route& route, Request& request);
 std::string choose_extension(Request& request);
 void handleDelete(Response& response, const std::string& path);
 void processReturn(Response& response, Route& route);
+void processListing(Route& route, Response& response);

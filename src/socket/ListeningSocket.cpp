@@ -59,7 +59,7 @@ void ListeningSocket::handle_events(WebServer& server , short revents)
 void ListeningSocket::accept_client(WebServer& server)
 {
 
-	std::cout << "ListeningSocket::accept_client()" << std::endl;
+	// std::cout << "ListeningSocket::accept_client()" << std::endl;
 	int client_fd = accept(_fd, NULL, NULL);
 	if (client_fd < 0)
 	{

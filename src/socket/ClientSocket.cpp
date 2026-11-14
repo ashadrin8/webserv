@@ -63,7 +63,7 @@ size_t get_content_length(const std::string& headers)
 
 bool ClientSocket::request_complete()
 {
-	std::cout << "ClientSocket::request_complete()" << std::endl;
+	// std::cout << "ClientSocket::request_complete()" << std::endl;
 	std::string::size_type header_end = _requestBuffer.find("\r\n\r\n");
 	if (header_end == std::string::npos)
 		return false;
@@ -77,7 +77,7 @@ bool ClientSocket::request_complete()
 
 void ClientSocket::handle_events(WebServer& server, short revents)
 {
-	std::cout << "ClientSocket::handle_events()" << std::endl;
+	// std::cout << "ClientSocket::handle_events()" << std::endl;
 	if (revents & (POLLERR | POLLHUP | POLLNVAL))
 	{
 		server.remove_socket_by_fd(_fd);
@@ -91,7 +91,7 @@ void ClientSocket::handle_events(WebServer& server, short revents)
 
 void ClientSocket::handle_write(WebServer& server)
 {
-	std::cout << "ClientSocket::handle_write()" << std::endl;
+	// std::cout << "ClientSocket::handle_write()" << std::endl;
 	// TODO: maybe support keeping the connection open?
 	// response and request buuffer vectors?
 
@@ -131,7 +131,7 @@ void ClientSocket::handle_write(WebServer& server)
 
 void ClientSocket::handle_read(WebServer& server)
 {
-	std::cout << "ClientSocket::handle_read()" << std::endl;
+	// std::cout << "ClientSocket::handle_read()" << std::endl;
 
 	if (state != READING_REQUEST)
 		return;
@@ -169,6 +169,7 @@ void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebSer
 			request.parse(_requestBuffer);
 			request.print();
 			route = processRoute(_configs, request);
+			print_route(route);
 			response = handleRequest(request, response, route, _configs);
 			if (route.type == CGI) {
 				reading_cgi(server);

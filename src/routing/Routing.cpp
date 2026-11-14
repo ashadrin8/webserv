@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/19 17:58:22 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/13 20:37:41 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -40,11 +40,14 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	decidingType(route);
 	std::string path = route.filesystemPath;
 	if (route.hasIndex)
-		path += route.config->index;
+		// path = path + route.config->index;
+		path = path + "/" + route.config->index;
 	if (route.type == RETURN_)
 		return route; //don't need to check for the path then
 	if (!valid_path(path, route, request)) {
-		route.errorCode = 403; //forbidden
+		// if (route.type == DIRECTORY_LISTING)
+		// 	route.errorCode = 403;	
+		route.errorCode = 404;
 	}
 	return route;
 }
@@ -52,23 +55,27 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 bool valid_path(std::string& path, Route& route, Request& request) {
 	std::string to_resolve; //there might be no file (for POST), so we either pick a full or a part path
 	struct stat info;
+	std::cout << "FILENAME: " << route.filename << std::endl;
+	std::cout << "PATH: " << path << std::endl;
 	if (stat(path.c_str(), &info) != 0) { //no file
-		if (request.method != POST)
+		if (request.method != POST && route.type != DIRECTORY_LISTING)
 			return false;
 		route.no_file_yet = true;
 		size_t slash = path.find_last_of('/');
 		if (slash == std::string::npos)
 			to_resolve = ".";
 		else {
+			std::cout << "ELSE branch" << std::endl;
 			to_resolve = path.substr(0, slash);
 			route.filename = path.substr(slash + 1);
 		}
 	}
 	else
 		to_resolve = path;
-
+	std::cout << "to_resolve: " << to_resolve << "\nfilename: " << route.filename << std::endl;
 	const char* c_file_path = to_resolve.c_str();
 	char* resolved_file_path = realpath(c_file_path, NULL); //allocates memory
+	std::cout << "resolved_file_path: " << resolved_file_path << std::endl;
 	if (resolved_file_path == NULL) {
 		std::cerr << "Routing: couldn't resolve file path" << std::endl;
 		return false;
@@ -83,6 +90,7 @@ bool valid_path(std::string& path, Route& route, Request& request) {
 	else {
 		allowed_root = route.config->root;
 	}
+	std::cout << "allowed_root: " << allowed_root << std::endl;
 	char* absolute_folder_path = realpath((const char*)allowed_root.c_str(), NULL);
 	if (absolute_folder_path == NULL) {
 		std::cerr << "Routing: couldn't resolve folder path" << std::endl;
@@ -93,6 +101,7 @@ bool valid_path(std::string& path, Route& route, Request& request) {
 	free(absolute_folder_path);
 
 	int result = file_path.compare(0, folder_path.size(), folder_path);
+	std::cout << "file path: " << file_path << "\nfolder_path: " << folder_path << "\n";
 	if (file_path == folder_path || (result == 0 && file_path[folder_path.size()] == '/')) {
 		route.filesystemPath = file_path;
 		return true;
@@ -115,8 +124,13 @@ void decidingNoLocationType(Route& route) {
 				}
 			}
 		}
-		if (S_ISREG(info.st_mode)) 
-			route.type = STATIC_FILE;
+		if (S_ISREG(info.st_mode))
+		{
+			if (route.config->cgi == true)	
+				route.type = CGI;
+			else
+				route.type = STATIC_FILE;
+		} 
 	}
 }
 
@@ -136,29 +150,34 @@ void decidingType (Route& route) {
 		return;
 	}
 	struct stat info;
+	std::cout << "\n\nHEYYYYYY" << std::endl;
+	std::cout << "route.config.index?: " << route.location_config->index << std::endl;
+
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
 			std::string indexPath = route.filesystemPath 
-			+ "/" + route.config->index;
+			+ "/" + route.location_config->index;
 			struct stat index_file;
 			if (stat(indexPath.c_str(), &index_file) == 0) {
 				if (S_ISREG(index_file.st_mode)) {
 					route.type = STATIC_FILE;
 					route.hasIndex = true;
 				}
-		}
-		else if (route.location_config->autoindex == true) {
+			}
+			else if (route.location_config->autoindex == true) {
 				route.type = DIRECTORY_LISTING;
 				route.autoindexOn = true;
-		}
-		else 
+			}
+			else 
 				route.errorCode = 403; //forbidden (no access to dir listing)
 		}
 		if (S_ISREG(info.st_mode)) {
-			if (route.location_config->cgi == true)
+			if (route.config->cgi == true || route.location_config->cgi == true)
 				route.type = CGI;
 			else
+			{
 				route.type = STATIC_FILE;
+			}
 		}
 	}
 }

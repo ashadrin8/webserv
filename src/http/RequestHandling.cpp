@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "RequestHandling.hpp"
+#include <dirent.h> //for DIR* and dirent
 
 
 
@@ -29,6 +30,10 @@ Response handleRequest(Request& request, Response& response, Route& route,
 	response.error_pages = &route.config->error_pages;
 	if (route.type == RETURN_) {
 		processReturn(response, route);
+		return response;
+	}
+	if (route.type == DIRECTORY_LISTING) {
+		processListing(route, response);
 		return response;
 	}
 
@@ -54,6 +59,18 @@ Response handleRequest(Request& request, Response& response, Route& route,
 	response.reason = getReason(response.status);
 
 	return response;
+}
+
+void processListing(Route& route, Response& response) {
+	std::cout << "PROCESS LISTING():" << std::endl;
+	DIR* folder = opendir(route.filesystemPath.c_str());
+	struct dirent* pirozhochek;
+	while((pirozhochek = readdir(folder)) != NULL)
+	{
+		std::cout << "FOLDER ENTRY NAMES?" << std::endl;
+		std::cout << pirozhochek->d_name << std::endl;
+	}
+	(void)response;
 }
 
 void handleGet(Response& response, const std::string& path) {

@@ -119,6 +119,8 @@ void Parser::parseServerDirective(ServerConfig& server, ServerDirectiveState& st
 		if(state.index)
 			throw ConfigException("Duplicate index directive", line);
 		server.index = parseIndexDirective();
+		std::cout << "\nINDEX SETTING"  << std::endl;
+		std::cout << "parseServerDirective() server.index: " << server.index << std::endl;
 		state.index = true;
 	}
 	else if (value == "client_max_body_size")

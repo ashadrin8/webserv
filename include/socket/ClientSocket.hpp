@@ -36,10 +36,10 @@ class ClientSocket : public Socket
 		std::unique_ptr<CgiProcessor> cgi;
 
 
-		bool		_keepAlive;
 		std::string _requestBuffer;
 		std::string _responseBuffer;
 		size_t		_bytesSent;
+		bool		_keepAlive;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 		~ClientSocket();
@@ -52,6 +52,8 @@ class ClientSocket : public Socket
 
 		void reading_cgi(WebServer& server);
 		void reading_done(WebServer& server);
+		
+		void set_keepAlive(const Request& request);
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

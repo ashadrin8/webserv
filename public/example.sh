@@ -1,0 +1,3 @@
+bash 
+
+echo "THIS IS THE SHELL SCRIPT YO!"

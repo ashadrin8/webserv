@@ -168,18 +168,31 @@ void ClientSocket::handle_read(WebServer& server)
 		handle_recv_error(server);
 }
 
+void ClientSocket::set_keepAlive(const Request& request)
+{
+	auto header = request.headers.find("connection");
+	if (header->second == "keep-alive");
+		_keepAlive = true;
+}
+
 void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server)
 {
 	_requestBuffer.append(buffer, bytes);
+	size_t requestSize = 0;
 	std::cout << "Recieved " << bytes << " bytes from fd: " << _fd << std::endl;
 	std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl;
 		
 	try
 	{
-		if (!request_complete())
+		if (!request_complete(requestSize))
 			return;
-		request.parse(_requestBuffer);
+
+		std::string rawRequest = _requestBuffer.substr(0, requestSize); //isolate first request
+		_requestBuffer.erase(requestSize);//remove the first request from the buffer
+		
+		request.parse(rawRequest);
 		request.print();
+		set_keepAlive(request);
 		route = processRoute(_configs, request);
 		response = handleRequest(request, response, route, _configs);
 		if (route.type == CGI) {

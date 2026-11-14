@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/19 13:19:17 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/14 10:57:12 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@
 //headers, even if single line, must have a separate /r/n at the end
 ///n/n is not idiomatic but sometimes gets acceptd
 void Request::parse(const std::string& request) {
-	std::cout << "Request::parse()" << std::endl;
+	// std::cout << "Request::parse()" << std::endl;
 
 	size_t first_end = request.find("\r\n");
 	if (first_end == std::string::npos)
@@ -39,7 +39,7 @@ void Request::parse(const std::string& request) {
 // stringstream - processing strings as streams
 //istringstream(read-only), ostringstream(write-only), stringstream(classic two-way)
 void Request::parseRequestLine(std::string& request_line) {
-	std::cout << "parseRequestLine()" << std::endl;
+	// std::cout << "parseRequestLine()" << std::endl;
 	
 	std::istringstream stream(request_line);
 	std::string method_part;
@@ -69,7 +69,7 @@ void Request::parseRequestLine(std::string& request_line) {
 // can parse the value of the entry for special cases
 void Request::validateAndStoreHeaders(std::string& header_name, std::string& value)
 {
-	std::cout << "Request::validateAndStoreHeaders()" << std::endl;
+	// std::cout << "Request::validateAndStoreHeaders()" << std::endl;
 	if (header_name == "content-length")
 	{
 		if(headers.find("content-length") != headers.end())
@@ -89,8 +89,8 @@ void Request::validateAndStoreHeaders(std::string& header_name, std::string& val
 //Parse the header value, extracts the hostname and port if there is one into the request object
 void Request::parseHeadersHost(std::string& value)
 {	
-	std::cout << "Request::parseHeadersHost()" << std::endl;
-	std::cout << "headers['host']: " << value <<std::endl;
+	// std::cout << "Request::parseHeadersHost()" << std::endl;
+	// std::cout << "headers['host']: " << value <<std::endl;
 
 	if (value.empty())
 		throw BadRequest();
@@ -131,7 +131,7 @@ void Request::parseHeadersHost(std::string& value)
 }
 
 void Request::parse_HeaderLine(std::string& line) {
-	std::cout << "Request::parse_HeaderLine" << std::endl;
+	// std::cout << "Request::parse_HeaderLine" << std::endl;
 	if (line.empty())
 		throw BadRequest();
 
@@ -170,7 +170,7 @@ void Request::parse_HeaderLine(std::string& line) {
 // Content-Type: text/plain
 // Content-Length: 11
 void Request::parseHeaders(std::string& line) {
-	std::cout << "Request::parseHeaders()" << std::endl;
+	// std::cout << "Request::parseHeaders()" << std::endl;
 	
 	std::string cur_line;
 	size_t pos_start = 0;

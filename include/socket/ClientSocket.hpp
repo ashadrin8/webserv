@@ -9,6 +9,8 @@
 #include <string>
 #include <memory> //for unique_ptr
 
+#define CLIENT_MAX_BODY_SIZE (1024*1024)
+
 enum ClientSocketState {
 	READING_REQUEST,
 	WAITING_FOR_CGI,
@@ -44,6 +46,8 @@ class ClientSocket : public Socket
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
 		bool request_complete();
+		bool is_chunked();
+		void decode_chunked();
 
 		void print_server_names(const std::vector<std::string>& server_names);
 		void print_client_socket_config();

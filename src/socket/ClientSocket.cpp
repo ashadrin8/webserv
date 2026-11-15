@@ -4,6 +4,7 @@
 #include <Response.hpp>
 #include <cerrno>
 #include <cstring>
+#include <string>
 #include "HttpException.hpp"
 #include "RequestHandling.hpp"
 #include "Cgi.hpp"
@@ -71,8 +72,27 @@ bool ClientSocket::request_complete()
 	size_t body_start = header_end + 4;//\r\n\r\n
 	std::string headers = _requestBuffer.substr(0, header_end);
 	size_t content_length = get_content_length(headers);
-
+	if (content_length > CLIENT_MAX_BODY_SIZE) {
+		response.BadResponse(413); //payload too large
+		return true;
+	}
+	if (is_chunked())
+		return (_requestBuffer.compare(_requestBuffer.size() - 5, 5, "0\r\n\r\n") == 0);
 	return (_requestBuffer.size() >= body_start + content_length);
+}
+
+bool ClientSocket::is_chunked() {
+	if (request.chunked)
+		return true;
+	size_t headers_end = _requestBuffer.find("\r\n\r\n");
+	if (headers_end == std::string::npos)
+		return false;
+	size_t chunks = _requestBuffer.substr(0, headers_end).find("Transfer-Encoding: chunked");
+	if (chunks != std::string::npos) {
+		request.chunked = true;
+		return true;
+	}
+	return false;
 }
 
 void ClientSocket::handle_events(WebServer& server, short revents)
@@ -157,6 +177,32 @@ void ClientSocket::handle_read(WebServer& server)
 		handle_recv_error(server);
 }
 
+void ClientSocket::decode_chunked() {
+	size_t headers_end = _requestBuffer.find("\r\n\r\n") + 4;
+	std::string body = _requestBuffer.substr(headers_end);
+	std::string new_body;
+	size_t prev_sep = 0;
+	int total_length = 0;
+	while (1) {
+		size_t sep = body.substr(prev_sep).find("\r\n");
+		if (sep == std::string::npos)
+			break;
+		std::string number = body.substr(prev_sep, sep);
+		int size = std::stoi(number.c_str(), NULL, 16);
+		if (size == 0)
+			break;
+		total_length += size;
+		if (total_length > CLIENT_MAX_BODY_SIZE) {
+			response.BadResponse(413); //payload too large
+			return;
+		}
+		std::string body_part = body.substr(prev_sep + sep + 2, size);
+		new_body.append(body_part);
+		prev_sep += sep + 2 + size + 2;
+	}
+	_requestBuffer = _requestBuffer.substr(0, headers_end) + new_body;
+}
+
 void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server) {
 		_requestBuffer.append(buffer, bytes);
 		std::cout << "Recieved " << bytes << " bytes from fd: " << _fd << std::endl;
@@ -166,9 +212,18 @@ void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebSer
 		{
 			if (!request_complete())
 				return;
+			if (request.chunked)
+			decode_chunked();
+			if (response.error) {
+				reading_done(server);
+				return;
+			}
 			request.parse(_requestBuffer);
 			request.print();
 			route = processRoute(_configs, request);
+			size_t content_length = std::strtoul(request.headers["content-length"].c_str(), NULL, 10);
+			if (route.config->client_max_body_size < content_length)
+				response.BadResponse(413); //payload too large
 			print_route(route);
 			response = handleRequest(request, response, route, _configs);
 			if (route.type == CGI) {

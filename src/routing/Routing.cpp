@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/13 20:37:41 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/15 16:43:15 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,9 +39,12 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	checkingMethods(request, route);
 	decidingType(route);
 	std::string path = route.filesystemPath;
-	if (route.hasIndex)
-		// path = path + route.config->index;
-		path = path + "/" + route.config->index;
+	if (route.hasIndex) {
+		if (route.location_config == nullptr)
+			path = path + "/" + route.config->index;
+		else
+			path = path + "/" + route.location_config->index;
+	}
 	if (route.type == RETURN_)
 		return route; //don't need to check for the path then
 	if (!valid_path(path, route, request)) {
@@ -169,7 +172,7 @@ void decidingType (Route& route) {
 				route.autoindexOn = true;
 			}
 			else 
-				route.errorCode = 403; //forbidden (no access to dir listing)
+				route.errorCode = 404; //listing not found
 		}
 		if (S_ISREG(info.st_mode)) {
 			if (route.config->cgi == true || route.location_config->cgi == true)

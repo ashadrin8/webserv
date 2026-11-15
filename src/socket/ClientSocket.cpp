@@ -110,6 +110,8 @@ void ClientSocket::handle_write(WebServer& server)
 			//KEEP ALIVE
 			if (!_keepAlive)
 			{
+				std::cout << "Closing non-persistent client FD: "
+              	<< _fd << std::endl;
 				server.remove_socket_by_fd(_fd);
 				return;
 			}
@@ -118,6 +120,7 @@ void ClientSocket::handle_write(WebServer& server)
 									// the same socket connection
 			
 			state = READING_REQUEST;
+			_idleSince = std::chrono::steady_clock::now();//time since last transmission in
 			server.update_events(_fd, POLLIN);
 			if (!_requestBuffer.empty())
 				process_buffered_request(server);
@@ -286,17 +289,30 @@ void ClientSocket::reading_done(WebServer& server) {
 	server.update_events(_fd, POLLOUT);
 }
 
-
+//resets current request structures in the ClientSocket (CGI, request, response, route) so they can be reused
 void ClientSocket::clear_current_request()
 {
-	//TODO: CGI?
+	//TODO: clear CGI??
 
 	request = Request();
 	response = Response();
 	route = Route();
 }
+//checks if a keep-alive socket that is in reading mode and not empty is idle for more than X seconds
+bool ClientSocket::is_idle() const
+{
+	if (!_keepAlive)
+		return false;
 
+	if (state != READING_REQUEST)
+		return false;
 
+	//if not empty - part of the next request still not processed
+	if (!_requestBuffer.empty())
+		return false;	
+
+	return (std::chrono::steady_clock::now() - _idleSince >= std::chrono::seconds(10));
+}
 
 
 
@@ -336,4 +352,3 @@ void ClientSocket::print_server_names(const std::vector<std::string>& server_nam
 	}
 	std::cout << std::endl;
 }
-

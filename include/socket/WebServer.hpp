@@ -8,6 +8,7 @@
 
 class Socket; //forward declaration
 class ListeningSocket;
+class ClientSocket;
 
 class WebServer
 {
@@ -32,6 +33,7 @@ class WebServer
 		void remove_socket_by_fd(int fd);
 
 		void printListeners() const;
+		void check_idle();
 		Config& getConfig();
 };
 

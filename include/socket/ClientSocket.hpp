@@ -8,6 +8,7 @@
 #include "Response.hpp"
 #include <string>
 #include <memory> //for unique_ptr
+#include <chrono> //
 
 enum ClientSocketState {
 	READING_REQUEST,
@@ -27,6 +28,7 @@ class ClientSocket : public Socket
 
 		void handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server);
 		void handle_recv_error(WebServer& server);
+		std::chrono::steady_clock::time_point _idleSince;
 
 	public:
 		ClientSocketState state;
@@ -56,6 +58,7 @@ class ClientSocket : public Socket
 		void set_keepAlive(const Request& request);
 		void process_buffered_request(WebServer& server);
 		void clear_current_request();
+		bool is_idle() const;
 
 
 		std::vector<const ServerConfig*> getConfigs() const

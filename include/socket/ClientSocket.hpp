@@ -54,6 +54,9 @@ class ClientSocket : public Socket
 		void reading_done(WebServer& server);
 		
 		void set_keepAlive(const Request& request);
+		void process_buffered_request(WebServer& server);
+		void clear_current_request();
+
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

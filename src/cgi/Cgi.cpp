@@ -10,9 +10,9 @@
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response)
 			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, status(CGI_NOT_STARTED), total_written(0) { 
-				//-1 for easier checkups
-	
+			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, status(CGI_NOT_STARTED),
+			read_status(WORKING), write_status(WORKING),  total_written(0) { 
+			//-1 for easier checkups
 	// response.error = false; //for testing
 	// response.status = 0;
 	// response.reason.clear();

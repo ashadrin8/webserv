@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/09/19 17:17:25 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/16 21:38:59 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -52,7 +52,10 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 
 bool valid_path(std::string& path, Route& route, Request& request);
 void checkingMethods(Request& request, Route& route);
+
 void decidingType (Route& route);
 void decidingNoLocationType(Route& route);
+
+bool extension_is_registered(Route& route);
 
 void print_route(const Route& route);

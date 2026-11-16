@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/16 20:28:25 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/16 21:38:20 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -176,7 +176,7 @@ void decidingType (Route& route) {
 				route.errorCode = 404; //listing not found
 		}
 		if (S_ISREG(info.st_mode)) {
-			if (route.config->cgi == true || route.location_config->cgi == true)
+			if ((route.config->cgi == true || route.location_config->cgi == true) && extension_is_registered(route))
 				route.type = CGI;
 			else
 			{
@@ -184,6 +184,18 @@ void decidingType (Route& route) {
 			}
 		}
 	}
+}
+
+bool extension_is_registered(Route& route) {
+	size_t dot = route.filename.find_last_of('.');
+	if (dot == std::string::npos)
+		return false;
+	std::string extension = route.filename.substr(dot);
+
+	auto it = route.config->cgi_interpreters.find(extension);
+	if (it != route.config->cgi_interpreters.end())
+		return true;
+	return false;
 }
 
 void checkingMethods(Request& request, Route& route) {

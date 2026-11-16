@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   RequestHandling.hpp                                :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:06:02 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/13 20:24:32 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/16 20:08:36 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,8 +23,7 @@
 # include <ctime> //for naming a file with a time() timestamp
 # include "WebServer.hpp"
 
-Response handleRequest(Request& request, Response& response, Route& route,
-	const std::vector<const ServerConfig*>& client_socket_configs);
+Response handleRequest(Request& request, Response& response, Route& route);
 void handleGet(Response& response, const std::string& path);
 void handlePost(Response& response, Route& route, Request& request);
 std::string choose_extension(Request& request);

@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/15 16:43:15 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/16 20:28:25 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,6 +34,7 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	if (route.location_config != nullptr) {
 		std::string filesystem = request.path.substr(route.location_config->path.size());
 		route.filesystemPath = route.location_config->root + filesystem;
+		std::cout << "SELECTED LOCATION: " << route.location_config->path << std::endl;
 	}
 	
 	checkingMethods(request, route);

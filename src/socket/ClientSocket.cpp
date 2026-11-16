@@ -81,6 +81,13 @@ bool ClientSocket::request_complete()
 	return (_requestBuffer.size() >= body_start + content_length);
 }
 
+bool ClientSocket::headers_complete() {
+	std::string::size_type header_end = _requestBuffer.find("\r\n\r\n");
+	if (header_end == std::string::npos)
+		return false;
+	return true;
+}
+
 bool ClientSocket::is_chunked() {
 	if (request.chunked)
 		return true;
@@ -192,7 +199,7 @@ void ClientSocket::decode_chunked() {
 		if (size == 0)
 			break;
 		total_length += size;
-		if (total_length > CLIENT_MAX_BODY_SIZE) {
+		if (total_length > CLIENT_TESTING_BODY_SIZE) {
 			response.BadResponse(413); //payload too large
 			return;
 		}
@@ -207,9 +214,31 @@ void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebSer
 		_requestBuffer.append(buffer, bytes);
 		std::cout << "Recieved " << bytes << " bytes from fd: " << _fd << std::endl;
 		std::cout << "Current Requestsize: " << _requestBuffer.size() << std::endl;
-		
+
 		try
 		{
+			if (!headers_complete())
+				return;
+			if (!headers_analyzed) {
+				request.parse_head(_requestBuffer);
+				request.print();
+
+				route = processRoute(_configs, request);
+				if (route.errorCode != 0) {
+					response.BadResponse(route.errorCode);
+					reading_done(server);
+					return;
+				}
+				print_route(route);
+
+				size_t content_length = std::strtoul(request.headers["content-length"].c_str(), NULL, 10);
+				if (route.config->client_max_body_size < content_length) {
+					response.BadResponse(413); //payload too large
+					reading_done(server);
+					return;
+				}
+				headers_analyzed = true;
+			}
 			if (!request_complete())
 				return;
 			if (request.chunked)
@@ -218,14 +247,9 @@ void ClientSocket::handle_recv_success(const char* buffer, ssize_t bytes, WebSer
 				reading_done(server);
 				return;
 			}
-			request.parse(_requestBuffer);
-			request.print();
-			route = processRoute(_configs, request);
-			size_t content_length = std::strtoul(request.headers["content-length"].c_str(), NULL, 10);
-			if (route.config->client_max_body_size < content_length)
-				response.BadResponse(413); //payload too large
-			print_route(route);
-			response = handleRequest(request, response, route, _configs);
+
+			request.full_string = _requestBuffer;
+			response = handleRequest(request, response, route);
 			if (route.type == CGI) {
 				reading_cgi(server);
 				return;
@@ -267,6 +291,11 @@ void ClientSocket::reading_cgi(WebServer& server) {
 
 void ClientSocket::reading_done(WebServer& server) {
 	_responseBuffer = response.buildMeABuffer();
+
+	std::cout << "RESPONSE STATUS: " << response.status << std::endl;
+    std::cout << "RESPONSE HEADERS/BODY:\n"
+              << _responseBuffer << std::endl;
+
 	_bytesSent = 0;
 	state = WRITING_RESPONSE;
 	server.update_events(_fd, POLLOUT);
@@ -315,4 +344,3 @@ void ClientSocket::print_server_names(const std::vector<std::string>& server_nam
 	}
 	std::cout << std::endl;
 }
-

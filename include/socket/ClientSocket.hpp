@@ -10,6 +10,7 @@
 #include <memory> //for unique_ptr
 
 #define CLIENT_MAX_BODY_SIZE (1024*1024)
+#define CLIENT_TESTING_BODY_SIZE (1000)
 
 enum ClientSocketState {
 	READING_REQUEST,
@@ -45,6 +46,9 @@ class ClientSocket : public Socket
 		~ClientSocket();
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
+
+		bool headers_complete();
+		bool headers_analyzed = false;
 		bool request_complete();
 		bool is_chunked();
 		void decode_chunked();

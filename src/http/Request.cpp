@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/15 21:21:45 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/16 20:05:52 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,23 +16,20 @@
 //\r - carriage return
 //headers, even if single line, must have a separate /r/n at the end
 ///n/n is not idiomatic but sometimes gets acceptd
-void Request::parse(const std::string& request) {
+void Request::parse_head(const std::string& request) {
 	// std::cout << "Request::parse()" << std::endl;
-
+	
 	size_t first_end = request.find("\r\n");
 	if (first_end == std::string::npos)
 		throw BadRequest();
 	std::string request_line = request.substr(0, first_end);
 	parseRequestLine(request_line);
 
-	size_t headers_end = request.find("\r\n\r\n");
+	headers_end = request.find("\r\n\r\n");
 	if (headers_end == std::string::npos)
 		throw BadRequest();
 	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
 	parseHeaders(headers);
-
-	std::string body = request.substr(headers_end + 4);
-	parseBody(body);
 }
 
 // GET /index.html HTTP/1.1 ----- method, path, version
@@ -226,7 +223,8 @@ int Request::parsePort(const std::string& portString)
 //  my Mio!\r\n
 // 0\r\n
 // \r\n
-void Request::parseBody(std::string& line) {
+void Request::parseBody() {
+	std::string body_string = full_string.substr(headers_end + 4);
 	// if (headers["transfer-encoding"] == "chunked") {
 	// 	size_t chunk_size = 0;
 	// 	std::string number;
@@ -245,7 +243,7 @@ void Request::parseBody(std::string& line) {
 	// 	}
 	// }
 	// else
-		body = line;
+		body = body_string;
 }
 
 void Request::print() {
@@ -282,6 +280,24 @@ void Request::clear() {
 	version.clear();
 	headers.clear();
 	body.clear();
+}
+
+void Request::parse(const std::string& request) {
+	// std::cout << "Request::parse()" << std::endl;
+
+	size_t first_end = request.find("\r\n");
+	if (first_end == std::string::npos)
+		throw BadRequest();
+	std::string request_line = request.substr(0, first_end);
+	parseRequestLine(request_line);
+
+	size_t headers_end = request.find("\r\n\r\n");
+	if (headers_end == std::string::npos)
+		throw BadRequest();
+	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
+	parseHeaders(headers);
+
+	body = request.substr(headers_end + 4);
 }
 
 void Request::test() {

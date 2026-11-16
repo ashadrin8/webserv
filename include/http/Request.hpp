@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/15 20:07:28 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/16 20:04:54 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,9 +39,13 @@ class Request {
 		
 		//can be text, json, binary music, etc. - not necessarily comes in one piece
 		std::string body;
+		std::string full_string;
+		size_t headers_end;
 
-		void parse(const std::string& request);
+		void parse_head(const std::string& request);
+		void parseBody();
 
+		void parse(const std::string& request);//for testing
 		void test();
 		void print();
 		void clear();
@@ -66,11 +70,5 @@ class Request {
 		
 		void parseHeadersHost(std::string& value);
 		int parsePort(const std::string& portString);
-
-		void parseBody(std::string& body);
-
-		
-
-		
 
 };

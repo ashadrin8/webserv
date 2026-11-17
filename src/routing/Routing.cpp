@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/16 21:38:20 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/17 14:03:31 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 // is on, or whether it should fail.
 #include "Routing.hpp"
 #include "HttpException.hpp"
+#include <regex>
 
 Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request) {
 	Route route;
@@ -32,7 +33,11 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 		route.filesystemPath = route.config->root + request.path;
 
 	if (route.location_config != nullptr) {
-		std::string filesystem = request.path.substr(route.location_config->path.size());
+		std::string filesystem;
+		if (route.location_config->is_regex)
+			filesystem = request.path;
+		else
+			filesystem = request.path.substr(route.location_config->path.size());
 		route.filesystemPath = route.location_config->root + filesystem;
 		std::cout << "SELECTED LOCATION: " << route.location_config->path << std::endl;
 	}
@@ -228,12 +233,18 @@ void checkingMethods(Request& request, Route& route) {
 		route.errorCode = 405; //method not allowed
 }
 
+bool request_path_matches_regex(std::string& request_path, std::string pattern) {
+	return std::regex_search(request_path, std::regex(pattern));
+}
+
 const LocationConfig* findLocation(const ServerConfig* server, Request& request) {
 
 	auto chosen = server->locations.end();
 
 	for (auto it = server->locations.begin();
 		it != server->locations.end(); ++it) {
+		if (it->is_regex)
+			continue;
 		int compare_result = request.path.compare(0, it->path.size(), it->path);
 
 		//what if request: snakes3/billiard, location in config: snakes?
@@ -248,6 +259,14 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 			chosen_size = chosen->path.size();
 		if (compare_result == 0 && it->path.size() > chosen_size)
 			chosen = it;
+	}
+
+	for (auto it = server->locations.begin();
+		it != server->locations.end(); ++it) {
+		if (it->is_regex && request_path_matches_regex(request.path, it->path)) {
+			chosen = it;
+			break;
+		}
 	}
 	if (chosen != server->locations.end())
 		return &*chosen;

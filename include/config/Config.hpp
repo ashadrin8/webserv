@@ -33,6 +33,7 @@ struct ReturnConfig {
 };
 
 struct LocationConfig {
+	bool						is_regex = false;
 	std::string					path;
 	std::string					root;
 	std::vector<std::string>	methods;	

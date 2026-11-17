@@ -145,7 +145,8 @@ class Parser
 
 		
 // LOCATION
-		std::string			validateURI(const Token& token) const;
+		std::string			validateURI(const Token& token);
+		void				validateRegexURI(const Token& token, LocationConfig& location);
 		
 		std::vector<std::string> parseMethodsDirective();
 		std::vector<std::string> parseMethods(const std::vector<Token>& method_tokens);

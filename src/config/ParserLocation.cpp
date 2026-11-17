@@ -1,6 +1,7 @@
 #include "Parser.hpp"
 #include <algorithm>
 #include <arpa/inet.h>
+#include <regex> //for checking the validity of regex patterns
 
 
 // 
@@ -12,7 +13,10 @@ ParsedLocation Parser::parseLocation()
 	Token token = consumeWordToken();
 	ParsedLocation location;
 	location.declaration_line = token._line;
-	location.config.path = validateURI(token);
+
+	validateRegexURI(token, location.config);
+	if (location.config.path.empty())
+		location.config.path = validateURI(token);
 	std::cout << "LOCATION PARSING RESULT" << location.config.path << std::endl;
 
 	expect("{");
@@ -86,11 +90,30 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 
 }
 
-std::string Parser::validateURI(const Token& token) const
+void Parser::validateRegexURI(const Token& token, LocationConfig& location) {
+	std::string possible_path;
+	if (token._value == "~") {
+		location.is_regex = true;
+		Token new_token = consumeWordToken();
+		possible_path = new_token._value;
+		if (possible_path.empty())
+			throw ConfigException("Empty regex pattern", new_token._line);
+		try {
+			std::regex patern(possible_path);
+		}
+		catch(const std::regex_error& e) {
+			throw ConfigException("Invalid regex pattern", new_token._line);
+		}	
+		location.path = possible_path;
+	}
+}
+
+std::string Parser::validateURI(const Token& token)
 {
 	std::string path = token._value;
 	if (path.empty())
 		throw ConfigException("Empty URI path", token._line);
+	
 	else if(path[0] != '/')
 		throw ConfigException("Invalid URI path", "/...", token._line);
 	return path;

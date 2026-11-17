@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:28 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/16 20:04:54 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/17 23:30:06 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,6 +44,8 @@ class Request {
 
 		void parse_head(const std::string& request);
 		void parseBody();
+
+		std::string methodToString(Method M);
 
 		void parse(const std::string& request);//for testing
 		void test();

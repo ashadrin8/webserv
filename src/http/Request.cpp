@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/16 20:05:52 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/17 23:30:59 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -61,6 +61,14 @@ void Request::parseRequestLine(std::string& request_line) {
 		method = UNKNOWN;
 }
 
+std::string Request::methodToString(Method m) {
+	switch (m) {
+		case GET:    return "GET";
+		case POST:   return "POST";
+		case DELETE: return "DELETE";
+		default:     return "UNKNOWN";
+	}
+}
 
 // Checks for duplicate entries in the headers map
 // can parse the value of the entry for special cases

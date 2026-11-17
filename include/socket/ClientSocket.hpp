@@ -9,7 +9,9 @@
 #include <string>
 #include <memory> //for unique_ptr
 
-#define CLIENT_MAX_BODY_SIZE (1024*1024)
+
+#define CLIENT_MAX_BODY_SIZE (200000000)
+// #define CLIENT_MAX_BODY_SIZE (1024*1024)
 #define CLIENT_TESTING_BODY_SIZE (1000)
 
 enum ClientSocketState {

@@ -9,8 +9,15 @@
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response)
-			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, status(CGI_NOT_STARTED), total_written(0) { 
+			: route(passed_route), 
+			request(passed_request), 
+			response(passed_response),
+			pipe_to_cgi{-1, -1}, 
+			pipe_from_cgi{-1, -1}, 
+			status(CGI_NOT_STARTED),
+			read_status(WORKING),
+			write_status(WORKING), 
+			total_written(0) { 
 				//-1 for easier checkups
 	
 	// response.error = false; //for testing
@@ -19,11 +26,11 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 	// response.headers.clear();
 	// response.body.clear();
 	
-	auto it = request.headers.find("content-length");
-	if (it != request.headers.end())
-		content_length = std::stoi(it->second);
-	else
-		content_length = request.body.size();
+	// auto it = request.headers.find("content-length");
+	// if (it != request.headers.end())
+	// 	content_length = std::stoi(it->second);
+	// else
+	// 	content_length = request.body.size();
 }
 
 CgiProcessor::~CgiProcessor() {
@@ -64,17 +71,25 @@ void CgiProcessor::wait_for_child() {
 		//0 would mean pausing the process until the child exits
 		//WNOHANG is checking whether the child has exited and returning immediately if it hasn't
 		//pid - child has exited;  0 - child is running;  -1 - error
+	if (child_waiting == 0)
+		return;
 	if (child_waiting == -1) {
 		std::cerr << "Error: child failure in CGI" << std::endl;
 		return cgi_error();
 	}
-	if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
+	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
 		std::cerr << "Error: child failure in CGI" << std::endl;
 		return cgi_error();
 	}
 }
 
 void CgiProcessor::parent_writes() {
+	if (total_written >= static_cast<ssize_t>(content_length)) {
+		close(pipe_to_cgi[1]);
+		pipe_to_cgi[1] = -1;
+		write_status = DONE;
+		return;
+	}
 	int remaining_to_write = content_length - total_written;
 	if (remaining_to_write == 0) {
 		write_status = DONE;
@@ -338,10 +353,12 @@ std::vector<std::string> CgiProcessor::env_table() {
 	std::string query = "QUERY_STRING=" + request.query_string;
 	result.push_back(query);
 	auto it = request.headers.find("content-length");
-	if (it != request.headers.end()) {
-		std::string content_length = "CONTENT_LENGTH=" + it->second;
-		result.push_back(content_length);
-	}
+	std::string content_length;
+	// if (it != request.headers.end())
+	// 	content_length = "CONTENT_LENGTH=" + it->second;
+	// else 
+	// 	content_length = "CONTENT_LENGTH=" + std::to_string(request.body.size());
+	result.push_back("CONTENT_LENGTH=" + std::to_string(request.body.size()));
 	it = request.headers.find("content-type");
 	if (it != request.headers.end()) {
 		std::string content_type = "CONTENT_TYPE=" + it->second;

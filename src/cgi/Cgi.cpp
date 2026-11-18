@@ -6,6 +6,7 @@
 // waitpid()  // <sys/wait.h>
 //pipe - OS-managed little buffer/channel
 #include "Cgi.hpp"
+#include <cstring>
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response)
@@ -74,11 +75,11 @@ void CgiProcessor::wait_for_child() {
 	if (child_waiting == 0)
 		return;
 	if (child_waiting == -1) {
-		std::cerr << "Error: child failure in CGI" << std::endl;
+		std::cerr << "Error: child failure in CGI" << " whatever" << std::endl;
 		return cgi_error();
 	}
 	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
-		std::cerr << "Error: child failure in CGI" << std::endl;
+		std::cerr << "Error: child failure in CGI" << "  signals: " << WTERMSIG(status) << std::endl;
 		return cgi_error();
 	}
 }
@@ -138,8 +139,20 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		}
 		close_pipes(); 
 		//closing all, because 2 are replaced and other 2 child won't use
+		std::cerr << "child: 1 pipes ok" << std::endl;
 
 		std::string executable = route.filesystemPath;
+		std::string interpreter = establish_interpreter(executable);
+		if (interpreter.empty())
+			_exit(1);
+		char* absolute_path = realpath(interpreter.c_str(), NULL);
+		if (absolute_path == NULL) {
+			std::cerr << "CGI: interpreter not found: " << interpreter << std::endl;
+			_exit(1);
+		}
+		interpreter = absolute_path;
+		free(absolute_path);
+
 		size_t last_slash = route.filesystemPath.find_last_of('/');
 		if (last_slash != std::string::npos) {
 			executable = route.filesystemPath.substr(last_slash + 1);
@@ -149,10 +162,8 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 				_exit(1);
 			}
 		}
-		std::string interpreter = establish_interpreter(executable);
-		if (interpreter.empty())
-			_exit(1);
-
+		std::cerr << "child: 2 chdir ok" << std::endl;
+		std::cerr << "child: 3 interpreter=" << interpreter << std::endl;
 		// std::string calculate_path = "/usr/bin/" + interpreter;
 		const char* path = interpreter.c_str();
 		const char *argv[] = {
@@ -163,14 +174,18 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		//argv - command line arguments we would've typed if we were running it manually
 		// char *const *envp = NULL;
 		std::vector<std::string> envp = env_table();
+		std::cerr << "child: 4 env ok (" << envp.size() << " vars)" << std::endl;
 		std::vector<const char*> char_envp;
 		for (size_t i = 0; i < envp.size(); ++i) {
 			char_envp.push_back(envp[i].c_str());
 		}
 		char_envp.push_back(NULL);
+		std::cerr << "CGI child: about to exec " << path << std::endl;
+		std::cerr << "argv: " << interpreter << ", " << executable << std::endl;
 		execve(path, (char *const *)argv, (char *const *)char_envp.data());
 		//if it returns it's a mistake so we react here:
 		std::cerr << "Error: execve for CGI" << std::endl;
+		std::cerr << "execve failed: " << strerror(errno) << " (" << path << ")" << std::endl;
 		_exit(1);
 }
 
@@ -367,13 +382,22 @@ std::vector<std::string> CgiProcessor::env_table() {
 	if (route.config != nullptr) { //this if is just for tester file,
 		//otherwise we always have a server config
 		// std::string server_name = "SERVER_NAME=" + route.config->server_name;//picked the first config
-		std::string server_name = "SERVER_NAME=" + route.config->server_names[0];
+		std::string server_name;
+		if (route.config->server_names.empty())
+			server_name = "SERVER_NAME=localhost";
+		else
+			server_name = "SERVER_NAME=" + route.config->server_names[0];
 		result.push_back(server_name);
 		std::string server_port = "SERVER_PORT=" + std::to_string(route.config->port);
 		result.push_back(server_port);
 	}
 	std::string server_protocol = "SERVER_PROTOCOL=" + request.version;
 	result.push_back(server_protocol);
+
+	result.push_back("PATH_INFO=" + request.path);
+	result.push_back("SCRIPT_NAME=" + request.path);
+	result.push_back("SCRIPT_FILENAME=" + route.filesystemPath);
+	result.push_back("GATEWAY_INTERFACE=CGI/1.1");
 	return result;
 }
 

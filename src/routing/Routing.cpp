@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/13 20:37:41 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/17 23:32:47 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 // is on, or whether it should fail.
 #include "Routing.hpp"
 #include "HttpException.hpp"
+#include <regex>
 
 Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request) {
 	Route route;
@@ -28,20 +29,31 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 		return route;
 	
 	route.location_config = findLocation(route.config, request);
+	route.regex_location = findRegexLocation(route.config, request);
 	if (route.location_config == nullptr)
 		route.filesystemPath = route.config->root + request.path;
 
-	if (route.location_config != nullptr) {
+	else {
 		std::string filesystem = request.path.substr(route.location_config->path.size());
 		route.filesystemPath = route.location_config->root + filesystem;
+		std::cout << "SELECTED LOCATION: " << route.location_config->path << std::endl;
 	}
 	
 	checkingMethods(request, route);
-	decidingType(route);
+	if (route.errorCode != 0)
+		return route;
+		
+	decidingType(route, request);
+	if (route.errorCode != 0)
+		return route;
+		
 	std::string path = route.filesystemPath;
-	if (route.hasIndex)
-		// path = path + route.config->index;
-		path = path + "/" + route.config->index;
+	if (route.hasIndex) {
+		if (route.location_config == nullptr)
+			path = path + "/" + route.config->index;
+		else
+			path = path + "/" + route.location_config->index;
+	}
 	if (route.type == RETURN_)
 		return route; //don't need to check for the path then
 	if (!valid_path(path, route, request)) {
@@ -134,7 +146,7 @@ void decidingNoLocationType(Route& route) {
 	}
 }
 
-void decidingType (Route& route) {
+void decidingType (Route& route, Request& request) {
 	if (route.config->return_dir.enabled) {
 		route.type = RETURN_;
 		route.return_config = &route.config->return_dir;
@@ -169,22 +181,51 @@ void decidingType (Route& route) {
 				route.autoindexOn = true;
 			}
 			else 
-				route.errorCode = 403; //forbidden (no access to dir listing)
+				route.errorCode = 404; //listing not found
 		}
 		if (S_ISREG(info.st_mode)) {
-			if (route.config->cgi == true || route.location_config->cgi == true)
+			if ((route.config->cgi == true || route.location_config->cgi == true) && extension_is_registered(route))
 				route.type = CGI;
+			else if (route.regex_location != nullptr && route.regex_location->cgi == true
+				&& listsMethod(route.regex_location, request.methodToString(request.method)))
+				route.type = CGI; 
 			else
 			{
 				route.type = STATIC_FILE;
 			}
 		}
+		std::cout << "ROUTE DEBUG: base=" << (route.location_config ? route.location_config->path : "none")
+          << " regex=" << (route.regex_location ? route.regex_location->path : "none")
+          << " type=" << route.type << std::endl;
 	}
+}
+
+bool extension_is_registered(Route& route) {
+	size_t dot = route.filename.find_last_of('.');
+	if (dot == std::string::npos)
+		return false;
+	std::string extension = route.filename.substr(dot);
+
+	auto it = route.config->cgi_interpreters.find(extension);
+	if (it != route.config->cgi_interpreters.end())
+		return true;
+	return false;
+}
+
+bool listsMethod(const LocationConfig* location, const std::string method) {
+	if (location == nullptr)
+		return false;
+	for (auto it = location->methods.begin();
+		it != location->methods.end(); ++it) {
+		if (method == *it)
+		return true;
+	}
+	return false;
 }
 
 void checkingMethods(Request& request, Route& route) {
 
-	if (route.location_config == nullptr) {
+	if (route.location_config == nullptr && route.regex_location == nullptr) {
 		route.methodAllowed = true;
 		return;
 	}
@@ -203,13 +244,32 @@ void checkingMethods(Request& request, Route& route) {
 			break;
 	}
 
-	for (auto it = route.location_config->methods.begin();
-			it != route.location_config->methods.end(); ++it) {
-		if (method == *it)
-			route.methodAllowed = true;
-	}
+	if (listsMethod(route.location_config, method) 
+	|| listsMethod(route.regex_location, method))
+		route.methodAllowed = true;
 	if (route.methodAllowed == false)
 		route.errorCode = 405; //method not allowed
+}
+
+bool request_path_matches_regex(std::string& request_path, std::string pattern) {
+	return std::regex_search(request_path, std::regex(pattern));
+}
+
+const LocationConfig* findRegexLocation(const ServerConfig* server, Request& request) {
+	
+	auto chosen = server->locations.end();
+	
+	for (auto it = server->locations.begin();
+		it != server->locations.end(); ++it) {
+		if (it->is_regex && request_path_matches_regex(request.path, it->path)) {
+			chosen = it;
+			break;
+		}
+	}
+	
+	if (chosen != server->locations.end())
+		return &*chosen;
+	return nullptr; //if found nothing
 }
 
 const LocationConfig* findLocation(const ServerConfig* server, Request& request) {
@@ -218,6 +278,8 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 
 	for (auto it = server->locations.begin();
 		it != server->locations.end(); ++it) {
+		if (it->is_regex)
+			continue;
 		int compare_result = request.path.compare(0, it->path.size(), it->path);
 
 		//what if request: snakes3/billiard, location in config: snakes?
@@ -233,6 +295,7 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 		if (compare_result == 0 && it->path.size() > chosen_size)
 			chosen = it;
 	}
+
 	if (chosen != server->locations.end())
 		return &*chosen;
 	return nullptr; //if found nothing

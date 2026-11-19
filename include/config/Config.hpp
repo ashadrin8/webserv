@@ -33,6 +33,7 @@ struct ReturnConfig {
 };
 
 struct LocationConfig {
+	bool						is_regex = false;
 	std::string					path;
 	std::string					root;
 	std::vector<std::string>	methods;	
@@ -74,7 +75,8 @@ struct ServerConfig {
 		root("./public"),
 		index("index.html"),
 		autoindex(false),
-		client_max_body_size(1024*1024),
+		// client_max_body_size(1024*1024),
+		client_max_body_size(200000000), //for the tester
 		cgi(false)
 		//do we also need a return directive here?
 {

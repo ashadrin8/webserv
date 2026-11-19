@@ -6,11 +6,20 @@
 // waitpid()  // <sys/wait.h>
 //pipe - OS-managed little buffer/channel
 #include "Cgi.hpp"
+#include <cstring>
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response)
-			: route(passed_route), request(passed_request), response(passed_response),
-			pipe_to_cgi{-1, -1}, pipe_from_cgi{-1, -1}, status(CGI_NOT_STARTED), total_written(0) { 
+			: route(passed_route), 
+			request(passed_request), 
+			response(passed_response),
+			pipe_to_cgi{-1, -1}, 
+			pipe_from_cgi{-1, -1}, 
+			status(CGI_NOT_STARTED),
+			read_status(WORKING),
+			write_status(WORKING), 
+			total_written(0),
+			content_length(0) { 
 				//-1 for easier checkups
 	
 	// response.error = false; //for testing
@@ -20,8 +29,8 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 	// response.body.clear();
 	
 	auto it = request.headers.find("content-length");
-	if (it != request.headers.end())
-		content_length = std::stoi(it->second);
+	if (it != request.headers.end() && !it->second.empty())
+		content_length = std::stoul(it->second);
 	else
 		content_length = request.body.size();
 }
@@ -64,17 +73,20 @@ void CgiProcessor::wait_for_child() {
 		//0 would mean pausing the process until the child exits
 		//WNOHANG is checking whether the child has exited and returning immediately if it hasn't
 		//pid - child has exited;  0 - child is running;  -1 - error
+	if (child_waiting == 0)
+		return;
 	if (child_waiting == -1) {
 		std::cerr << "Error: child failure in CGI" << std::endl;
 		return cgi_error();
 	}
-	if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
-		std::cerr << "Error: child failure in CGI" << std::endl;
+	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
+		std::cerr << "Error: child failure in CGI" << WTERMSIG(status) << std::endl;
 		return cgi_error();
 	}
 }
 
 void CgiProcessor::parent_writes() {
+
 	int remaining_to_write = content_length - total_written;
 	if (remaining_to_write == 0) {
 		write_status = DONE;
@@ -88,12 +100,20 @@ void CgiProcessor::parent_writes() {
 	bytes_written = write(pipe_to_cgi[1], 
 				request.body.c_str() + total_written, 
 				write_size);
+	
+
 	if (bytes_written == -1) {
 		std::cerr << "Error: write in CGI" << std::endl;
 		write_status = ERROR;
 		return cgi_error();
 	}
 	total_written += bytes_written;
+		if (total_written >= static_cast<int>(request.body.size())) {
+		close(pipe_to_cgi[1]);
+		pipe_to_cgi[1] = -1;
+		write_status = DONE;
+		return;
+	}
 }
 
 void CgiProcessor::parent_reads() {
@@ -125,6 +145,17 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		//closing all, because 2 are replaced and other 2 child won't use
 
 		std::string executable = route.filesystemPath;
+		std::string interpreter = establish_interpreter(executable);
+		if (interpreter.empty())
+			_exit(1);
+		char* absolute_path = realpath(interpreter.c_str(), NULL);
+		if (absolute_path == NULL) {
+			std::cerr << "CGI: interpreter not found: " << interpreter << std::endl;
+			_exit(1);
+		}
+		interpreter = absolute_path;
+		free(absolute_path);
+
 		size_t last_slash = route.filesystemPath.find_last_of('/');
 		if (last_slash != std::string::npos) {
 			executable = route.filesystemPath.substr(last_slash + 1);
@@ -134,9 +165,6 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 				_exit(1);
 			}
 		}
-		std::string interpreter = establish_interpreter(executable);
-		if (interpreter.empty())
-			_exit(1);
 
 		// std::string calculate_path = "/usr/bin/" + interpreter;
 		const char* path = interpreter.c_str();
@@ -153,9 +181,12 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 			char_envp.push_back(envp[i].c_str());
 		}
 		char_envp.push_back(NULL);
+		std::cerr << "CGI child: about to exec " << path << std::endl;
+		std::cerr << "argv: " << interpreter << ", " << executable << std::endl;
 		execve(path, (char *const *)argv, (char *const *)char_envp.data());
 		//if it returns it's a mistake so we react here:
 		std::cerr << "Error: execve for CGI" << std::endl;
+		std::cerr << "execve failed: " << strerror(errno) << " (" << path << ")" << std::endl;
 		_exit(1);
 }
 
@@ -338,10 +369,12 @@ std::vector<std::string> CgiProcessor::env_table() {
 	std::string query = "QUERY_STRING=" + request.query_string;
 	result.push_back(query);
 	auto it = request.headers.find("content-length");
-	if (it != request.headers.end()) {
-		std::string content_length = "CONTENT_LENGTH=" + it->second;
-		result.push_back(content_length);
-	}
+	std::string content_length;
+	// if (it != request.headers.end())
+	// 	content_length = "CONTENT_LENGTH=" + it->second;
+	// else 
+	// 	content_length = "CONTENT_LENGTH=" + std::to_string(request.body.size());
+	result.push_back("CONTENT_LENGTH=" + std::to_string(request.body.size()));
 	it = request.headers.find("content-type");
 	if (it != request.headers.end()) {
 		std::string content_type = "CONTENT_TYPE=" + it->second;
@@ -350,13 +383,24 @@ std::vector<std::string> CgiProcessor::env_table() {
 	if (route.config != nullptr) { //this if is just for tester file,
 		//otherwise we always have a server config
 		// std::string server_name = "SERVER_NAME=" + route.config->server_name;//picked the first config
-		std::string server_name = "SERVER_NAME=" + route.config->server_names[0];
+		std::string server_name;
+		if (route.config->server_names.empty())
+			server_name = "SERVER_NAME=localhost";
+		else
+			server_name = "SERVER_NAME=" + route.config->server_names[0];
 		result.push_back(server_name);
 		std::string server_port = "SERVER_PORT=" + std::to_string(route.config->port);
 		result.push_back(server_port);
 	}
 	std::string server_protocol = "SERVER_PROTOCOL=" + request.version;
 	result.push_back(server_protocol);
+
+	result.push_back("PATH_INFO=" + request.path);
+	// result.push_back("SCRIPT_NAME=" + request.path);
+	result.push_back("SCRIPT_FILENAME=" + route.filesystemPath);
+	result.push_back("GATEWAY_INTERFACE=CGI/1.1");
+	// for (const auto& item : result)
+    // std::cerr << "[" << item << "]" << std::endl;
 	return result;
 }
 

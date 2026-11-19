@@ -15,18 +15,17 @@
 
 
 
-Response handleRequest(Request& request, Response& response, Route& route,
-		const std::vector<const ServerConfig*>& client_socket_configs) {
+Response handleRequest(Request& request, Response& response, Route& route) {
 	response.version = request.version;
 	if (request.method == UNKNOWN) {
 		response.BadResponse(405); //method not allowed
 		return response;
 	}
-	route = processRoute(client_socket_configs, request);
-	if (route.errorCode != 0) {
-		response.BadResponse(route.errorCode);
-		return response;
-	}
+	// route = processRoute(client_socket_configs, request);
+	// if (route.errorCode != 0) {
+	// 	response.BadResponse(route.errorCode);
+	// 	return response;
+	// }
 	response.error_pages = &route.config->error_pages;
 	if (route.type == RETURN_) {
 		processReturn(response, route);

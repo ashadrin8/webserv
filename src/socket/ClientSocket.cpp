@@ -210,9 +210,10 @@ void ClientSocket::decode_chunked()
 		}
 		// std::string body_part = body.substr(prev_sep + sep + 2, size);
 		new_body.append(body, sep + 2, size);
-		prev_sep += sep + 2 + size + 2;
+		prev_sep = sep + 2 + size + 2;
 	}
 	_requestBuffer = _requestBuffer.substr(0, headers_end) + new_body;
+	std::cerr << "DECODED body bytes: " << new_body.size() << std::endl;
 }
 
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)
@@ -289,6 +290,7 @@ void ClientSocket::reading_cgi(WebServer &server)
 {
 	state = WAITING_FOR_CGI;
 	cgi = std::make_unique<CgiProcessor>(route, request, response);
+	std::cerr << "REQUEST body bytes: " << request.body.size() << std::endl;
 	cgi->process_cgi();
 	if (response.error == true)
 		response.BadResponse(response.status);
@@ -307,9 +309,9 @@ void ClientSocket::reading_done(WebServer &server)
 {
 	_responseBuffer = response.buildMeABuffer();
 
-	// std::cout << "RESPONSE STATUS: " << response.status << std::endl;
-	// std::cout << "RESPONSE HEADERS/BODY:\n"
-	// 		  << _responseBuffer << std::endl;
+	std::cout << "RESPONSE STATUS: " << response.status << std::endl;
+	std::cout << "RESPONSE HEADERS/BODY:\n"
+			  << _responseBuffer << std::endl;
 
 	_bytesSent = 0;
 	state = WRITING_RESPONSE;

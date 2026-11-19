@@ -18,7 +18,8 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 			status(CGI_NOT_STARTED),
 			read_status(WORKING),
 			write_status(WORKING), 
-			total_written(0) { 
+			total_written(0),
+			content_length(0) { 
 				//-1 for easier checkups
 	
 	// response.error = false; //for testing
@@ -27,11 +28,11 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 	// response.headers.clear();
 	// response.body.clear();
 	
-	// auto it = request.headers.find("content-length");
-	// if (it != request.headers.end())
-	// 	content_length = std::stoi(it->second);
-	// else
-	// 	content_length = request.body.size();
+	auto it = request.headers.find("content-length");
+	if (it != request.headers.end() && !it->second.empty())
+		content_length = std::stoul(it->second);
+	else
+		content_length = request.body.size();
 }
 
 CgiProcessor::~CgiProcessor() {
@@ -85,12 +86,12 @@ void CgiProcessor::wait_for_child() {
 }
 
 void CgiProcessor::parent_writes() {
-	if (total_written >= static_cast<ssize_t>(content_length)) {
-		close(pipe_to_cgi[1]);
-		pipe_to_cgi[1] = -1;
-		write_status = DONE;
-		return;
-	}
+
+	 std::cerr << "parent_writes: content_length=" << content_length
+              << " total_written=" << total_written
+              << " body_size=" << request.body.size() << std::endl;
+
+
 	int remaining_to_write = content_length - total_written;
 	if (remaining_to_write == 0) {
 		write_status = DONE;
@@ -104,18 +105,30 @@ void CgiProcessor::parent_writes() {
 	bytes_written = write(pipe_to_cgi[1], 
 				request.body.c_str() + total_written, 
 				write_size);
+	
+	std::cerr << "CGI wrote " << bytes_written
+          << " bytes, total " << total_written
+          << "/" << content_length << std::endl;
+
 	if (bytes_written == -1) {
 		std::cerr << "Error: write in CGI" << std::endl;
 		write_status = ERROR;
 		return cgi_error();
 	}
 	total_written += bytes_written;
+		if (total_written >= static_cast<int>(request.body.size())) {
+		close(pipe_to_cgi[1]);
+		pipe_to_cgi[1] = -1;
+		write_status = DONE;
+		return;
+	}
 }
 
 void CgiProcessor::parent_reads() {
 	char buffer[READ_WRITE_BUFFER_SIZE];
 	ssize_t bytes_read = 0; //ssize_t - special type for results of read and write
 	bytes_read = read(pipe_from_cgi[0], buffer, sizeof(buffer));
+	std::cerr << "CGI read: " << bytes_read << " bytes, read_status=" << read_status << std::endl;
 	if (bytes_read == -1) {
 		std::cerr << "Error: read in CGI" << std::endl;
 		read_status = ERROR;
@@ -395,9 +408,11 @@ std::vector<std::string> CgiProcessor::env_table() {
 	result.push_back(server_protocol);
 
 	result.push_back("PATH_INFO=" + request.path);
-	result.push_back("SCRIPT_NAME=" + request.path);
+	// result.push_back("SCRIPT_NAME=" + request.path);
 	result.push_back("SCRIPT_FILENAME=" + route.filesystemPath);
 	result.push_back("GATEWAY_INTERFACE=CGI/1.1");
+	// for (const auto& item : result)
+    // std::cerr << "[" << item << "]" << std::endl;
 	return result;
 }
 

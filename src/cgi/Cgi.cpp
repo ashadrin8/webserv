@@ -76,21 +76,16 @@ void CgiProcessor::wait_for_child() {
 	if (child_waiting == 0)
 		return;
 	if (child_waiting == -1) {
-		std::cerr << "Error: child failure in CGI" << " whatever" << std::endl;
+		std::cerr << "Error: child failure in CGI" << std::endl;
 		return cgi_error();
 	}
 	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
-		std::cerr << "Error: child failure in CGI" << "  signals: " << WTERMSIG(status) << std::endl;
+		std::cerr << "Error: child failure in CGI" << WTERMSIG(status) << std::endl;
 		return cgi_error();
 	}
 }
 
 void CgiProcessor::parent_writes() {
-
-	 std::cerr << "parent_writes: content_length=" << content_length
-              << " total_written=" << total_written
-              << " body_size=" << request.body.size() << std::endl;
-
 
 	int remaining_to_write = content_length - total_written;
 	if (remaining_to_write == 0) {
@@ -106,9 +101,6 @@ void CgiProcessor::parent_writes() {
 				request.body.c_str() + total_written, 
 				write_size);
 	
-	std::cerr << "CGI wrote " << bytes_written
-          << " bytes, total " << total_written
-          << "/" << content_length << std::endl;
 
 	if (bytes_written == -1) {
 		std::cerr << "Error: write in CGI" << std::endl;
@@ -128,7 +120,6 @@ void CgiProcessor::parent_reads() {
 	char buffer[READ_WRITE_BUFFER_SIZE];
 	ssize_t bytes_read = 0; //ssize_t - special type for results of read and write
 	bytes_read = read(pipe_from_cgi[0], buffer, sizeof(buffer));
-	std::cerr << "CGI read: " << bytes_read << " bytes, read_status=" << read_status << std::endl;
 	if (bytes_read == -1) {
 		std::cerr << "Error: read in CGI" << std::endl;
 		read_status = ERROR;
@@ -152,7 +143,6 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		}
 		close_pipes(); 
 		//closing all, because 2 are replaced and other 2 child won't use
-		std::cerr << "child: 1 pipes ok" << std::endl;
 
 		std::string executable = route.filesystemPath;
 		std::string interpreter = establish_interpreter(executable);
@@ -175,8 +165,7 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 				_exit(1);
 			}
 		}
-		std::cerr << "child: 2 chdir ok" << std::endl;
-		std::cerr << "child: 3 interpreter=" << interpreter << std::endl;
+
 		// std::string calculate_path = "/usr/bin/" + interpreter;
 		const char* path = interpreter.c_str();
 		const char *argv[] = {
@@ -187,7 +176,6 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		//argv - command line arguments we would've typed if we were running it manually
 		// char *const *envp = NULL;
 		std::vector<std::string> envp = env_table();
-		std::cerr << "child: 4 env ok (" << envp.size() << " vars)" << std::endl;
 		std::vector<const char*> char_envp;
 		for (size_t i = 0; i < envp.size(); ++i) {
 			char_envp.push_back(envp[i].c_str());

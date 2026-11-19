@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/11 23:19:32 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/19 13:33:07 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/19 14:37:56 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,9 +24,6 @@ CgiPipe::CgiPipe(int fd, CgiPipeDirection pipe_direction,
 
 //remove_socket_by_fd()
 void CgiPipe::handle_events(WebServer& server, short revents) {
-	std::cerr << "CGI pipe fd=" << _fd
-              << " direction=" << direction
-              << " revents=" << revents << std::endl;
 	
 	if (direction == TO_CGI && (revents & (POLLERR | POLLHUP | POLLNVAL)))
 	{

@@ -136,7 +136,10 @@ void ClientSocket::handle_write(WebServer &server)
 
 		if (_bytesSent >= _responseBuffer.size())
 		{
-			std::cout << "Sent " << _bytesSent << " bytes to fd: " << _fd << std::endl;
+			std::cerr << "RESPONSE COMPLETED fd=" << _fd
+          << " sent=" << _bytesSent
+          << " of=" << _responseBuffer.size() << std::endl;
+
 			_responseBuffer.clear();
 			_bytesSent = 0;
 			server.remove_socket_by_fd(_fd);
@@ -228,6 +231,8 @@ void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebSer
 			return;
 		if (!headers_analyzed)
 		{
+			std::cerr << "TEST REQUEST PATH=" << request.path
+          << " body=" << request.body.size() << std::endl;
 			request.parse_head(_requestBuffer);
 			// request.print();
 
@@ -311,7 +316,7 @@ void ClientSocket::reading_done(WebServer &server)
 
 	std::cout << "RESPONSE STATUS: " << response.status << std::endl;
 	std::cout << "RESPONSE HEADERS/BODY:\n"
-			  << _responseBuffer << std::endl;
+			  << _responseBuffer.substr(0,300) << std::endl;
 
 	_bytesSent = 0;
 	state = WRITING_RESPONSE;

@@ -1,6 +1,7 @@
 #include "WebServer.hpp"
 #include "Socket.hpp"
 #include "ListeningSocket.hpp"
+#include "ClientSocket.hpp"
 #include <stdexcept>
 #include <netdb.h>
 #include <sys/types.h>
@@ -144,24 +145,53 @@ void WebServer::run()
 {
 	while (true)
 	{
-		int ready = poll(_fds.data(), _fds.size(), -1);
+		int ready = poll(_fds.data(), _fds.size(), 1000);//wakes up 1x per second; -1 waits indefinitely
 		if (ready < 0)
 			throw std::runtime_error("poll failed");
-		for (size_t i = 0; i < _fds.size();)
-		{
-			short revents = _fds[i].revents;
 
-			if (revents & (POLLERR | POLLNVAL))
-			{
-				remove_socket(i);
-				continue;// skip i++, old index is now a new socket
-			}
-			_sockets[i]->handle_events(*this, revents);
-			i++;
+		//snapshot
+		std::vector<std::pair<int, short>> events;
+		for (size_t i = 0; i < _fds.size(); ++i)
+		{
+			if (_fds[i].revents != 0)
+				events.push_back({_fds[i].fd, _fds[i].revents});
 		}
+
+		for (const auto& event : events)
+		{
+			int fd = event.first;
+			short revents = event.second;
+			
+			for (size_t i = 0; i < _fds.size(); ++i)
+			{
+				if(_fds[i].fd != fd)
+					continue;
+
+				if (revents & (POLLERR | POLLNVAL))
+					remove_socket(i);
+				else
+					_sockets[i]->handle_events(*this, revents);
+				break;
+		}
+	}
+		check_idle();
 	}
 }
 
+void WebServer::check_idle()
+{
+	for (size_t i = 0; i < _sockets.size(); )
+	{
+		ClientSocket* client = dynamic_cast<ClientSocket*>(_sockets[i]);
+		if (client && client->is_idle())
+		{
+			std::cout << "closing idle client:" << client->getFd() << std::endl;
+			remove_socket(i);
+			continue;
+		}
+		++i;
+	}
+}
 
 Config& WebServer::getConfig()
 {

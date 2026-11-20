@@ -13,6 +13,7 @@
 #define CLIENT_MAX_BODY_SIZE (200000000)
 // #define CLIENT_MAX_BODY_SIZE (1024*1024)
 #define CLIENT_TESTING_BODY_SIZE (1000)
+#include <chrono> //
 
 enum ClientSocketState {
 	READING_REQUEST,
@@ -32,6 +33,7 @@ class ClientSocket : public Socket
 
 		void handle_recv_success(const char* buffer, ssize_t bytes, WebServer& server);
 		void handle_recv_error(WebServer& server);
+		std::chrono::steady_clock::time_point _idleSince;
 
 	public:
 		ClientSocketState state;
@@ -40,9 +42,11 @@ class ClientSocket : public Socket
 		Response response;
 		std::unique_ptr<CgiProcessor> cgi;
 
+
 		std::string _requestBuffer;
 		std::string _responseBuffer;
-		size_t _bytesSent;
+		size_t		_bytesSent;
+		bool		_keepAlive;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 		~ClientSocket();
@@ -51,7 +55,7 @@ class ClientSocket : public Socket
 
 		bool headers_complete();
 		bool headers_analyzed = false;
-		bool request_complete();
+		bool request_complete(size_t& requestSize);
 		bool is_chunked();
 		void decode_chunked();
 
@@ -60,6 +64,12 @@ class ClientSocket : public Socket
 
 		void reading_cgi(WebServer& server);
 		void reading_done(WebServer& server);
+		
+		void set_keepAlive(const Request& request);
+		void process_buffered_request(WebServer& server);
+		void clear_current_request();
+		bool is_idle() const;
+
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

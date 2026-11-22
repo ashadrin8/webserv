@@ -74,6 +74,7 @@ class ClientSocket : public Socket
 		bool is_idle() const;
 
 
+
 		std::vector<const ServerConfig*> getConfigs() const
 		{
 			return _configs;

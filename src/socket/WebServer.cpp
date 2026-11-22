@@ -172,8 +172,8 @@ void WebServer::run()
 				else
 					_sockets[i]->handle_events(*this, revents);
 				break;
+			}
 		}
-	}
 		check_idle();
 	}
 }

@@ -399,9 +399,30 @@ std::vector<std::string> CgiProcessor::env_table() {
 	// result.push_back("SCRIPT_NAME=" + request.path);
 	result.push_back("SCRIPT_FILENAME=" + route.filesystemPath);
 	result.push_back("GATEWAY_INTERFACE=CGI/1.1");
+
+	for (auto it = request.headers.begin(); it != request.headers.end(); ++it) {
+		if (it->first == "content-length")
+			continue;
+		std::string key_value = header_to_env(it->first, it->second);
+		result.push_back(key_value);
+	}
+
 	// for (const auto& item : result)
     // std::cerr << "[" << item << "]" << std::endl;
 	return result;
+}
+
+std::string header_to_env(std::string key, std::string value) {
+	std::string key_value;
+	std::string key_reformat;
+	for (int i = 0; i < key.size(); ++i) {
+		if (key[i] == '-')
+			key_reformat += '_';
+		else
+			key_reformat += std::toupper(key[i]);
+	}
+	key_value = "HTTP_" + key_reformat + "=" + value;
+	return key_value;
 }
 
 std::string CgiProcessor::method_enum_to_string(Method method) {

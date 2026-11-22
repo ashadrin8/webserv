@@ -74,6 +74,7 @@ class CgiProcessor {
 		bool valid_length(std::string& number);
 
 		std::vector<std::string> env_table();
+		std::string header_to_env(std::string key, std::string value);
 		std::string method_enum_to_string(Method method);
 		
 		void cgi_error();

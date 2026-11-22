@@ -196,6 +196,22 @@ void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebSer
 	process_buffered_request(server);
 }
 
+void ClientSocket::set_keepAlive(const Request& request)
+{
+	_keepAlive = (request.version == "HTTP/1.1"); //Set to true for 1.1;
+
+	auto header = request.headers.find("connection");
+	if (header == request.headers.end())// Not found
+		return;
+
+	std::string value = toLower(header->second);
+
+	if (value == "keep-alive")
+		_keepAlive = true;
+	else if (value == "close")
+		_keepAlive = false;
+}
+
 void ClientSocket::process_buffered_request(WebServer& server)
 {
 	try
@@ -206,6 +222,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 			if (!headers_complete())
 				return;
 			std::string rawHeaders = _requestBuffer.substr(0, _current_header_end);
+			std::cout << "RAW HEADERS: " << rawHeaders << std::endl;
 			request.parse_head(rawHeaders);//analyses headers
 			headers_analyzed = true;
 		}
@@ -224,6 +241,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 
 		//extract one request and remove it from the buffer
 		request.full_string = _requestBuffer.substr(0, _current_req_size);
+		std::cout << "REQUEST: " <<  _requestBuffer.substr(0, 300) << std::endl;
 		_requestBuffer.erase(0, _current_req_size);
 
 		set_keepAlive(request);
@@ -302,7 +320,21 @@ void ClientSocket::reading_done(WebServer &server)
 	state = WRITING_RESPONSE;
 	server.update_events(_fd, POLLOUT);
 }
+//checks if a keep-alive socket that is in reading mode and not empty is idle for more than X seconds
+bool ClientSocket::is_idle() const
+{
+	if (!_keepAlive)
+		return false;
 
+	if (state != READING_REQUEST)
+		return false;
+
+	//if not empty - part of the next request still not processed
+	if (!_requestBuffer.empty())
+		return false;	
+
+	return (std::chrono::steady_clock::now() - _idleSince >= std::chrono::seconds(10));
+}
 //
 // DEBUGGERY
 //

@@ -72,8 +72,6 @@ class ClientSocket : public Socket
 		void clear_current_request();
 		bool is_idle() const;
 
-		int determine_full_request_len();
-
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

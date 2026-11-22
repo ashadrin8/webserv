@@ -91,89 +91,45 @@ void ClientSocket::handle_events(WebServer &server, short revents)
 		handle_write(server);
 }
 
-void ClientSocket::handle_write(WebServer& server)
-{
-	const char* data = _responseBuffer.c_str() + _bytesSent;
-	size_t left = _responseBuffer.size() - _bytesSent;
-	ssize_t sent = send(_fd, data, left, 0);
-
-	if(sent > 0)//send success
-	{
-		_bytesSent += sent;
-
-		if (_bytesSent >= _responseBuffer.size())
-		{
-			std::cout << "Sent " << _bytesSent << " bytes to fd: "<< _fd <<std::endl;
-			_responseBuffer.clear();
-			_bytesSent = 0;
-
-			//KEEP ALIVE
-			if (!_keepAlive)
-			{
-				std::cout << "Closing non-persistent client FD: "
-              	<< _fd << std::endl;
-				server.remove_socket_by_fd(_fd);
-				return;
-			}
-			clear_current_request();// clear request, route, response and CGI so
-									// they can be reused for the new request in
-									// the same socket connection
-			
-			state = READING_REQUEST;
-			_idleSince = std::chrono::steady_clock::now();//time since last transmission in
-			server.update_events(_fd, POLLIN);
-			if (!_requestBuffer.empty())
-				process_buffered_request(server);
-			return;
-		}
-	}
-	if (sent < 0)//send failed
-	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
-			return;
-		server.remove_socket_by_fd(_fd);
-		return;
-	}
-
-	if (sent == 0)
-	{
-		server.remove_socket_by_fd(_fd);
-		std::cout << "connection closed: " << _fd << std::endl;
-		return;
-	}
-}
-
-
-// void ClientSocket::handle_write(WebServer &server)
+// void ClientSocket::handle_write(WebServer& server)
 // {
-// 	// std::cout << "ClientSocket::handle_write()" << std::endl;
-// 	// TODO: maybe support keeping the connection open?
-// 	// response and request buuffer vectors?
-
-// 	const char *data = _responseBuffer.c_str() + _bytesSent;
+// 	const char* data = _responseBuffer.c_str() + _bytesSent;
 // 	size_t left = _responseBuffer.size() - _bytesSent;
-
 // 	ssize_t sent = send(_fd, data, left, 0);
 
-// 	if (sent > 0) // send success
+// 	if(sent > 0)//send success
 // 	{
 // 		_bytesSent += sent;
 
 // 		if (_bytesSent >= _responseBuffer.size())
 // 		{
-// 			std::cerr << "RESPONSE COMPLETED fd=" << _fd
-//           << " sent=" << _bytesSent
-//           << " of=" << _responseBuffer.size() << std::endl;
-
+// 			std::cout << "Sent " << _bytesSent << " bytes to fd: "<< _fd <<std::endl;
 // 			_responseBuffer.clear();
 // 			_bytesSent = 0;
-// 			server.remove_socket_by_fd(_fd);
+
+// 			//KEEP ALIVE
+// 			if (!_keepAlive)
+// 			{
+// 				std::cout << "Closing non-persistent client FD: "
+//               	<< _fd << std::endl;
+// 				server.remove_socket_by_fd(_fd);
+// 				return;
+// 			}
+// 			clear_current_request();// clear request, route, response and CGI so
+// 									// they can be reused for the new request in
+// 									// the same socket connection
+			
+// 			state = READING_REQUEST;
+// 			_idleSince = std::chrono::steady_clock::now();//time since last transmission in
+// 			server.update_events(_fd, POLLIN);
+// 			if (!_requestBuffer.empty())
+// 				process_buffered_request(server);
+// 			return;
 // 		}
-// 		return;
 // 	}
-// 	if (sent < 0) // send failed
+// 	if (sent < 0)//send failed
 // 	{
-// 		if (errno == EAGAIN || errno == EWOULDBLOCK) // Ignore the blocking errors
+// 		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
 // 			return;
 // 		server.remove_socket_by_fd(_fd);
 // 		return;
@@ -186,6 +142,50 @@ void ClientSocket::handle_write(WebServer& server)
 // 		return;
 // 	}
 // }
+
+
+void ClientSocket::handle_write(WebServer &server)
+{
+	// std::cout << "ClientSocket::handle_write()" << std::endl;
+	// TODO: maybe support keeping the connection open?
+	// response and request buuffer vectors?
+
+	const char *data = _responseBuffer.c_str() + _bytesSent;
+	size_t left = _responseBuffer.size() - _bytesSent;
+
+	ssize_t sent = send(_fd, data, left, 0);
+
+	if (sent > 0) // send success
+	{
+		_bytesSent += sent;
+
+		if (_bytesSent >= _responseBuffer.size())
+		{
+			std::cerr << "RESPONSE COMPLETED fd=" << _fd
+          << " sent=" << _bytesSent
+          << " of=" << _responseBuffer.size() << std::endl;
+
+			_responseBuffer.clear();
+			_bytesSent = 0;
+			server.remove_socket_by_fd(_fd);
+		}
+		return;
+	}
+	if (sent < 0) // send failed
+	{
+		if (errno == EAGAIN || errno == EWOULDBLOCK) // Ignore the blocking errors
+			return;
+		server.remove_socket_by_fd(_fd);
+		return;
+	}
+
+	if (sent == 0)
+	{
+		server.remove_socket_by_fd(_fd);
+		std::cout << "connection closed: " << _fd << std::endl;
+		return;
+	}
+}
 
 void ClientSocket::handle_read(WebServer &server)
 {

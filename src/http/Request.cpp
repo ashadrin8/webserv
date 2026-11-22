@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/22 12:38:53 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/22 13:30:56 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,16 +18,20 @@
 ///n/n is not idiomatic but sometimes gets acceptd
 void Request::parse_head(const std::string& request) {
 	// std::cout << "Request::parse()" << std::endl;
+	std::cout << "entered parsing" << std::endl;
 	
 	size_t first_end = request.find("\r\n");
 	if (first_end == std::string::npos)
 		throw BadRequest();
+		
 	std::string request_line = request.substr(0, first_end);
 	parseRequestLine(request_line);
 
 	headers_end = request.find("\r\n\r\n");
-	if (headers_end == std::string::npos)
+	if (headers_end == std::string::npos) {
+		std::cout << "didn't manage to find the headers end" << std::endl;
 		throw BadRequest();
+	}
 	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
 	parseHeaders(headers);
 
@@ -35,6 +39,7 @@ void Request::parse_head(const std::string& request) {
 }
 
 void Request::length_check() {
+	std::cout << "made it to length check" << std::endl;
 	if (headers.find("content-length") != headers.end() 
 		&& headers.find("transfer-encoding") != headers.end())
 		throw BadRequest();
@@ -47,14 +52,16 @@ void Request::length_check() {
 // stringstream - processing strings as streams
 //istringstream(read-only), ostringstream(write-only), stringstream(classic two-way)
 void Request::parseRequestLine(std::string& request_line) {
-	// std::cout << "parseRequestLine()" << std::endl;
+	std::cout << "parseRequestLine()" << std::endl;
 	
 	std::istringstream stream(request_line);
 	std::string method_part;
 	std::string extra_part;//GET /index.html HTTP/1.1 extrastuffthatmightbehere?
 
-	if (!(stream >> method_part >> path >> version) || stream >> extra_part)
+	if (!(stream >> method_part >> path >> version) || stream >> extra_part) {
+		std::cout << "didn't manage to split the stream" << std::endl;
 		throw BadRequest();
+	}
 
 	size_t query = path.find("?");
 	if (query != std::string::npos) {
@@ -85,7 +92,7 @@ std::string Request::methodToString(Method m) {
 // can parse the value of the entry for special cases
 void Request::validateAndStoreHeaders(std::string& header_name, std::string& value)
 {
-	// std::cout << "Request::validateAndStoreHeaders()" << std::endl;
+	std::cout << "Request::validateAndStoreHeaders()" << std::endl;
 	if (header_name == "content-length")
 	{
 		if(headers.find("content-length") != headers.end())
@@ -118,8 +125,8 @@ void Request::validateAndStoreHeaders(std::string& header_name, std::string& val
 //Parse the header value, extracts the hostname and port if there is one into the request object
 void Request::parseHeadersHost(std::string& value)
 {	
-	// std::cout << "Request::parseHeadersHost()" << std::endl;
-	// std::cout << "headers['host']: " << value <<std::endl;
+	std::cout << "Request::parseHeadersHost()" << std::endl;
+	std::cout << "headers['host']: " << value <<std::endl;
 
 	if (value.empty())
 		throw BadRequest();
@@ -160,7 +167,7 @@ void Request::parseHeadersHost(std::string& value)
 }
 
 void Request::parse_HeaderLine(std::string& line) {
-	// std::cout << "Request::parse_HeaderLine" << std::endl;
+	std::cout << "Request::parse_HeaderLine" << std::endl;
 	if (line.empty())
 		throw BadRequest();
 
@@ -199,7 +206,7 @@ void Request::parse_HeaderLine(std::string& line) {
 // Content-Type: text/plain
 // Content-Length: 11
 void Request::parseHeaders(std::string& line) {
-	// std::cout << "Request::parseHeaders()" << std::endl;
+	std::cout << "Request::parseHeaders()" << std::endl;
 	
 	std::string cur_line;
 	size_t pos_start = 0;

@@ -57,6 +57,7 @@ class ClientSocket : public Socket
 
 		bool headers_complete();
 		bool headers_analyzed = false;
+		bool routing_done = false;
 		bool request_complete();
 		bool is_chunked();
 		void decode_chunked();

@@ -23,7 +23,7 @@ bool ClientSocket::request_complete()
 	if (_current_header_end == std::string::npos)
 		return false;
 
-	size_t body_start = _current_header_end + 4; //\r\n\r\n
+	size_t body_start = _current_header_end; //\r\n\r\n
 	size_t content_length;
 	if (request.headers.find("content-length") != request.headers.end()) {
 		content_length = std::stoul(request.headers["content-length"]);
@@ -57,6 +57,7 @@ bool ClientSocket::headers_complete()
 	_current_header_end = _requestBuffer.find("\r\n\r\n");
 	if (_current_header_end == std::string::npos)
 		return false;
+	_current_header_end += 4;
 	return true;
 }
 
@@ -226,13 +227,16 @@ void ClientSocket::process_buffered_request(WebServer& server)
 			request.parse_head(rawHeaders);//analyses headers
 			headers_analyzed = true;
 		}
-
-		route = processRoute(_configs, request);
-		if (route.errorCode != 0)
-		{
-			response.BadResponse(route.errorCode);
-			reading_done(server);
-			return;
+		
+		if (!routing_done) {
+			route = processRoute(_configs, request);
+			routing_done = true;
+			if (route.errorCode != 0)
+			{
+				response.BadResponse(route.errorCode);
+				reading_done(server);
+				return;
+			}
 		}
 
 		// figure out lenght of the request() and set the _current_req_size

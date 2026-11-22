@@ -74,6 +74,7 @@ void ListeningSocket::accept_client(WebServer& server)
 		throw std::runtime_error("fcntl failed on client socket");
 	}
 	server.register_socket(socket, POLLIN);
+	std::cout << "mimimimimimi client was accepted" << std::endl;
 }
 
 

@@ -107,6 +107,7 @@ void WebServer::register_socket(Socket* socket, short events)
 
 	_sockets.push_back(socket);
 	_fds.push_back(sock_poll);
+	std::cout << " mimiimimimi new socket pushed back" << std::endl;
 }
 
 void WebServer::remove_socket(size_t fds_index)

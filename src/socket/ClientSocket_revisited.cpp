@@ -17,78 +17,39 @@ ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig *> configs)
 ClientSocket::~ClientSocket() = default; // definig it here, because the class has a unique_ptr member
 // but doesn't know the size of what it points to in the header file. in the cpp file we already have
 // all the dependencies to say destructor is default
-
-// parses request header for content-lenght, extracts the value and throws on duplicate entries
-size_t get_content_length(const std::string &headers)
-{
-	size_t start = 0;
-	size_t content_len = 0;
-	bool found = false; // check for duplicates
-
-	while (start < headers.size())
-	{
-		size_t end = headers.find("\r\n", start);
-		if (end == std::string::npos)
-			end = headers.size();
-
-		std::string line = headers.substr(start, end - start);
-
-		size_t colon = line.find(":");
-		if (colon != std::string::npos)
-		{
-			std::string name = toLower(line.substr(0, colon));
-			if (name == "content-length")
-			{
-				if (found)
-					throw BadRequest();
-				std::string value = trim_spaces(line.substr(colon + 1));
-				try
-				{
-					content_len = strToSizeT(value);
-				}
-				catch (const std::exception &)
-				{
-					throw BadRequest();
-				}
-				found = true;
-			}
-		}
-
-		if (end == headers.size())
-			break;
-		start = end + 2;
-	}
-	return content_len;
-}
-	// if(is_chunked)
-	// {
-	// 	_current_req_size = keep looking tru the buffer tiil the last chonk is found..
-	// 	return _current_req_size;
-	// }
-	// else if(has_content_length_header)
-	// {
-	// 	look for a finished request and get size from "content-length";
-	// 	_current_req_size = std::strtoul(request.headers["content-length"].c_str(), NULL, 10);
-	// 	if ()
-	// }
 	
 bool ClientSocket::request_complete()
 {
 	if (_current_header_end == std::string::npos)
 		return false;
 
-	size_t body_start = current_header_end + 4; //\r\n\r\n
-	std::string headers = _requestBuffer.substr(0, current_header_end);
-	size_t content_length = get_content_length(headers);
-	if (content_length > CLIENT_MAX_BODY_SIZE)
-	{
-		response.BadResponse(413); // payload too large
+	size_t body_start = _current_header_end + 4; //\r\n\r\n
+	size_t content_length;
+	if (request.headers.find("content-length") != request.headers.end()) {
+		content_length = std::stoul(request.headers["content-length"]);
+		if (content_length > CLIENT_MAX_BODY_SIZE)
+		{
+			response.BadResponse(413); // payload too large
+			return true;
+		}
+	}
+	if (is_chunked()) {
+		size_t final_chunk = _requestBuffer.find("0\r\n\r\n");
+		if (final_chunk != std::string::npos) {
+			_current_req_size = final_chunk + 4;
+			return true;
+		}
+		else
+			return false;
+	}
+	if (_requestBuffer.size() >= body_start + content_length) {
+		_current_req_size = body_start + content_length;
 		return true;
 	}
-	if (is_chunked())
-		return (_requestBuffer.compare(_requestBuffer.size() - 5, 5, "0\r\n\r\n") == 0);
-	return (_requestBuffer.size() >= body_start + content_length);
+	return false;
 }
+
+
 
 bool ClientSocket::headers_complete()
 {
@@ -248,6 +209,15 @@ void ClientSocket::process_buffered_request(WebServer& server)
 			request.parse_head(rawHeaders);//analyses headers
 			headers_analyzed = true;
 		}
+
+		route = processRoute(_configs, request);
+		if (route.errorCode != 0)
+		{
+			response.BadResponse(route.errorCode);
+			reading_done(server);
+			return;
+		}
+
 		// figure out lenght of the request() and set the _current_req_size
 		if (!request_complete())
 			return;
@@ -256,20 +226,14 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		request.full_string = _requestBuffer.substr(0, _current_req_size);
 		_requestBuffer.erase(0, _current_req_size);
 
+		set_keepAlive(request);
+
 		if(request.chunked)
 			decode_chunked();
 		
 		request.parseBody();
 
 		// determine set_keepAlive and route
-		set_keepAlive(request);
-		route = processRoute(_configs, request);
-		if (route.errorCode != 0)
-		{
-			response.BadResponse(route.errorCode);
-			reading_done(server);
-			return;
-		}
 
 		// validate body size
 		if (route.config->client_max_body_size < request.body.size())

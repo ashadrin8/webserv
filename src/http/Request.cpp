@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/21 18:45:00 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/22 12:38:53 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,6 +30,17 @@ void Request::parse_head(const std::string& request) {
 		throw BadRequest();
 	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
 	parseHeaders(headers);
+
+	length_check();
+}
+
+void Request::length_check() {
+	if (headers.find("content-length") != headers.end() 
+		&& headers.find("transfer-encoding") != headers.end())
+		throw BadRequest();
+	if (headers.find("content-length") == headers.end() 
+		&& headers.find("transfer-encoding") == headers.end())
+		headers["content-length"] = "0";
 }
 
 // GET /index.html HTTP/1.1 ----- method, path, version
@@ -79,13 +90,18 @@ void Request::validateAndStoreHeaders(std::string& header_name, std::string& val
 	{
 		if(headers.find("content-length") != headers.end())
 			throw BadRequest();
+		if(headers.find("transfer-encoding") != headers.end())
+			throw BadRequest(); //cannot be both
 	}
 
-	/// GPT keeps whining about only allowing either content-lenght or transfer-encoding
 	if (header_name == "transfer-encoding")
 	{
 		if (toLower(value)!= "chunked")
 			throw BadRequest();
+		if(headers.find("transfer-encoding") != headers.end())
+			throw BadRequest();
+		if(headers.find("content-length") != headers.end())
+			throw BadRequest(); //cannot be both
 		chunked = true;
 	}
 	

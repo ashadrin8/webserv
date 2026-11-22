@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/20 22:17:40 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/21 18:45:00 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,6 +81,14 @@ void Request::validateAndStoreHeaders(std::string& header_name, std::string& val
 			throw BadRequest();
 	}
 
+	/// GPT keeps whining about only allowing either content-lenght or transfer-encoding
+	if (header_name == "transfer-encoding")
+	{
+		if (toLower(value)!= "chunked")
+			throw BadRequest();
+		chunked = true;
+	}
+	
 	if (header_name == "host")
 	{
 		if(headers.find("host") != headers.end())

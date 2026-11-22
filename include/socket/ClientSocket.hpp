@@ -47,6 +47,8 @@ class ClientSocket : public Socket
 		std::string _responseBuffer;
 		size_t		_bytesSent;
 		bool		_keepAlive;
+		size_t		_current_header_end;
+		size_t		_current_req_size;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 		~ClientSocket();
@@ -69,6 +71,8 @@ class ClientSocket : public Socket
 		void process_buffered_request(WebServer& server);
 		void clear_current_request();
 		bool is_idle() const;
+
+		int determine_full_request_len();
 
 
 		std::vector<const ServerConfig*> getConfigs() const

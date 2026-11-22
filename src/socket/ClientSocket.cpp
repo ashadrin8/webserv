@@ -11,7 +11,7 @@
 #include "CgiPipe.hpp"
 
 ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig *> configs)
-	: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0), _keepAlive()
+	: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0), _keepAlive(), _current_header_end(std::string::npos), _current_req_size(std::string::npos)
 {
 }
 ClientSocket::~ClientSocket() = default; // definig it here, because the class has a unique_ptr member
@@ -91,89 +91,48 @@ void ClientSocket::handle_events(WebServer &server, short revents)
 		handle_write(server);
 }
 
-// void ClientSocket::handle_write(WebServer& server)
-// {
-// 	const char* data = _responseBuffer.c_str() + _bytesSent;
-// 	size_t left = _responseBuffer.size() - _bytesSent;
-// 	ssize_t sent = send(_fd, data, left, 0);
-
-// 	if(sent > 0)//send success
-// 	{
-// 		_bytesSent += sent;
-
-// 		if (_bytesSent >= _responseBuffer.size())
-// 		{
-// 			std::cout << "Sent " << _bytesSent << " bytes to fd: "<< _fd <<std::endl;
-// 			_responseBuffer.clear();
-// 			_bytesSent = 0;
-
-// 			//KEEP ALIVE
-// 			if (!_keepAlive)
-// 			{
-// 				std::cout << "Closing non-persistent client FD: "
-//               	<< _fd << std::endl;
-// 				server.remove_socket_by_fd(_fd);
-// 				return;
-// 			}
-// 			clear_current_request();// clear request, route, response and CGI so
-// 									// they can be reused for the new request in
-// 									// the same socket connection
-			
-// 			state = READING_REQUEST;
-// 			_idleSince = std::chrono::steady_clock::now();//time since last transmission in
-// 			server.update_events(_fd, POLLIN);
-// 			if (!_requestBuffer.empty())
-// 				process_buffered_request(server);
-// 			return;
-// 		}
-// 	}
-// 	if (sent < 0)//send failed
-// 	{
-// 		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
-// 			return;
-// 		server.remove_socket_by_fd(_fd);
-// 		return;
-// 	}
-
-// 	if (sent == 0)
-// 	{
-// 		server.remove_socket_by_fd(_fd);
-// 		std::cout << "connection closed: " << _fd << std::endl;
-// 		return;
-// 	}
-// }
-
-
-void ClientSocket::handle_write(WebServer &server)
+void ClientSocket::handle_write(WebServer& server)
 {
-	// std::cout << "ClientSocket::handle_write()" << std::endl;
-	// TODO: maybe support keeping the connection open?
-	// response and request buuffer vectors?
-
-	const char *data = _responseBuffer.c_str() + _bytesSent;
+	const char* data = _responseBuffer.c_str() + _bytesSent;
 	size_t left = _responseBuffer.size() - _bytesSent;
-
 	ssize_t sent = send(_fd, data, left, 0);
 
-	if (sent > 0) // send success
+	if(sent > 0)//send success
 	{
 		_bytesSent += sent;
 
 		if (_bytesSent >= _responseBuffer.size())
 		{
-			std::cerr << "RESPONSE COMPLETED fd=" << _fd
-          << " sent=" << _bytesSent
-          << " of=" << _responseBuffer.size() << std::endl;
-
+			std::cout << "Sent " << _bytesSent << " bytes to fd: "<< _fd <<std::endl;
 			_responseBuffer.clear();
 			_bytesSent = 0;
-			server.remove_socket_by_fd(_fd);
+
+			//KEEP ALIVE
+			if (!_keepAlive)
+			{
+				std::cout << "Closing non-persistent client FD: "
+              	<< _fd << std::endl;
+				server.remove_socket_by_fd(_fd);
+				return;
+			}
+			clear_current_request();// clear request, route, response and CGI so
+									// they can be reused for the new request in
+									// the same socket connection
+			
+			state = READING_REQUEST;
+			_idleSince = std::chrono::steady_clock::now();//time since last transmission in
+			server.update_events(_fd, POLLIN);
+			if (!_requestBuffer.empty())
+			{
+				std::cout << "BUFFER WASNT EMPTY" << std::endl;
+				process_buffered_request(server);
+			}
+			return;
 		}
-		return;
 	}
-	if (sent < 0) // send failed
+	if (sent < 0)//send failed
 	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK) // Ignore the blocking errors
+		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
 			return;
 		server.remove_socket_by_fd(_fd);
 		return;
@@ -186,6 +145,50 @@ void ClientSocket::handle_write(WebServer &server)
 		return;
 	}
 }
+
+
+// void ClientSocket::handle_write(WebServer &server)
+// {
+// 	// std::cout << "ClientSocket::handle_write()" << std::endl;
+// 	// TODO: maybe support keeping the connection open?
+// 	// response and request buuffer vectors?
+
+// 	const char *data = _responseBuffer.c_str() + _bytesSent;
+// 	size_t left = _responseBuffer.size() - _bytesSent;
+
+// 	ssize_t sent = send(_fd, data, left, 0);
+
+// 	if (sent > 0) // send success
+// 	{
+// 		_bytesSent += sent;
+
+// 		if (_bytesSent >= _responseBuffer.size())
+// 		{
+// 			std::cerr << "RESPONSE COMPLETED fd=" << _fd
+//           << " sent=" << _bytesSent
+//           << " of=" << _responseBuffer.size() << std::endl;
+
+// 			_responseBuffer.clear();
+// 			_bytesSent = 0;
+// 			server.remove_socket_by_fd(_fd);
+// 		}
+// 		return;
+// 	}
+// 	if (sent < 0) // send failed
+// 	{
+// 		if (errno == EAGAIN || errno == EWOULDBLOCK) // Ignore the blocking errors
+// 			return;
+// 		server.remove_socket_by_fd(_fd);
+// 		return;
+// 	}
+
+// 	if (sent == 0)
+// 	{
+// 		server.remove_socket_by_fd(_fd);
+// 		std::cout << "connection closed: " << _fd << std::endl;
+// 		return;
+// 	}
+// }
 
 void ClientSocket::handle_read(WebServer &server)
 {
@@ -264,6 +267,7 @@ void ClientSocket::set_keepAlive(const Request& request)
 		_keepAlive = true;
 	else if (value == "close")
 		_keepAlive = false;
+	// _keepAlive = false;
 }
 
 void ClientSocket::process_buffered_request(WebServer& server)
@@ -284,12 +288,6 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		if (!routing_done) {
 			route = processRoute(_configs, request);
 			routing_done = true;
-			if (route.errorCode != 0)
-			{
-				response.BadResponse(route.errorCode);
-				reading_done(server);
-				return;
-			}
 		}
 
 		// figure out lenght of the request() and set the _current_req_size
@@ -302,6 +300,13 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		_requestBuffer.erase(0, _current_req_size);
 
 		set_keepAlive(request);
+
+		if (route.errorCode != 0)
+		{
+			response.BadResponse(route.errorCode);
+			reading_done(server);
+			return;
+		}
 
 		if(request.chunked)
 			decode_chunked();
@@ -358,7 +363,7 @@ void ClientSocket::reading_cgi(WebServer &server)
 
 	CgiPipe *pipe_to_cgi = new CgiPipe(cgi->pipe_to_cgi[1],
 									   TO_CGI, cgi.get(), this);
-	server.register_socket(pipe_to_cgi, POLLOUT);
+server.register_socket(pipe_to_cgi, POLLOUT);
 
 	CgiPipe *pipe_from_cgi = new CgiPipe(cgi->pipe_from_cgi[0],
 										 FROM_CGI, cgi.get(), this);
@@ -400,6 +405,14 @@ void ClientSocket::clear_current_request()
 	request = Request();
 	response = Response();
 	route = Route();
+
+	_current_header_end = std::string::npos;
+	_current_req_size = std::string::npos;
+
+	headers_analyzed = false;
+	routing_done = false;
+
+
 }
 //
 // DEBUGGERY

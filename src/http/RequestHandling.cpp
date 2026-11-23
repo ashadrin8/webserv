@@ -108,13 +108,13 @@ void handlePost(Response& response, Route& route, Request& request) {
 	else
 		response.status = 200; //OK
 
-	std::ofstream outfile(route.filesystemPath);
-	if (!outfile.is_open()) {
-		std::cerr << "Error: couldn't open ofstream in request handling" << std::endl;
-		response.BadResponse(500);
-		return;
-	}
-	outfile << request.body;
+	// std::ofstream outfile(route.filesystemPath);
+	// if (!outfile.is_open()) {
+	// 	std::cerr << "Error: couldn't open ofstream in request handling" << std::endl;
+	// 	response.BadResponse(500);
+	// 	return;
+	// }
+	// outfile << request.body;
 	if (response.headers.find("Content-Length") == response.headers.end())
 		response.headers["Content-Length"] = std::to_string(response.body.size());
 }

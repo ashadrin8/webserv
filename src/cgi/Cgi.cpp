@@ -403,19 +403,21 @@ std::vector<std::string> CgiProcessor::env_table() {
 	for (auto it = request.headers.begin(); it != request.headers.end(); ++it) {
 		if (it->first == "content-length")
 			continue;
+		if (it->first == "content-type")
+			continue;
 		std::string key_value = header_to_env(it->first, it->second);
 		result.push_back(key_value);
 	}
 
-	// for (const auto& item : result)
-    // std::cerr << "[" << item << "]" << std::endl;
+	for (const auto& item : result)
+    std::cerr << "[" << item << "]" << std::endl;
 	return result;
 }
 
-std::string header_to_env(std::string key, std::string value) {
+std::string CgiProcessor::header_to_env(std::string key, std::string value) {
 	std::string key_value;
 	std::string key_reformat;
-	for (int i = 0; i < key.size(); ++i) {
+	for (size_t i = 0; i < key.size(); ++i) {
 		if (key[i] == '-')
 			key_reformat += '_';
 		else

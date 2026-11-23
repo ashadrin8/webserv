@@ -27,13 +27,13 @@ bool ClientSocket::request_complete()
 	size_t content_length;
 	if (request.headers.find("content-length") != request.headers.end()) {
 		content_length = std::stoul(request.headers["content-length"]);
-		if (content_length > CLIENT_MAX_BODY_SIZE)
+		if (content_length > route.location_config->client_max_body_size)
 		{
 			response.BadResponse(413); // payload too large
 			return true;
 		}
 	}
-	if (is_chunked()) {
+	if (request.chunked) {
 		size_t final_chunk = _requestBuffer.find("0\r\n\r\n");
 		if (final_chunk != std::string::npos) {
 			_current_req_size = final_chunk + 4;
@@ -61,21 +61,23 @@ bool ClientSocket::headers_complete()
 	return true;
 }
 
-bool ClientSocket::is_chunked()
-{
-	if (request.chunked)
-		return true;
-	size_t headers_end = _requestBuffer.find("\r\n\r\n"); // _current_header_end instead - stored in the socket?
-	if (headers_end == std::string::npos)
-		return false;
-	size_t chunks = _requestBuffer.substr(0, headers_end).find("Transfer-Encoding: chunked");// look at the headers map instead so everything reads the same variable?
-	if (chunks != std::string::npos)
-	{
-		request.chunked = true;
-		return true;
-	}
-	return false;
-}
+// bool ClientSocket::is_chunked()
+// {
+// 	std::cout << "ENTERED ISCHUNKED()\n" 
+// 		<< "boolean chunked: " << request.chunked << std::endl;
+// 	if (request.chunked)
+// 		return true;
+// 	size_t headers_end = _requestBuffer.find("\r\n\r\n"); // _current_header_end instead - stored in the socket?
+// 	if (headers_end == std::string::npos)
+// 		return false;
+// 	size_t chunks = _requestBuffer.substr(0, headers_end).find("Transfer-Encoding: chunked");// look at the headers map instead so everything reads the same variable?
+// 	if (chunks != std::string::npos)
+// 	{
+// 		request.chunked = true;
+// 		return true;
+// 	}
+// 	return false;
+// }
 
 void ClientSocket::handle_events(WebServer &server, short revents)
 {
@@ -219,11 +221,12 @@ void ClientSocket::handle_read(WebServer &server)
 
 void ClientSocket::decode_chunked()
 {
+	std::cout << "ENTERED DECODE CHUNKED()" << std::endl;
 	size_t headers_end = _current_header_end;
 	std::string body = request.full_string.substr(headers_end);
 	std::string new_body;
 	size_t prev_sep = 0;
-	int total_length = 0;
+	size_t total_length = 0;
 	while (1)
 	{
 		size_t sep = body.find("\r\n", prev_sep);
@@ -234,8 +237,11 @@ void ClientSocket::decode_chunked()
 		if (size == 0)
 			break;
 		total_length += size;
-		if (total_length > CLIENT_MAX_BODY_SIZE)
+		std::cout << "TOTAL LENGTH IN CHUNKED NOW: " << total_length << std::endl;
+		std::cout << "and the allowed one is: " << route.location_config->client_max_body_size << std::endl;
+		if (total_length > route.location_config->client_max_body_size)
 		{
+			std::cout << "constructing bad chunked response" << std::endl;
 			response.BadResponse(413); // payload too large
 			return;
 		}
@@ -250,6 +256,7 @@ void ClientSocket::decode_chunked()
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)
 {
 	_requestBuffer.append(buffer, bytes);
+	std::cout << "buffer after appended: " << _requestBuffer.size() << std::endl;
 	process_buffered_request(server);
 }
 
@@ -308,8 +315,13 @@ void ClientSocket::process_buffered_request(WebServer& server)
 			return;
 		}
 
-		if(request.chunked)
+		if(request.chunked) {
 			decode_chunked();
+			if (response.error) {
+				reading_done(server);
+				return;
+			}
+		}
 		
 		request.parseBody();
 

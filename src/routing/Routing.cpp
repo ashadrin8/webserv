@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/22 13:40:14 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/23 00:41:19 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,8 +42,10 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	checkingMethods(request, route);
 	if (route.errorCode != 0)
 		return route;
+	std::cout << "method chosen: " << request.methodToString(request.method) << std::endl;
 		
 	decidingType(route, request);
+	std::cout << "TYPE: " << route.type << std::endl;
 	if (route.errorCode != 0)
 		return route;
 		
@@ -147,6 +149,7 @@ void decidingNoLocationType(Route& route) {
 }
 
 void decidingType (Route& route, Request& request) {
+	std::cout << "was inside decidingType()" << std::endl;
 	if (route.config->return_dir.enabled) {
 		route.type = RETURN_;
 		route.return_config = &route.config->return_dir;
@@ -167,21 +170,25 @@ void decidingType (Route& route, Request& request) {
 
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
-			std::string indexPath = route.filesystemPath 
-			+ "/" + route.location_config->index;
-			struct stat index_file;
-			if (stat(indexPath.c_str(), &index_file) == 0) {
-				if (S_ISREG(index_file.st_mode)) {
-					route.type = STATIC_FILE;
-					route.hasIndex = true;
+			if (request.method == GET) {
+				std::string indexPath = route.filesystemPath 
+				+ "/" + route.location_config->index;
+				struct stat index_file;
+				if (stat(indexPath.c_str(), &index_file) == 0) {
+					if (S_ISREG(index_file.st_mode)) {
+						route.type = STATIC_FILE;
+						route.hasIndex = true;
+					}
+				}
+				else if (route.location_config->autoindex == true) {
+					route.type = DIRECTORY_LISTING;
+					route.autoindexOn = true;
+				}
+				else {
+					std::cout << "THE PROBLEM IS IN LISTING NOT FOUND" << std::endl;
+					route.errorCode = 404; //listing not found
 				}
 			}
-			else if (route.location_config->autoindex == true) {
-				route.type = DIRECTORY_LISTING;
-				route.autoindexOn = true;
-			}
-			else 
-				route.errorCode = 404; //listing not found
 		}
 		if (S_ISREG(info.st_mode)) {
 			if ((route.config->cgi == true || route.location_config->cgi == true) && extension_is_registered(route))

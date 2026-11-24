@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/23 00:41:19 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/24 15:20:10 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,8 +46,6 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 		
 	decidingType(route, request);
 	std::cout << "TYPE: " << route.type << std::endl;
-	if (route.errorCode != 0)
-		return route;
 		
 	std::string path = route.filesystemPath;
 	if (route.hasIndex) {
@@ -59,6 +57,7 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	if (route.type == RETURN_)
 		return route; //don't need to check for the path then
 	if (!valid_path(path, route, request)) {
+		std::cout << "PATH IS INVALID!!" << std::endl;
 		// if (route.type == DIRECTORY_LISTING)
 		// 	route.errorCode = 403;	
 		route.errorCode = 404;
@@ -168,6 +167,17 @@ void decidingType (Route& route, Request& request) {
 	std::cout << "\n\nHEYYYYYY" << std::endl;
 	std::cout << "route.config.index?: " << route.location_config->index << std::endl;
 
+	if (request.method == POST) {
+		if ((route.config->cgi == true || route.location_config->cgi == true) && extension_is_registered(route))
+			route.type = CGI;
+		else if (route.regex_location != nullptr && route.regex_location->cgi == true
+			&& listsMethod(route.regex_location, request.methodToString(request.method)))
+			route.type = CGI; 
+		else
+			route.type = STATIC_FILE;
+		return;
+	}
+	
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) {
 			if (request.method == GET) {
@@ -187,6 +197,7 @@ void decidingType (Route& route, Request& request) {
 				else {
 					std::cout << "THE PROBLEM IS IN LISTING NOT FOUND" << std::endl;
 					route.errorCode = 404; //listing not found
+					return;
 				}
 			}
 		}
@@ -205,6 +216,8 @@ void decidingType (Route& route, Request& request) {
           << " regex=" << (route.regex_location ? route.regex_location->path : "none")
           << " type=" << route.type << std::endl;
 	}
+	if (route.type == UNKNOWN_ROUTE)
+		route.errorCode = 400;
 }
 
 bool extension_is_registered(Route& route) {

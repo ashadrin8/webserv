@@ -68,7 +68,7 @@ void CgiProcessor::run_parent() {
 }
 
 void CgiProcessor::wait_for_child() {
-	int status;
+	int status = 0;
 	pid_t child_waiting = waitpid(fork_pid, &status, WNOHANG); 
 		//0 would mean pausing the process until the child exits
 		//WNOHANG is checking whether the child has exited and returning immediately if it hasn't
@@ -76,11 +76,11 @@ void CgiProcessor::wait_for_child() {
 	if (child_waiting == 0)
 		return;
 	if (child_waiting == -1) {
-		std::cerr << "Error: child failure in CGI" << std::endl;
+		std::cerr << "Error: child failure in CGI waiting" << std::endl;
 		return cgi_error();
 	}
 	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
-		std::cerr << "Error: child failure in CGI" << WTERMSIG(status) << std::endl;
+		std::cerr << "Error: child failure in CGI signals" << WTERMSIG(status) << std::endl;
 		return cgi_error();
 	}
 }

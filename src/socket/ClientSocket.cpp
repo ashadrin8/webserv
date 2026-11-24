@@ -237,8 +237,8 @@ void ClientSocket::decode_chunked()
 		if (size == 0)
 			break;
 		total_length += size;
-		std::cout << "TOTAL LENGTH IN CHUNKED NOW: " << total_length << std::endl;
-		std::cout << "and the allowed one is: " << route.location_config->client_max_body_size << std::endl;
+		// std::cout << "TOTAL LENGTH IN CHUNKED NOW: " << total_length << std::endl;
+		// std::cout << "and the allowed one is: " << route.location_config->client_max_body_size << std::endl;
 		if (total_length > route.location_config->client_max_body_size)
 		{
 			std::cout << "constructing bad chunked response" << std::endl;
@@ -256,7 +256,7 @@ void ClientSocket::decode_chunked()
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)
 {
 	_requestBuffer.append(buffer, bytes);
-	std::cout << "buffer after appended: " << _requestBuffer.size() << std::endl;
+	// std::cout << "buffer after appended: " << _requestBuffer.size() << std::endl;
 	process_buffered_request(server);
 }
 
@@ -310,6 +310,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 
 		if (route.errorCode != 0)
 		{
+			std::cout << "route.type: TYPE:: " << route.type << std::endl;
 			response.BadResponse(route.errorCode);
 			reading_done(server);
 			return;

@@ -76,11 +76,11 @@ void CgiProcessor::wait_for_child() {
 	if (child_waiting == 0)
 		return;
 	if (child_waiting == -1) {
-		std::cerr << "Error: child failure in CGI waiting" << std::endl;
+		std::cerr << "Error: child failure in CGI" << std::endl;
 		return cgi_error();
 	}
 	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
-		std::cerr << "Error: child failure in CGI signals" << WTERMSIG(status) << std::endl;
+		std::cerr << "Error: child failure in CGI (signal code: " << WTERMSIG(status) << ")" << std::endl;
 		return cgi_error();
 	}
 }
@@ -145,9 +145,13 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 		//closing all, because 2 are replaced and other 2 child won't use
 
 		std::string executable = route.filesystemPath;
+		if (route.no_file_yet) //if it's only found path till folder
+			executable += route.filename; //...we add the filename from the request to still find the interpreter
 		std::string interpreter = establish_interpreter(executable);
-		if (interpreter.empty())
+		if (interpreter.empty()) {
+			std::cerr << "CGI: no valid interpreter" << std::endl;
 			_exit(1);
+		}
 		char* absolute_path = realpath(interpreter.c_str(), NULL);
 		if (absolute_path == NULL) {
 			std::cerr << "CGI: interpreter not found: " << interpreter << std::endl;

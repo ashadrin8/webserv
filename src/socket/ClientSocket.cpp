@@ -5,6 +5,7 @@
 #include <cerrno>
 #include <cstring>
 #include <string>
+#include <cctype> //for isxdigit()
 #include "HttpException.hpp"
 #include "RequestHandling.hpp"
 #include "Cgi.hpp"
@@ -60,24 +61,6 @@ bool ClientSocket::headers_complete()
 	_current_header_end += 4;
 	return true;
 }
-
-// bool ClientSocket::is_chunked()
-// {
-// 	std::cout << "ENTERED ISCHUNKED()\n" 
-// 		<< "boolean chunked: " << request.chunked << std::endl;
-// 	if (request.chunked)
-// 		return true;
-// 	size_t headers_end = _requestBuffer.find("\r\n\r\n"); // _current_header_end instead - stored in the socket?
-// 	if (headers_end == std::string::npos)
-// 		return false;
-// 	size_t chunks = _requestBuffer.substr(0, headers_end).find("Transfer-Encoding: chunked");// look at the headers map instead so everything reads the same variable?
-// 	if (chunks != std::string::npos)
-// 	{
-// 		request.chunked = true;
-// 		return true;
-// 	}
-// 	return false;
-// }
 
 void ClientSocket::handle_events(WebServer &server, short revents)
 {
@@ -219,9 +202,31 @@ void ClientSocket::handle_read(WebServer &server)
 		handle_recv_error(server);
 }
 
+size_t string_to_size_t_chunks(std::string& number_string) {
+	if (number_string.empty())
+		throw BadRequest();
+	size_t length = number_string.size();
+	if (length > 7)
+		throw BadRequest();
+	size_t value = 0;
+	size_t result = 0;
+	for (size_t i = 0; i < length; ++i) {
+		if (!std::isxdigit(number_string[i])) // 0-9, a-f, A-F
+			throw BadRequest();
+		char c = number_string[i];
+		if (c >= 'a')
+			value = c - 'a' + 10;
+		else if (c >= 'A')
+			value = c - 'A' + 10;
+		else
+			value = c - '0';
+		result = result * 16 + value;
+	}
+	return result;
+}
+
 void ClientSocket::decode_chunked()
 {
-	std::cout << "ENTERED DECODE CHUNKED()" << std::endl;
 	size_t headers_end = _current_header_end;
 	std::string body = request.full_string.substr(headers_end);
 	std::string new_body;
@@ -230,27 +235,43 @@ void ClientSocket::decode_chunked()
 	while (1)
 	{
 		size_t sep = body.find("\r\n", prev_sep);
-		if (sep == std::string::npos)
-			break;
+		if (sep == std::string::npos) {
+			std::cerr << "Error: invalid chunked body - separator missing" << std::endl;
+			response.BadResponse(400); //bad request. invalid body format
+			return;
+		}
 		std::string number = body.substr(prev_sep, sep - prev_sep);
-		int size = std::stoi(number.c_str(), NULL, 16);
+		size_t size = string_to_size_t_chunks(number);
 		if (size == 0)
 			break;
 		total_length += size;
-		// std::cout << "TOTAL LENGTH IN CHUNKED NOW: " << total_length << std::endl;
-		// std::cout << "and the allowed one is: " << route.location_config->client_max_body_size << std::endl;
-		if (total_length > route.location_config->client_max_body_size)
-		{
-			std::cout << "constructing bad chunked response" << std::endl;
+
+		if (route.location_config != nullptr) {
+			if (total_length > route.location_config->client_max_body_size) {
+				std::cerr << "Error: chunked body length exceeding the maximal body size" << std::endl;
+				response.BadResponse(413); // payload too large
+				return;
+			}
+		}
+		else if (total_length > route.config->client_max_body_size) {
+			std::cerr << "Error: chunked body length exceeding the maximal body size" << std::endl;
 			response.BadResponse(413); // payload too large
 			return;
 		}
-		// std::string body_part = body.substr(prev_sep + sep + 2, size);
+
+		if (sep + 2 + size + 2 > body.size()) {        // data or its closing CRLF is missing
+			response.BadResponse(400);
+			return;
+		}
+		if (body.compare(sep + 2 + size, 2, "\r\n") != 0) {
+			std::cerr << "Error: chunk length doesn't match the declared size" << std::endl;
+			response.BadResponse(400);
+			return;
+		}
 		new_body.append(body, sep + 2, size);
 		prev_sep = sep + 2 + size + 2;
 	}
 	request.full_string = request.full_string.substr(0, headers_end) + new_body;
-	std::cerr << "DECODED body bytes: " << new_body.size() << std::endl;
 }
 
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)

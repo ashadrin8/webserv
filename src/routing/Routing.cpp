@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/25 21:00:08 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/25 21:56:13 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -176,6 +176,12 @@ void decidingType (Route& route, Request& request) {
 	{
 		route.type = CGI;
 		return;			
+	}
+
+	if (request.method == POST)
+	{
+		route.type = STATIC_FILE;
+		return;
 	}
 	// Is it an actual file?
 	struct stat info;

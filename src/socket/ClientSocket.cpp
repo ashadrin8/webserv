@@ -284,7 +284,7 @@ void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebSer
 
 	_requestBuffer.append(buffer, bytes);
 	_bytesRecv += bytes;
-	std::cout << "client[" << _fd << "] recv: " << _bytesRecv / 1000 << " kB" << std::endl;
+	// std::cout << "client[" << _fd << "] recv: " << _bytesRecv / 1000 << " kB" << std::endl;
 	// std::cout << "buffer after appended: " << _requestBuffer.size() << std::endl;
 	process_buffered_request(server);
 
@@ -329,7 +329,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		// figure out lenght of the request() and set the _current_req_size
 		if (!request_complete())
 			return;
-
+		std::cout << "client[" << _fd << "] recv: " << _bytesRecv / 1000 << " kB" << std::endl;// print final size
 		//extract one request and remove it from the buffer
 		request.full_string = _requestBuffer.substr(0, _current_req_size);
 		_requestBuffer.erase(0, _current_req_size);

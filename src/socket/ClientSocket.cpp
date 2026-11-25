@@ -277,9 +277,10 @@ void ClientSocket::decode_chunked()
 
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)
 {
-	std::ofstream file("debug/client_" + std::to_string(_fd) + ".txt", std::ios::app | std::ios::binary);
-	file.write(buffer, bytes);
-	file.close();
+	// this will create massive files, so uncommented :)
+	// std::ofstream file("debug/client_" + std::to_string(_fd) + ".txt", std::ios::app | std::ios::binary);
+	// file.write(buffer, bytes);
+	// file.close();
 
 	_requestBuffer.append(buffer, bytes);
 	_bytesRecv += bytes;

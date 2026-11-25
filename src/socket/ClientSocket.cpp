@@ -12,7 +12,8 @@
 #include "CgiPipe.hpp"
 
 ClientSocket::ClientSocket(int fd, std::vector<const ServerConfig *> configs)
-	: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0), _keepAlive(), _current_header_end(std::string::npos), _current_req_size(std::string::npos)
+	: Socket(fd), _configs(configs), state(READING_REQUEST), _bytesSent(0), _keepAlive(), _current_header_end(std::string::npos), _current_req_size(std::string::npos),
+	_bytesRecv(0)
 {
 }
 ClientSocket::~ClientSocket() = default; // definig it here, because the class has a unique_ptr member
@@ -37,7 +38,7 @@ bool ClientSocket::request_complete()
 	if (request.chunked) {
 		size_t final_chunk = _requestBuffer.find("0\r\n\r\n");
 		if (final_chunk != std::string::npos) {
-			_current_req_size = final_chunk + 4;
+			_current_req_size = final_chunk + 5;
 			return true;
 		}
 		else
@@ -277,6 +278,8 @@ void ClientSocket::decode_chunked()
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)
 {
 	_requestBuffer.append(buffer, bytes);
+	_bytesRecv += bytes;
+	std::cout << "client[" << _fd << "] recv: " << _bytesRecv / 1000 << " kB" << std::endl;
 	// std::cout << "buffer after appended: " << _requestBuffer.size() << std::endl;
 	process_buffered_request(server);
 }
@@ -295,7 +298,6 @@ void ClientSocket::set_keepAlive(const Request& request)
 		_keepAlive = true;
 	else if (value == "close")
 		_keepAlive = false;
-	// _keepAlive = false;
 }
 
 void ClientSocket::process_buffered_request(WebServer& server)
@@ -446,6 +448,7 @@ void ClientSocket::clear_current_request()
 	headers_analyzed = false;
 	routing_done = false;
 
+	_bytesRecv = 0;
 
 }
 //

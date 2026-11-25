@@ -49,6 +49,7 @@ class ClientSocket : public Socket
 		bool		_keepAlive;
 		size_t		_current_header_end;
 		size_t		_current_req_size;
+		size_t		_bytesRecv;
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 		~ClientSocket();

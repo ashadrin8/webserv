@@ -21,6 +21,6 @@ class CgiPipe : public Socket {
 
 		CgiPipe(int fd, CgiPipeDirection pipe_direction, 
 			CgiProcessor* cgi_processor, ClientSocket* client_socket);
-		~CgiPipe() = default;
+		~CgiPipe();
 		void handle_events(WebServer& server, short revents);
 };

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/24 19:11:56 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/25 21:00:08 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,6 +35,8 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 
 	else {
 		std::string filesystem = request.path.substr(route.location_config->path.size());
+		if (!filesystem.empty() && filesystem[0] != '/') //insert '/'
+			filesystem.insert(0, "/");
 		route.filesystemPath = route.location_config->root + filesystem;
 		std::cout << "SELECTED LOCATION: " << route.location_config->path << std::endl;
 	}
@@ -71,12 +73,15 @@ bool valid_path(std::string& path, Route& route, Request& request) {
 	std::cout << "FILENAME: " << route.filename << std::endl;
 	std::cout << "PATH: " << path << std::endl;
 	if (stat(path.c_str(), &info) != 0) { //no file
-		if (request.method != POST && route.type != DIRECTORY_LISTING)
+		if (request.method != POST && route.type != DIRECTORY_LISTING && route.type != CGI) // was letting CGI with no POST fall tru
 			return false;
 		route.no_file_yet = true;
 		size_t slash = path.find_last_of('/');
 		if (slash == std::string::npos)
+		{
 			to_resolve = ".";
+			route.filename = path;// wasnt storing path before
+		}
 		else {
 			std::cout << "ELSE branch" << std::endl;
 			to_resolve = path.substr(0, slash);
@@ -139,9 +144,9 @@ void decidingNoLocationType(Route& route) {
 		}
 		if (S_ISREG(info.st_mode))
 		{
-			if (route.config->cgi == true)	
-				route.type = CGI;
-			else
+			// if (route.config->cgi == true)	
+			// 	route.type = CGI;
+			// else
 				route.type = STATIC_FILE;
 		} 
 	}
@@ -163,23 +168,21 @@ void decidingType (Route& route, Request& request) {
 		route.return_config = &route.location_config->return_dir;
 		return;
 	}
-	struct stat info;
-	std::cout << "\n\nHEYYYYYY" << std::endl;
-	std::cout << "route.config.index?: " << route.location_config->index << std::endl;
-
-	if (request.method == POST) {
-		if ((route.config->cgi == true || route.location_config->cgi == true) && extension_is_registered(route))
-			route.type = CGI;
-		else if (route.regex_location != nullptr && route.regex_location->cgi == true
-			&& listsMethod(route.regex_location, request.methodToString(request.method)))
-			route.type = CGI; 
-		else
-			route.type = STATIC_FILE;
-		return;
+	// IS CGI and is it a valid extension? -> type = CGI; works for all MEthods not just POST
+	if ((route.config->cgi ||
+		(route.location_config && route.location_config->cgi) ||
+		(route.regex_location && route.regex_location->cgi))
+		&& extension_is_registered(route))
+	{
+		route.type = CGI;
+		return;			
 	}
-	
-	if (stat(route.filesystemPath.c_str(), &info) == 0) {
-		if (S_ISDIR(info.st_mode)) {
+	// Is it an actual file?
+	struct stat info;
+	if (stat(route.filesystemPath.c_str(), &info) == 0)
+	{
+		if (S_ISDIR(info.st_mode)) // directory?
+		{
 			if (request.method == GET) {
 				std::string indexPath = route.filesystemPath 
 				+ "/" + route.location_config->index;
@@ -201,30 +204,27 @@ void decidingType (Route& route, Request& request) {
 				}
 			}
 		}
-		if (S_ISREG(info.st_mode)) {
-			if ((route.config->cgi == true || route.location_config->cgi == true) && extension_is_registered(route))
-				route.type = CGI;
-			else if (route.regex_location != nullptr && route.regex_location->cgi == true
-				&& listsMethod(route.regex_location, request.methodToString(request.method)))
-				route.type = CGI; 
-			else
-			{
-				route.type = STATIC_FILE;
-			}
+		if (S_ISREG(info.st_mode)) // staticfile?
+		{
+			route.type = STATIC_FILE;
+			return;
 		}
-		std::cout << "ROUTE DEBUG: base=" << (route.location_config ? route.location_config->path : "none")
-          << " regex=" << (route.regex_location ? route.regex_location->path : "none")
-          << " type=" << route.type << std::endl;
 	}
+		// std::cout << "ROUTE DEBUG: base=" << (route.location_config ? route.location_config->path : "none")
+        //   << " regex=" << (route.regex_location ? route.regex_location->path : "none")
+        //   << " type=" << route.type << std::endl;
 	if (route.type == UNKNOWN_ROUTE)
+	{
 		route.errorCode = 400;
+		return;
+	}
 }
 
 bool extension_is_registered(Route& route) {
-	size_t dot = route.filename.find_last_of('.');
+	size_t dot = route.filesystemPath.find_last_of('.');//filename was emp
 	if (dot == std::string::npos)
 		return false;
-	std::string extension = route.filename.substr(dot);
+	std::string extension = route.filesystemPath.substr(dot);// filename was empty?
 
 	auto it = route.config->cgi_interpreters.find(extension);
 	if (it != route.config->cgi_interpreters.end())
@@ -303,11 +303,18 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 		int compare_result = request.path.compare(0, it->path.size(), it->path);
 
 		//what if request: snakes3/billiard, location in config: snakes?
-		if (request.path.size() < it->path.size())
-			continue;
-		if (!(request.path.size() == it->path.size() || 
-				request.path[it->path.size()] == '/')) //checking the next symbol
-			continue;
+		// if (request.path.size() < it->path.size())
+		// 	continue;
+		// if (!(request.path.size() == it->path.size() || 
+		// 		request.path[it->path.size()] == '/')) //checking the next symbol
+		// 	continue;
+		
+		// it was checking the next character,
+		// for example: localhost:8080/anything.bla --- request.path[it->path.size()] == 'a'; not '/'
+
+		if (request.path.size() > it->path.size() && it->path.back() != '/' &&
+    		request.path[it->path.size()] != '/')
+    		continue;
 		
 		size_t chosen_size = 0;
 		if (chosen != server->locations.end())

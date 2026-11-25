@@ -47,14 +47,20 @@ void CgiProcessor::process_cgi() {
 	}
 	if (pipe(pipe_from_cgi) == -1) {
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
+		close_pipes();
 		return cgi_error();
+		//potentially already need to close the previous 2 ends?
 	}
 	fork_pid = fork();
-	status = CGI_RUNNING;
 	//tables get copied, pipes remain
 	if (fork_pid == -1)
+	{
+		close_pipes();
 		return cgi_error();
-	else if (fork_pid > 0) //parent
+	}
+
+	status = CGI_RUNNING;
+	if (fork_pid > 0) //parent
 		run_parent();
 	else  //child
 		run_child();
@@ -109,8 +115,8 @@ void CgiProcessor::parent_writes() {
 	}
 	total_written += bytes_written;
 		if (total_written >= static_cast<int>(request.body.size())) {
-		close(pipe_to_cgi[1]);
-		pipe_to_cgi[1] = -1;
+		// close(pipe_to_cgi[1]);
+		// pipe_to_cgi[1] = -1;
 		write_status = DONE;
 		return;
 	}

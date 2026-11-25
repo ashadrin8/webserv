@@ -182,7 +182,7 @@ void ClientSocket::handle_read(WebServer &server)
 
 	if (state != READING_REQUEST)
 		return;
-	char buffer[4200];
+	char buffer[100000];
 	ssize_t bytes_recv = recv(_fd, buffer, sizeof(buffer), 0);
 
 	// RECV 0 - TRANSMISSION CLOSED
@@ -277,11 +277,16 @@ void ClientSocket::decode_chunked()
 
 void ClientSocket::handle_recv_success(const char *buffer, ssize_t bytes, WebServer &server)
 {
+	std::ofstream file("debug/client_" + std::to_string(_fd) + ".txt", std::ios::app | std::ios::binary);
+	file.write(buffer, bytes);
+	file.close();
+
 	_requestBuffer.append(buffer, bytes);
 	_bytesRecv += bytes;
 	std::cout << "client[" << _fd << "] recv: " << _bytesRecv / 1000 << " kB" << std::endl;
 	// std::cout << "buffer after appended: " << _requestBuffer.size() << std::endl;
 	process_buffered_request(server);
+
 }
 
 void ClientSocket::set_keepAlive(const Request& request)
@@ -326,8 +331,13 @@ void ClientSocket::process_buffered_request(WebServer& server)
 
 		//extract one request and remove it from the buffer
 		request.full_string = _requestBuffer.substr(0, _current_req_size);
-		std::cout << "REQUEST: " <<  _requestBuffer.substr(0, 300) << std::endl;
 		_requestBuffer.erase(0, _current_req_size);
+		// std::cout << "REQUEST: " <<  _requestBuffer.substr(0, 300) << std::endl;
+		// if(_current_req_size > 1000)
+		// 	std::cout << "REQUEST END: " <<  _requestBuffer.substr(_current_req_size - 300, _current_req_size) << std::endl;
+		// else
+		// 	std::cout << "REQUEST END: " <<  _requestBuffer.substr(0, _current_req_size) << std::endl;
+
 
 		set_keepAlive(request);
 

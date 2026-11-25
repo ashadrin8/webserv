@@ -42,7 +42,6 @@ class ClientSocket : public Socket
 		Response response;
 		std::unique_ptr<CgiProcessor> cgi;
 
-
 		std::string _requestBuffer;
 		std::string _responseBuffer;
 		size_t		_bytesSent;
@@ -55,7 +54,6 @@ class ClientSocket : public Socket
 		~ClientSocket();
 		//Poll handler
 		void handle_events(WebServer& server, short revents);
-
 		bool headers_complete();
 		bool headers_analyzed = false;
 		bool routing_done = false;
@@ -73,8 +71,6 @@ class ClientSocket : public Socket
 		void process_buffered_request(WebServer& server);
 		void clear_current_request();
 		bool is_idle() const;
-
-
 
 		std::vector<const ServerConfig*> getConfigs() const
 		{

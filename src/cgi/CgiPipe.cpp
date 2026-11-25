@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   CgiPipe.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/11 23:19:32 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/19 14:37:56 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/25 21:06:47 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,10 +38,11 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 			server.remove_socket_by_fd(_fd);
 			return;
 		}
-		if (processor->write_status == ERROR) {
-			server.remove_socket_by_fd(_fd);
+		if (processor->write_status == ERROR) { 
+			ClientSocket* client = corresponding_client_socket;// we were accessing an object after destroying it
 			server.remove_socket_by_fd(processor->pipe_from_cgi[0]);
-			corresponding_client_socket->reading_done(server);
+			server.remove_socket_by_fd(_fd);
+			client->reading_done(server);
 			return;
 		}
 	}
@@ -63,3 +64,13 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 		}	
 	}
 }
+
+// close the remaining 2 possible pipe ends when destroying the object
+CgiPipe::~CgiPipe()
+{
+	if (direction == TO_CGI)
+		processor->pipe_to_cgi[1] = -1;
+	else
+		processor->pipe_from_cgi[0] = -1;
+}
+

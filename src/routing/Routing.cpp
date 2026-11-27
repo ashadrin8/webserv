@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/27 19:55:37 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/27 22:04:20 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -206,6 +206,8 @@ void decidingType (Route& route, Request& request) {
 					return;
 				}
 			}
+			else if (request.method == POST)
+				route.type = STATIC_FILE;
 		}
 		if (S_ISREG(info.st_mode)) {
 			route.type = STATIC_FILE;

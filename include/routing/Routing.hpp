@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/17 23:33:08 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/27 15:06:09 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,11 +19,12 @@
 
 
 enum RouteType {
+	UNKNOWN_ROUTE,
 	STATIC_FILE,
 	CGI, //common gateway interface
 	RETURN_,
 	DIRECTORY_LISTING,
-	UNKNOWN_ROUTE
+	UPLOAD
 };
 
 

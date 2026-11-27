@@ -40,6 +40,7 @@ struct LocationConfig {
 	bool 						autoindex = false;
 	ReturnConfig				return_dir;
 	bool 						cgi = false; //too little?
+	bool						upload = false;
 
 	std::string 				index;
 	size_t						client_max_body_size;

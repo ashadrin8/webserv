@@ -69,6 +69,7 @@ struct LocationDirectiveState
 	bool		return_ = false;
 	bool		methods = false;
 	bool		cgi = false;
+	bool		upload = false;
 };
 
 struct ParsedLocation
@@ -169,6 +170,9 @@ class Parser
 // CGI
 		bool	parseCGIDirective();
 		void	parseCgiInterpreter(ServerConfig& server);
+
+// UPLOAD
+		bool	parseUploadDirective();
 
 		const std::vector<Token>& getTokensVec() const;
 		void printTokens();

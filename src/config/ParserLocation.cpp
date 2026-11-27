@@ -66,6 +66,13 @@ void Parser::parseLocationDirective(LocationConfig& location, LocationDirectiveS
 			location.cgi = parseCGIDirective();
 			loc_state.cgi = true;
 		}
+		else if (token._value == "upload")
+		{
+			if (loc_state.upload)
+				throw ConfigException("Duplicate upload directive", token._line);
+			location.upload = parseUploadDirective();
+			loc_state.upload = true;
+		}
 		else if (token._value == "index")
 		{
 			if (loc_state.index)
@@ -278,6 +285,16 @@ bool Parser::parseCGIDirective()
 	throw ConfigException("Invalid CGI: allows 'on' / 'off'", flag._line);
 }
 
+bool Parser::parseUploadDirective() {
+	Token flag = consumeWordToken();
+	expect(";");
+
+	if (flag._value == "on")
+		return true;
+	if (flag._value == "off")
+		return false;
+	throw ConfigException("Invalid upload directive: allows 'on' / 'off'", flag._line);
+}
 
 
 bool Parser::lookslikeIPv4(const std::string& host)

@@ -96,25 +96,38 @@ void handleGet(Response& response, const std::string& path) {
 }
 
 void handlePost(Response& response, Route& route, Request& request) {
-	if (route.no_file_yet) {
-		if (route.filename.empty()) {
-			std::time_t timestamp = std::time(nullptr); //can break in 2038
-			std::string extension = choose_extension(request);
-			route.filename = std::to_string(timestamp) + extension;
+	
+	struct stat info;
+	if (route.type == UPLOAD) {
+		if (stat(route.filesystemPath.c_str(), &info) == 0
+			&& S_ISREG(info.st_mode)) {
+			std::cerr << "Error: can't overwrite files with POST" << std::endl;
+			response.BadResponse(403); //method not allowed
+			return;
 		}
-		route.filesystemPath += "/" + route.filename;
-		response.status = 201; //created
+
+		if (stat(route.filesystemPath.c_str(), &info) == 0
+			&& S_ISDIR(info.st_mode)) {
+			if (route.filename.empty()) {
+				std::time_t timestamp = std::time(nullptr); //can break in 2038
+				std::string extension = choose_extension(request);
+				route.filename = std::to_string(timestamp) + extension;
+			}
+			route.filesystemPath += "/" + route.filename;
+			response.status = 201; //created
+		}
+		std::ofstream outfile(route.filesystemPath.c_str(), std::ios::binary);
+		if (!outfile.is_open()) {
+			std::cerr << "Error: couldn't open ofstream in request handling" << std::endl;
+			response.BadResponse(500);
+			return;
+		}
+		outfile.write(request.body.data(), request.body.size());
 	}
-	else
+
+	if (route.type != UPLOAD)
 		response.status = 200; //OK
 
-	// std::ofstream outfile(route.filesystemPath);
-	// if (!outfile.is_open()) {
-	// 	std::cerr << "Error: couldn't open ofstream in request handling" << std::endl;
-	// 	response.BadResponse(500);
-	// 	return;
-	// }
-	// outfile << request.body;
 	if (response.headers.find("Content-Length") == response.headers.end())
 		response.headers["Content-Length"] = std::to_string(response.body.size());
 }

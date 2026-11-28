@@ -107,7 +107,6 @@ void WebServer::register_socket(Socket* socket, short events)
 
 	_sockets.push_back(socket);
 	_fds.push_back(sock_poll);
-	std::cout << " mimiimimimi new socket pushed back" << std::endl;
 }
 
 void WebServer::remove_socket(size_t fds_index)
@@ -186,7 +185,7 @@ void WebServer::check_idle()
 		ClientSocket* client = dynamic_cast<ClientSocket*>(_sockets[i]);
 		if (client && client->is_idle())
 		{
-			std::cout << "closing idle client:" << client->getFd() << std::endl;
+			std::cout << "Closing idle client:" << client->getFd() << std::endl;
 			remove_socket(i);
 			continue;
 		}

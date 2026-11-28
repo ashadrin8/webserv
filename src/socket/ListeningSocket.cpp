@@ -16,8 +16,6 @@
 ListeningSocket::ListeningSocket(const addrinfo& candidate, const ServerConfig& config)
 : Socket(-1)
 {
-	// if (store_address_data(candidate) < 0)
-	// 	throw std::runtime_error("store_address_data");
 	_family = candidate.ai_family;
 	if (get_address_data(candidate, _address, _port) < 0)
 		throw std::runtime_error("get_address_data");
@@ -74,7 +72,6 @@ void ListeningSocket::accept_client(WebServer& server)
 		throw std::runtime_error("fcntl failed on client socket");
 	}
 	server.register_socket(socket, POLLIN);
-	std::cout << "mimimimimimi client was accepted" << std::endl;
 }
 
 

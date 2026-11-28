@@ -26,13 +26,19 @@ bool ClientSocket::request_complete()
 		return false;
 
 	size_t body_start = _current_header_end; //\r\n\r\n
-	size_t content_length;
+	size_t content_length = 0;
+	// size_t max_size = 0;
+	// if(route.location_config)
+	// 	max_size = route.location_config->client_max_body_size;
+
+
 	if (request.headers.find("content-length") != request.headers.end()) {
 		content_length = std::stoul(request.headers["content-length"]);
 		if (content_length > route.location_config->client_max_body_size)
 		{
 			response.BadResponse(413); // payload too large
 			return true;
+			// throw PayloadTooLarge(); // changed to throw because return let the rest of the response get overwritten in process_buffered_request
 		}
 	}
 	if (request.chunked) {
@@ -118,16 +124,16 @@ void ClientSocket::handle_write(WebServer& server)
 	}
 	if (sent < 0)//send failed
 	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
-			return;
+		// if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)//Ignore the blocking errors
+		// 	return;
 		server.remove_socket_by_fd(_fd);
 		return;
 	}
 
 	if (sent == 0)
 	{
-		server.remove_socket_by_fd(_fd);
 		std::cout << "connection closed: " << _fd << std::endl;
+		server.remove_socket_by_fd(_fd);
 		return;
 	}
 }
@@ -319,6 +325,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 			std::cout << "RAW HEADERS: " << rawHeaders << std::endl;
 			request.parse_head(rawHeaders);//analyses headers
 			headers_analyzed = true;
+			set_keepAlive(request);
 		}
 		
 		if (!routing_done) {
@@ -329,6 +336,12 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		// figure out lenght of the request() and set the _current_req_size
 		if (!request_complete())
 			return;
+		if (response.error)
+		{
+			reading_done(server);
+			_keepAlive = false;
+			return;
+		}
 		std::cout << "client[" << _fd << "] recv: " << _bytesRecv / 1000 << " kB" << std::endl;// print final size
 		//extract one request and remove it from the buffer
 		request.full_string = _requestBuffer.substr(0, _current_req_size);
@@ -338,9 +351,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		// 	std::cout << "REQUEST END: " <<  _requestBuffer.substr(_current_req_size - 300, _current_req_size) << std::endl;
 		// else
 		// 	std::cout << "REQUEST END: " <<  _requestBuffer.substr(0, _current_req_size) << std::endl;
-
-
-		set_keepAlive(request);
+		
 
 		if (route.errorCode != 0)
 		{
@@ -367,7 +378,8 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		{
 			response.BadResponse(413); // payload too large
 			reading_done(server);
-			return;
+			return
+			// throw PayloadTooLarge(); // payload too large
 		}
 
 		// produce response
@@ -384,6 +396,7 @@ void ClientSocket::process_buffered_request(WebServer& server)
 	{
 		std::cout << e.what() << std::endl;
 		response.BadResponse(e.getErrCode());
+		_keepAlive = false;
 		reading_done(server);
 	}
 
@@ -391,8 +404,8 @@ void ClientSocket::process_buffered_request(WebServer& server)
 
 void ClientSocket::handle_recv_error(WebServer &server)
 {
-	if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-		return;
+	// if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) // subject says we cant use errno for control flow :(((
+	// 	return;
 	std::cerr << "fd " << _fd << "'s recv failed: " << strerror(errno) << std::endl;
 	server.remove_socket_by_fd(_fd);
 	return;

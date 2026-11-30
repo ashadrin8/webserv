@@ -34,7 +34,7 @@ int main(int argc, char** argv)
 
 		WebServer server(config);
 		server.init();
-		// server.printListeners();
+		server.printListeners();
 		printConfig(config);
 		server.run();
 	}

@@ -13,6 +13,14 @@ form.addEventListener("submit", function(event) {
 
 	const value = input.value;
 
+	fetch("/cgi/cookie.py", {
+		method: "POST",
+		headers: {
+        	"Content-Type": "application/x-www-form-urlencoded"
+    	},
+    	body: "choice=strawberry"
+	});
+
 	if (value === "alligator") {
 		result.innerHTML = '<img src="/images/alligator.jpg" alt="alligator">';
 	} else if (value === "strawberry") {

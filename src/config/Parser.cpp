@@ -49,7 +49,6 @@ std::vector<Token> Parser::tokenize(std::istream& input)
 		std::stringstream ss(processed);//splits on whitespace
 		std::string word;
 
-		//TODO: REFACTOR INTO PICK TYPE
 		while (ss >> word)
 		{
 			TokenType type = WORD;
@@ -61,7 +60,6 @@ std::vector<Token> Parser::tokenize(std::istream& input)
 				type = SEMICOLON;
 				
 			tokens.push_back(Token(type, word, line_num));
-			// std::cout << word << std::endl;
 		}
 	}
 	return tokens;
@@ -152,10 +150,6 @@ Config	Parser::parseConfig()
 		throw ConfigException("Config must contain a server block", "server", 1);
 	return config;
 }
-
-
-
-
 
  // Consumes tokens with advance() - just for testing atEnd() and advance()
 void Parser::printTokens()

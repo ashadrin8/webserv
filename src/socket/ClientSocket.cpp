@@ -30,7 +30,10 @@ bool ClientSocket::request_complete()
 
 	if (request.headers.find("content-length") != request.headers.end()) {
 		content_length = std::stoul(request.headers["content-length"]);
-		if (content_length > route.location_config->client_max_body_size)
+		size_t max_body = route.config->client_max_body_size;
+		if (route.location_config && route.location_config->client_max_body_size)
+			max_body = route.location_config->client_max_body_size;
+		if (content_length > max_body)
 		{
 			response.BadResponse(413); // payload too large
 			return true;
@@ -309,8 +312,6 @@ void ClientSocket::process_buffered_request(WebServer& server)
 				return;
 			}
 		}
-		
-		request.parseBody();
 
 		// determine set_keepAlive and route
 
@@ -321,6 +322,8 @@ void ClientSocket::process_buffered_request(WebServer& server)
 			reading_done(server);
 			return;
 		}
+
+		request.parseBody();
 
 		// produce response
 		response = handleRequest(request, response, route);

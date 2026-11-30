@@ -21,11 +21,7 @@ int main(int argc, char** argv)
 		return -1;
 	}
 
-	std::string filepath;
-	if (argc == 1)
-		filepath = "etc/webserv.conf";
-	else
-		filepath = argv[1];
+	std::string filepath = argv[1];
 	std::ifstream file(filepath);
 	if(!file)
 		throw std::runtime_error("Couldnt open file");
@@ -39,7 +35,7 @@ int main(int argc, char** argv)
 		WebServer server(config);
 		server.init();
 		// server.printListeners();
-		// printConfig(config);
+		printConfig(config);
 		server.run();
 	}
 	catch(const std::exception& e)

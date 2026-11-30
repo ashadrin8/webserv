@@ -9,17 +9,20 @@
 #include <cstring>
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
-			const Request& passed_request, Response& passed_response)
-			: route(passed_route), 
-			request(passed_request), 
-			response(passed_response),
-			pipe_to_cgi{-1, -1}, 
-			pipe_from_cgi{-1, -1}, 
-			status(CGI_NOT_STARTED),
-			read_status(WORKING),
-			write_status(WORKING), 
-			total_written(0),
-			content_length(0) { 
+	const Request& passed_request, Response& passed_response, WebServer& passed_server)
+	: route(passed_route), 
+	request(passed_request), 
+	response(passed_response),
+	server(passed_server),
+	pipe_to_cgi{-1, -1}, 
+	pipe_from_cgi{-1, -1}, 
+	status(CGI_NOT_STARTED),
+	fork_pid(-1),
+	read_status(WORKING),
+	write_status(WORKING), 
+	total_written(0),
+	content_length(0)
+{ 
 				//-1 for easier checkups
 	
 	// response.error = false; //for testing
@@ -37,6 +40,11 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 
 CgiProcessor::~CgiProcessor() {
 		close_pipes();
+		if(fork_pid > 0)
+		{
+			server.register_child(fork_pid);
+			fork_pid = -1;
+		}
 }
 
 void CgiProcessor::process_cgi() {
@@ -74,6 +82,8 @@ void CgiProcessor::run_parent() {
 }
 
 void CgiProcessor::wait_for_child() {
+	if(fork_pid <= 0)
+		return;
 	int status = 0;
 	pid_t child_waiting = waitpid(fork_pid, &status, WNOHANG); 
 		//0 would mean pausing the process until the child exits
@@ -85,6 +95,9 @@ void CgiProcessor::wait_for_child() {
 		std::cerr << "Error: child failure in CGI" << std::endl;
 		return cgi_error();
 	}
+
+	fork_pid = -1;//wait pid returned positive pid which means it was successfully reaped -> mark the fork with -1 so no need to track
+
 	if ((WIFEXITED(status) && WEXITSTATUS(status) != 0) || WIFSIGNALED(status)) {
 		std::cerr << "Error: child failure in CGI (signal code: " << WTERMSIG(status) << ")" << std::endl;
 		return cgi_error();
@@ -147,7 +160,7 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 			std::cerr << "CGI: failed dup2" << std::endl;
 			_exit(1);
 		}
-		close_pipes(); 
+		close_pipes();
 		//closing all, because 2 are replaced and other 2 child won't use
 
 		std::string executable = route.filesystemPath;

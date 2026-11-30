@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/11 23:19:32 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/25 22:18:47 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/11/30 01:34:00 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,14 +22,16 @@ CgiPipe::CgiPipe(int fd, CgiPipeDirection pipe_direction,
 	Socket::setNonblocking();
 }
 
-
-//remove_socket_by_fd()
+// remove_socket_by_fd()
 void CgiPipe::handle_events(WebServer& server, short revents) {
+	ClientSocket* client = corresponding_client_socket;
 	
 	if (direction == TO_CGI && (revents & (POLLERR | POLLHUP | POLLNVAL)))
 	{
     	std::cerr << "CGI input pipe failed, revents=" << revents << std::endl;
     	processor->write_status = ERROR;
+		client->response.BadResponse(500);
+		client->reading_done(server);
     	return;
 	}
 			  
@@ -40,30 +42,39 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 			return;
 		}
 		if (processor->write_status == ERROR) { 
-			ClientSocket* client = corresponding_client_socket;// we were accessing an object after destroying it
-			server.remove_socket_by_fd(processor->pipe_from_cgi[0]);
-			server.remove_socket_by_fd(_fd);
-			client->reading_done(server);
+			client->response.BadResponse(500);
+			client->reading_done(server); // replaces the removebyfd part
 			return;
 		}
 	}
 	if (direction == FROM_CGI && (revents & (POLLIN | POLLHUP))) {
 		//POLLHUP - the other side of the pipe has closed its end
-			ClientSocket* client = corresponding_client_socket;
 		processor->parent_reads();
 		if (processor->read_status == DONE) {
 			processor->wait_for_child();
 			if (processor->status != CGI_FAILED)
 				processor->process_output(processor->output);
-			server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
-			server.remove_socket_by_fd(_fd);					
+			// server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
+			// server.remove_socket_by_fd(_fd);					
 			client->reading_done(server);
+			return;
 		}
 		if (processor->read_status == ERROR) {
-			server.remove_socket_by_fd(_fd);
-			server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
+			// server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
+			// server.remove_socket_by_fd(_fd);
+			client->response.BadResponse(500);
 			client->reading_done(server);
+			return;
 		}	
+	}
+
+	//new if branch when from cgi CgiPipe breaks
+	if (direction == FROM_CGI && (revents & (POLLERR | POLLNVAL)))
+	{
+		processor->read_status = ERROR;
+		client->response.BadResponse(500);
+		client->reading_done(server);
+		return;
 	}
 }
 

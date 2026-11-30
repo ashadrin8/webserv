@@ -31,9 +31,10 @@ class CgiProcessor {
 		const Route& route;
 		const Request& request;
 		Response& response;
+		WebServer& server;
 
-		int pipe_to_cgi[2];
-		int pipe_from_cgi[2];
+		int	pipe_to_cgi[2];		//pipe_to_cgi[1];
+		int	pipe_from_cgi[2];	//pipe_from_cgi[0];
 
 		cgi_status status;
 
@@ -49,9 +50,8 @@ class CgiProcessor {
 		std::string newline_separator;
 
 		CgiProcessor(const Route& passed_route, 
-			const Request& passed_request, Response& passed_response);
-		// CgiProcessor(const CgiProcessor& other) = default;
-		// CgiProcessor& operator=(const CgiProcessor& other) = default;
+			const Request& passed_request, Response& passed_response, WebServer& passed_server);
+
 		~CgiProcessor();
 
 		void process_cgi();

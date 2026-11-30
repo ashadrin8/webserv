@@ -145,6 +145,7 @@ void WebServer::run()
 {
 	while (true)
 	{
+		reap_children();
 		int ready = poll(_fds.data(), _fds.size(), 1000);//wakes up 1x per second; -1 waits indefinitely
 		if (ready < 0)
 			throw std::runtime_error("poll failed");
@@ -196,6 +197,31 @@ void WebServer::check_idle()
 Config& WebServer::getConfig()
 {
 	return _config;
+}
+
+
+void WebServer::register_child(pid_t pid)
+{
+	if (pid > 0)
+		_pending_children.push_back(pid);
+}
+void WebServer::reap_children()
+{
+	for (size_t i = 0; i < _pending_children.size();)
+	{
+		pid_t temp = _pending_children[i];
+		int status = 0;
+		pid_t result = waitpid(_pending_children[i], &status, WNOHANG);
+
+		if (result > 0)
+		{
+			std::cout << "REAPED: " << temp << std::endl;
+			_pending_children.erase(_pending_children.begin() + i);
+		}
+		else
+			i++;
+	}
+
 }
 
 

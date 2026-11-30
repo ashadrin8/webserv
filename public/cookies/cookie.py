@@ -17,10 +17,14 @@
 
 import os
 import uuid #universally unique identifier
+import sys
+import json #JavaScript object notation (a way of representing structured data in plain text)
 
 
 cookie = os.environ.get("HTTP_COOKIE", "") #get a variable with the name given from the environment
-#(if none, return the second parameter)
+body_length = int(os.environ.get("CONTENT_LENGTH", "0"))
+body = sys.stdin.read(body_length)
+# print(f"recieved body: {body!r}") #!r - display the value in its debug representation
 # print(f"your cookie: {cookie}")
 
 new_visitor = False
@@ -29,7 +33,6 @@ greeting = "welcome back!"
 
 pieces = cookie.split("; ") #split according to delimeter
 sid = "none" #session id
-choice = ""
 
 for piece in pieces:
 	if "=" in piece:
@@ -52,7 +55,10 @@ if sid == "none" or sid_valid == False:
 os.makedirs("sessions", exist_ok=True) #creates a folder, no conflicts if it already exists
 path = os.path.join("sessions", sid + ".txt") #puts / itself instead of ,
 
+choice = ""
 visits = 1
+
+	
 if os.path.exists(path):
 	with open(path) as file:
 		lines = file.readlines()
@@ -62,6 +68,12 @@ if os.path.exists(path):
 			if line.startswith("choice="):
 				choice = line[7:].strip()
 
+name, separator, value = body.partition("=")
+if separator and name == "choice":
+	choice = value
+
+
+print(f"body={body!r}, file={os.path.abspath(path)}", file=sys.stderr)
 with open(path, "w") as file:
 	file.write("visits=" + str(visits) + "\n")
 	file.write("choice=" + choice + "\n")

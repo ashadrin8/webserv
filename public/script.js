@@ -13,12 +13,12 @@ form.addEventListener("submit", function(event) {
 
 	const value = input.value;
 
-	fetch("/cgi/cookie.py", {
+	fetch("/cookies/cookie.py", {
 		method: "POST",
 		headers: {
         	"Content-Type": "application/x-www-form-urlencoded"
     	},
-    	body: "choice=strawberry"
+    	body: "choice=" + encodeURIComponent(value) //safely encoding what the user typed
 	});
 
 	if (value === "alligator") {

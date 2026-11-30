@@ -63,13 +63,43 @@ Response handleRequest(Request& request, Response& response, Route& route) {
 void processListing(Route& route, Response& response) {
 	std::cout << "PROCESS LISTING():" << std::endl;
 	DIR* folder = opendir(route.filesystemPath.c_str());
-	struct dirent* pirozhochek;
-	while((pirozhochek = readdir(folder)) != NULL)
+	if (folder == nullptr)
 	{
-		std::cout << "FOLDER ENTRY NAMES?" << std::endl;
-		std::cout << pirozhochek->d_name << std::endl;
+		response.BadResponse(403);
+		return;
 	}
-	(void)response;
+
+	std::string html;
+
+	html += "<!DOCTYPE html>";
+	html += "<html>";
+	html += "<head><title>Directory listing</title></heads>";
+	html += "<body>";
+	html += "<h1>Directory listing</h1>";
+	html += "<hr><ul>";
+
+	struct dirent* pirozhochek;
+	while((pirozhochek = readdir(folder)) != nullptr)
+	{
+		std::string name = pirozhochek->d_name;
+		if (name == "." || name == "..")
+			continue;
+
+		html += "<li><a href=\"" + name + "\">";
+        html += name;
+        html += "</a></li>";
+	}
+
+	closedir(folder);
+
+	html += "</ul><hr>";
+	html += "</body></html>";
+
+	response.status = 200;
+	response.reason = getReason(response.status);
+	response.body = html;
+	response.headers["content-type"] = "text/html";
+	response.headers["Content-Length"] = std::to_string(response.body.size());
 }
 
 void handleGet(Response& response, const std::string& path) {

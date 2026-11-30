@@ -15,9 +15,9 @@ class ClientSocket;
 
 class CgiPipe : public Socket {
 	public:
-		CgiProcessor* processor;
-		CgiPipeDirection direction;
-		ClientSocket* corresponding_client_socket;
+		CgiProcessor*		processor;
+		CgiPipeDirection	direction;
+		ClientSocket*		corresponding_client_socket;
 
 		CgiPipe(int fd, CgiPipeDirection pipe_direction, 
 			CgiProcessor* cgi_processor, ClientSocket* client_socket);

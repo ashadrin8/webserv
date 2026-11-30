@@ -72,6 +72,9 @@ class ClientSocket : public Socket
 		void clear_current_request();
 		bool is_idle() const;
 
+		void cleanup_cgi(WebServer& server);
+
+
 		std::vector<const ServerConfig*> getConfigs() const
 		{
 			return _configs;

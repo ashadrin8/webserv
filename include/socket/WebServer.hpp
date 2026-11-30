@@ -5,6 +5,7 @@
 #include <poll.h>
 #include "Config.hpp"
 #include "netdb.h"
+#include <sys/wait.h> //waitpid();
 
 class Socket; //forward declaration
 class ListeningSocket;
@@ -17,6 +18,8 @@ class WebServer
 		std::vector<ListeningSocket*>	_listeners;
 		std::vector<pollfd>				_fds;
 		Config&							_config;
+		std::vector<pid_t>				_pending_children;
+
 		addrinfo* create_candidates(const std::string& host, int port);
 		ListeningSocket* find_listener(const addrinfo& candidate);
 
@@ -35,6 +38,10 @@ class WebServer
 		void printListeners() const;
 		void check_idle();
 		Config& getConfig();
+		void register_child(pid_t pid);
+		void reap_children();
+	
+
 };
 
 

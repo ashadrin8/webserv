@@ -41,3 +41,17 @@ siege -b -c 20 -r 10 --no-parser \
 
 siege -b -c 20 -r 10 --no-parser \
 "http://localhost:8080/post_body POST </tmp/body1mb.bin"
+
+/
+FD LEAKS: keepAlive
+siege -b -i -c 50 -t 5m --no-parser -f stress_www/siege_urls.txt
+
+
+/// ZOMBIES
+PID=$(pgrep -n -x webserv)
+
+watch -n 1 "ps -p $PID -o pid,%cpu,rss,vsz; \
+echo 'Open FDs:'; \
+ls /proc/$PID/fd | wc -l; \
+echo 'CGI children:'; \
+ps --ppid $PID -o pid,stat,comm"

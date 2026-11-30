@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/24 20:10:34 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/11/30 01:58:29 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,9 +17,6 @@
 //headers, even if single line, must have a separate /r/n at the end
 ///n/n is not idiomatic but sometimes gets acceptd
 void Request::parse_head(const std::string& request) {
-	// std::cout << "Request::parse()" << std::endl;
-	std::cout << "entered parsing" << std::endl;
-	
 	size_t first_end = request.find("\r\n");
 	if (first_end == std::string::npos)
 		throw BadRequest();
@@ -52,8 +49,6 @@ void Request::length_check() {
 // stringstream - processing strings as streams
 //istringstream(read-only), ostringstream(write-only), stringstream(classic two-way)
 void Request::parseRequestLine(std::string& request_line) {
-	std::cout << "parseRequestLine()" << std::endl;
-	
 	std::istringstream stream(request_line);
 	std::string method_part;
 	std::string extra_part;//GET /index.html HTTP/1.1 extrastuffthatmightbehere?
@@ -92,7 +87,6 @@ std::string Request::methodToString(Method m) {
 // can parse the value of the entry for special cases
 void Request::validateAndStoreHeaders(std::string& header_name, std::string& value)
 {
-	std::cout << "Request::validateAndStoreHeaders()" << std::endl;
 	if (header_name == "content-length")
 	{
 		if(headers.find("content-length") != headers.end())
@@ -125,8 +119,6 @@ void Request::validateAndStoreHeaders(std::string& header_name, std::string& val
 //Parse the header value, extracts the hostname and port if there is one into the request object
 void Request::parseHeadersHost(std::string& value)
 {	
-	std::cout << "Request::parseHeadersHost()" << std::endl;
-	std::cout << "headers['host']: " << value <<std::endl;
 
 	if (value.empty())
 		throw BadRequest();
@@ -167,7 +159,6 @@ void Request::parseHeadersHost(std::string& value)
 }
 
 void Request::parse_HeaderLine(std::string& line) {
-	std::cout << "Request::parse_HeaderLine" << std::endl;
 	if (line.empty())
 		throw BadRequest();
 
@@ -181,26 +172,6 @@ void Request::parse_HeaderLine(std::string& line) {
 	validateAndStoreHeaders(header_name, value);
 }
 
-// void Request::process_headline(std::string& line) {
-// 	std::cout << "Request::process_headline()" << std::endl;
-	
-// 	if (line.empty())
-// 		return;
-
-// 	size_t colon = line.find(":");
-// 	if (colon == std::string::npos)
-// 		return ;
-
-// 	//http header field names are usually case-insensitive ("host", "Host", "HOST")
-// 	//to_lower should be called on unsigned char
-// 	// for (size_t i = 0; i < colon; i++) 
-// 	// 	line[i] = std::tolower(line[i]);
-// 	std::string name = toLower((trim_spaces(line.substr(0, colon))));
-// 	std::string value = trim_spaces(line.substr(colon + 1));
-
-// 	parse_HeaderLine(value);
-// 	headers[name] = value;
-// }
 
 // Host: localhost
 // Content-Type: text/plain
@@ -216,7 +187,6 @@ void Request::parseHeaders(std::string& line) {
 		if (pos_end == std::string::npos)
 			pos_end = line.size();
 		cur_line = line.substr(pos_start, pos_end - pos_start);
-		// process_headline(cur_line);
 		parse_HeaderLine(cur_line);
 		if (pos_end == line.size())
 			break;
@@ -264,25 +234,7 @@ int Request::parsePort(const std::string& portString)
 // \r\n
 void Request::parseBody() {
 	std::string body_string = full_string.substr(headers_end + 4);
-	// if (headers["transfer-encoding"] == "chunked") {
-	// 	size_t chunk_size = 0;
-	// 	std::string number;
-	// 	size_t separator;
-	// 	std::string to_add;
-	// 	for (size_t i = 0; i < line.size();) {
-	// 		separator = line.find("\r\n", i);
-	// 		number = line.substr(i, separator - i);
-	// 		chunk_size = std::stoi(number, NULL, 16); //16 to switch it from hexadecimal
-	// 		//HTTP chunked design shows numbers in hexadecimal to make it more compact
-	// 		if (chunk_size == 0)
-	// 			break;
-	// 		to_add = line.substr(separator + 2, chunk_size);
-	// 		body += to_add;
-	// 		i = separator + 2 + chunk_size + 2;
-	// 	}
-	// }
-	// else
-		body = body_string;
+	body = body_string;
 }
 
 void Request::print() {

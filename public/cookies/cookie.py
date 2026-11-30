@@ -68,6 +68,11 @@ if os.path.exists(path):
 			if line.startswith("choice="):
 				choice = line[7:].strip()
 
+if visits > 20:
+	greeting = "still here old captain?"
+previous_choice = choice
+
+
 name, separator, value = body.partition("=")
 if separator and name == "choice":
 	choice = value
@@ -77,18 +82,25 @@ print(f"body={body!r}, file={os.path.abspath(path)}", file=sys.stderr)
 with open(path, "w") as file:
 	file.write("visits=" + str(visits) + "\n")
 	file.write("choice=" + choice + "\n")
+	file.write("previous_choice=" + previous_choice + "\n")
 
 
 # print(f"Your sid: {sid}")
 # print()
 
 print("Status: 200 OK")
-print("Content-Type: text/html")
+print("Content-Type: application/json")
 if (new_visitor):
 	print(f"Set-Cookie: sid={sid}; Path=/; HttpOnly; Max-Age=3600")
 print()
-print(f"<h1>choice #{visits}</h1>")
-print(greeting)
+
+print(json.dumps({ #takes a python object and writes it into a file in json format
+	"choice": choice,
+	"previous_choice": previous_choice,
+	"visits": visits,
+	"greeting": greeting
+}))
+
 # print(f"you've visited us {visits} times")
 
 

@@ -20,7 +20,7 @@ addrinfo* WebServer::create_candidates(const std::string& host, int port)
 	hints.ai_protocol = IPPROTO_TCP;
 	hints.ai_flags = AI_PASSIVE;
 
-	addrinfo* results = nullptr;
+	addrinfo* candidates = nullptr;
 
 	const char* node;
 	if (host.empty())
@@ -29,12 +29,12 @@ addrinfo* WebServer::create_candidates(const std::string& host, int port)
 		node = host.c_str();
 	
 	std::string service = std::to_string(port);
-	int status = getaddrinfo(node, service.c_str(), &hints, &results);
+	int status = getaddrinfo(node, service.c_str(), &hints, &candidates);
 	if (status != 0)
 	{
 		throw std::runtime_error("getaddrinfo failed could not resolve host '" + host + "': " + gai_strerror(status));
 	}
-	return results;
+	return candidates;
 }
 
 // Finds a listening socket in _listeners vector by matching the candidates' Address, Port and Family

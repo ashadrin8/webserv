@@ -418,11 +418,19 @@ void ClientSocket::clear_current_request()
 	_bytesRecv = 0;
 
 }
+bool ClientSocket::cgi_timed_out() const
+{
+	return (cgi && cgi->has_timed_out());
+}
 
-void ClientSocket::cleanup_cgi(WebServer& server)
+
+void ClientSocket::cleanup_cgi(WebServer& server, bool terminate)
 {
 	if (!cgi)
 		return ;
+
+	if (terminate)
+		cgi->terminate_child();
 
 	if(cgi->pipe_from_cgi[0] != -1)
 		server.remove_socket_by_fd(cgi->pipe_from_cgi[0]);

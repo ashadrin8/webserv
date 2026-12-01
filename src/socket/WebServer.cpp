@@ -171,7 +171,7 @@ void WebServer::run()
 				if (revents & (POLLERR | POLLNVAL))
 					remove_socket(i);
 				else
-					_sockets[i]->handle_events(*this, revents);
+				_sockets[i]->handle_events(*this, revents);
 				break;
 			}
 		}
@@ -186,8 +186,17 @@ void WebServer::check_idle()
 		ClientSocket* client = dynamic_cast<ClientSocket*>(_sockets[i]);
 		if (client && client->is_idle())
 		{
-			std::cout << "Closing idle client:" << client->getFd() << std::endl;
+			std::cout << "Closing idle client: " << client->getFd() << std::endl;
 			remove_socket(i);
+			continue;
+		}
+		if (client && client->state == WAITING_FOR_CGI && client->cgi_timed_out())
+		{
+			std::cout << "Closing idle client waiting for CGI: " << client->getFd() << std::endl;
+			client->cleanup_cgi(*this, true);
+			client->response.BadResponse(504);
+			client->reading_done(*this);
+			i = 0;
 			continue;
 		}
 		++i;

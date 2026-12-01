@@ -5,9 +5,9 @@
 #include "WebServer.hpp"
 #include <unistd.h>
 #include <sys/wait.h> //for waitpid
-#include <poll.h>
 #include <string>
 #include "CgiPipe.hpp"
+#include <chrono>
 
 #define READ_WRITE_BUFFER_SIZE 4096
 
@@ -48,6 +48,8 @@ class CgiProcessor {
 
 		bool had_status = false;
 		std::string newline_separator;
+		std::chrono::steady_clock::time_point startTime;
+
 
 		CgiProcessor(const Route& passed_route, 
 			const Request& passed_request, Response& passed_response, WebServer& passed_server);
@@ -76,7 +78,9 @@ class CgiProcessor {
 		std::vector<std::string> env_table();
 		std::string header_to_env(std::string key, std::string value);
 		std::string method_enum_to_string(Method method);
-		
+		bool		has_timed_out() const;
+		void terminate_child();
+
 		void cgi_error();
 		void close_pipes();
 };

@@ -7,6 +7,7 @@
 //pipe - OS-managed little buffer/channel
 #include "Cgi.hpp"
 #include <cstring>
+#include <signal.h>//SIGKILL
 
 CgiProcessor::CgiProcessor(const Route& passed_route, 
 	const Request& passed_request, Response& passed_response, WebServer& passed_server)
@@ -59,6 +60,7 @@ void CgiProcessor::process_cgi() {
 		return cgi_error();
 		//potentially already need to close the previous 2 ends?
 	}
+	startTime = std::chrono::steady_clock::now();
 	fork_pid = fork();
 	//tables get copied, pipes remain
 	if (fork_pid == -1)
@@ -145,6 +147,7 @@ void CgiProcessor::parent_reads() {
 		return cgi_error();
 	}
 	if (bytes_read == 0) {
+		std::cerr << "CGI STDOUT EOF DETECTED" << std::endl;
 		read_status = DONE;
 		return;
 	}
@@ -493,4 +496,17 @@ void CgiProcessor::close_pipes() {
 		close(pipe_from_cgi[1]);
 		pipe_from_cgi[1] = -1;
 	}
+}
+
+bool CgiProcessor::has_timed_out() const
+{
+	if ((std::chrono::steady_clock::steady_clock::now() - startTime) >= std::chrono::seconds(30))
+		return true;
+	return false;
+}
+
+void CgiProcessor::terminate_child()
+{
+	if(fork_pid > 0)
+		kill(fork_pid, SIGKILL);
 }

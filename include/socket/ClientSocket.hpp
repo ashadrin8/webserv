@@ -58,7 +58,6 @@ class ClientSocket : public Socket
 		bool headers_analyzed = false;
 		bool routing_done = false;
 		bool request_complete();
-		bool is_chunked();
 		void decode_chunked();
 
 		void print_server_names(const std::vector<std::string>& server_names);
@@ -71,8 +70,9 @@ class ClientSocket : public Socket
 		void process_buffered_request(WebServer& server);
 		void clear_current_request();
 		bool is_idle() const;
+		bool cgi_timed_out() const;
 
-		void cleanup_cgi(WebServer& server);
+		void cleanup_cgi(WebServer& server, bool terminate = false);
 
 
 		std::vector<const ServerConfig*> getConfigs() const

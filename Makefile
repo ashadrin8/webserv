@@ -6,7 +6,7 @@
 #    By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/10/12 21:03:07 by ashadrin         ###   ########.fr        #
+#    Updated: 2026/12/02 19:25:16 by ashadrin         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -52,18 +52,6 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 
 $(OBJDIR):
 	@mkdir -p $(OBJDIR)
-
-CGI_SRCS = test/test_cgi/test_cgi.cpp \
-			cgi/Cgi.cpp \
-			http/Request.cpp \
-			http/Response.cpp \
-			routing/Routing.cpp \
-			http/HttpException.cpp \
-            http/MimeTypes.cpp \
-            utils/utils.cpp 
-CGI_SRCS := $(addprefix $(SRCDIR)/, $(CGI_SRCS))
-test-cgi: #if you write words separately, it compiles two times
-	c++  $(CGI_SRCS) $(CXXFLAGS) $(INCLUDES) -o test_cgi
 
 # Clean rules
 clean:

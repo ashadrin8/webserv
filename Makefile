@@ -6,7 +6,7 @@
 #    By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/05 10:17:09 by mrazem            #+#    #+#              #
-#    Updated: 2026/12/02 19:25:16 by ashadrin         ###   ########.fr        #
+#    Updated: 2026/12/02 21:28:24 by ashadrin         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -44,6 +44,9 @@ OBJ			:= $(SRC:%.cpp=$(OBJDIR)/%.o)
 all: $(NAME)
 $(NAME): $(OBJ)
 	@$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
+	@mkdir -p public/choice_machine/uploads
+	@mkdir -p stress_www/post_body
+	@mkdir -p stress_www/no-listing
 	@echo "Compiled. \nrun with: ./$(NAME)"
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/12/02 21:12:04 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/12/02 22:14:59 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,14 +38,12 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 		if (!filesystem.empty() && filesystem[0] != '/') //insert '/'
 			filesystem.insert(0, "/");
 		route.filesystemPath = route.location_config->root + filesystem;
-		std::cout << "SELECTED LOCATION: " << route.location_config->path << std::endl;
 	}
 	
 	checkingMethods(request, route);
 	if (route.errorCode != 0)
 		return route;
-	std::cout << "method chosen: " << request.methodToString(request.method) << std::endl;
-	
+		
 	decidingType(route, request);
 	if (route.errorCode != 0)//early exit
     return route;
@@ -70,8 +68,7 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 bool valid_path(std::string& path, Route& route, Request& request) {
 	std::string to_resolve; //there might be no file (for POST), so we either pick a full or a part path
 	struct stat info;
-	std::cout << "FILENAME: " << route.filename << std::endl;
-	std::cout << "PATH: " << path << std::endl;
+
 	if (stat(path.c_str(), &info) != 0) { //no file
 		if (request.method != POST && route.type != DIRECTORY_LISTING && route.type != CGI) // was letting CGI with no POST fall tru
 			return false;
@@ -80,20 +77,19 @@ bool valid_path(std::string& path, Route& route, Request& request) {
 		if (slash == std::string::npos)
 		{
 			to_resolve = ".";
-			route.filename = path;// wasnt storing path before
+			route.filename = path;
 		}
 		else {
-			std::cout << "ELSE branch" << std::endl;
 			to_resolve = path.substr(0, slash);
 			route.filename = path.substr(slash + 1);
 		}
 	}
 	else
 		to_resolve = path;
-	std::cout << "to_resolve: " << to_resolve << "\nfilename: " << route.filename << std::endl;
+
 	const char* c_file_path = to_resolve.c_str();
 	char* resolved_file_path = realpath(c_file_path, NULL); //allocates memory
-	std::cout << "resolved_file_path: " << resolved_file_path << std::endl;
+
 	if (resolved_file_path == NULL) {
 		std::cerr << "Routing: couldn't resolve file path" << std::endl;
 		return false;
@@ -108,7 +104,7 @@ bool valid_path(std::string& path, Route& route, Request& request) {
 	else {
 		allowed_root = route.config->root;
 	}
-	std::cout << "allowed_root: " << allowed_root << std::endl;
+
 	char* absolute_folder_path = realpath((const char*)allowed_root.c_str(), NULL);
 	if (absolute_folder_path == NULL) {
 		std::cerr << "Routing: couldn't resolve folder path" << std::endl;
@@ -119,7 +115,7 @@ bool valid_path(std::string& path, Route& route, Request& request) {
 	free(absolute_folder_path);
 
 	int result = file_path.compare(0, folder_path.size(), folder_path);
-	std::cout << "file path: " << file_path << "\nfolder_path: " << folder_path << "\n";
+
 	if (file_path == folder_path || (result == 0 && file_path[folder_path.size()] == '/')) {
 		route.filesystemPath = file_path;
 		return true;
@@ -190,7 +186,7 @@ void decidingType (Route& route, Request& request) {
 		route.type = UPLOAD;
 		return;
 	}
-	// Is it an actual file?
+
 	struct stat info;
 	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) // directory?

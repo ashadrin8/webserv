@@ -1,4 +1,5 @@
-/// ZOMBIES
+
+  ZOMBIES
 PID=$(pgrep -n -x webserv)
 
 watch -n 1 "ps -p $PID -o pid,%cpu,rss,vsz; \
@@ -8,9 +9,10 @@ echo 'CGI children:'; \
 ps --ppid $PID -o pid,stat,comm"
 
 
-# Pick by Hostname and IPV4 vs IPV6
-# curl 127.0.0.1:8081 -H "host: pickme"
-# curl 127.0.0.1:8081 -H "host: cake.com"
+  Pick by Hostname and IPV4 vs IPV6
+curl 127.0.0.1:8081 -H "host: pickme"
+curl 127.0.0.1:8081 -H "host: cake.com"
+
 server {
 	listen		127.0.0.1:8081;
 	server_name pickme.com pickme;
@@ -25,7 +27,8 @@ server {
 	index		cake.html;
 }
 
-# curl -v -v6 localhost:8081 -H "pickme_v6.com"
+
+curl -v -v6 localhost:8081 -H "pickme_v6.com"
 server {
 	listen		[::1]:8081;
 	server_name pickme_v6.com pickme_v6;
@@ -40,507 +43,338 @@ server {
 	index		cake.html;
 }
 
-# 4 servers into -> 2 sockets(one for ipv4 and one for ipv6)
+  4 servers into -> 2 sockets(one for ipv4 and one for ipv6)
 
-# #UPLOAD and Autoindex
-# server {
-# 	listen localhost:8080;
-# 	server_name upload_here
-# 	root ./eval/upload;
-# 	autoindex on;
-# }
 
-# server {
-#     listen 8080;
-#     server_name stress;
+        ==========================================================
+        BASIC HTTP METHODS, STATIC FILES, ERRORS AND KEEP-ALIVE
+        ==========================================================
 
-#     root ./stress_www;
-#     index index.html;
-#     methods GET;
-#     autoindex on;
-#     client_max_body_size 200M;
+        GET index page -> 200
+        curl -i http://localhost:6969/
 
-#     error_page 404 /stress_www/errors/404.html;
-#     error_page 413 /stress_www/errors/413.html;
-#     error_page 500 /stress_www/errors/500.html;
+        GET existing static file -> 200
+        curl -i http://localhost:6969/page.html
 
-#     cgi_interpreter .bla ./tester/cgi_tester;
-#     cgi_interpreter .py /usr/bin/python3;
-#     cgi_interpreter .sh /bin/sh;
+        GET nonexistent file -> 404, custom error page
+        curl -i http://localhost:6969/nonexistent.html
 
+        POST forbidden -> 405
+        curl -i -d "" http://localhost:6969/
 
-#     # ==========================================================
-#     # BASIC HTTP METHODS, STATIC FILES, ERRORS AND KEEP-ALIVE
-#     # ==========================================================
+        DELETE forbidden -> 405
+        curl -i -X DELETE http://localhost:6969/page.html
 
-#     # GET index page -> 200
-#     # curl -i http://localhost:8080/
+        Unknown method -> 405 in our implementation
+        curl -i -X CARROT http://localhost:6969/
 
-#     # GET existing static file -> 200
-#     # curl -i http://localhost:8080/page.html
+        HTTP/1.1 persistent connection
+        Look for "Re-using existing connection"
+        curl -v http://localhost:6969/ http://localhost:6969/page.html
 
-#     # GET nonexistent file -> 404, custom error page
-#     # curl -i http://localhost:8080/nonexistent.html
+        HTTP/1.0 persistent connection
+        curl -v --http1.0 -H "Connection: keep-alive" http://localhost:6969/ http://localhost:6969/page.html
 
-#     # POST forbidden -> 405
-#     # curl -i -d "" http://localhost:8080/
+        Explicit connection closure
+        curl -v -H "Connection: close" http://localhost:6969/ http://localhost:6969/page.html
 
-#     # DELETE forbidden -> 405
-#     # curl -i -X DELETE http://localhost:8080/page.html
+        Official Siege availability test
+        Use an empty index.html for this test
+        Expected: availability > 99.5%
+        siege -b -c 50 -t 2m --no-parser http://localhost:6969/
 
-#     # Unknown method -> 405 in our implementation
-#     # curl -i -X CARROT http://localhost:8080/
+        Longer endurance test
+        siege -b -c 50 -t 10m --no-parser http://localhost:6969/
 
-#     # Unsupported HEAD method -> 405
-#     # curl -I http://localhost:8080/
 
-#     # HTTP/1.1 persistent connection
-#     # Look for "Re-using existing connection"
-#     # curl -v http://localhost:8080/ http://localhost:8080/page.html
+        ==========================================================
+        OFFICIAL TESTER CGI
+        ==========================================================
 
-#     # HTTP/1.0 persistent connection
-#     # curl -v --http1.0 -H "Connection: keep-alive" http://localhost:8080/ http://localhost:8080/page.html
+        Run official tester from repository root
+        ./tester/tester http://localhost:6969
 
-#     # Explicit connection closure
-#     # curl -v -H "Connection: close" http://localhost:8080/ http://localhost:8080/page.html
+        Generate a 100 MiB request body
+        dd if=/dev/zero of=/tmp/body100mb.bin bs=1M count=100
 
-#     # Browser test:
-#     # http://localhost:8080/
-#     # http://localhost:8080/page.html
-#     # http://localhost:8080/nonexistent.html
+        Large CGI POST -> 200
+        curl -i --data-binary @/tmp/body100mb.bin http://localhost:6969/directory/youpi.bla
 
-#     # Official Siege availability test
-#     # Use an empty index.html for this test
-#     # Expected: availability > 99.5%
-#     # siege -b -c 50 -t 2m --no-parser http://localhost:8080/
+        Concurrent CGI requests
+        siege -b -c 20 -r 10 --no-parser "http://localhost:6969/directory/youpi.bla POST Carrot"
 
-#     # Longer endurance test
-#     # siege -b -c 50 -t 10m --no-parser http://localhost:8080/
+        Large concurrent CGI requests
 
-#     location / {
-#         methods GET;
-#         cgi off;
-#     }
+        siege -b -c 5 -r 2 --no-parser "http://localhost:6969/directory/youpi.bla POST </tmp/body100mb.bin"
 
+        ==========================================================
+        POST BODY SIZE LIMIT AND CHUNKED REQUESTS
+        ==========================================================
 
-#     # ==========================================================
-#     # OFFICIAL TESTER CGI
-#     # ==========================================================
+        Empty POST -> 200
+        curl -i -d "" http://localhost:6969/post_body
 
-#     # Run official tester from repository root
-#     # ./tester/tester http://localhost:8080
+        Normal POST -> 200
+        curl -i -d "Carrot" http://localhost:6969/post_body
 
-#     # POST to existing .bla CGI file -> 200
-#     # curl -i -d "Carrot" http://localhost:8080/directory/youpi.bla
+        99 bytes -> 200
+        head -c 99 /dev/zero | curl -i --data-binary @- http://localhost:6969/post_body
 
-#     # Empty POST to CGI -> 200
-#     # curl -i -d "" http://localhost:8080/directory/youpi.bla
+        Exactly 100 bytes -> 200
+        head -c 100 /dev/zero | curl -i --data-binary @- http://localhost:6969/post_body
 
-#     # GET on POST-only CGI -> 405
-#     # curl -i http://localhost:8080/directory/youpi.bla
+        101 bytes -> 413
+        head -c 101 /dev/zero | curl -i --data-binary @- http://localhost:6969/post_body
 
-#     # Chunked CGI POST -> 200
-#     # curl -i -H "Transfer-Encoding: chunked" -d "Carrot" http://localhost:8080/directory/youpi.bla
+        1000 bytes -> 413
+        head -c 1000 /dev/zero | curl -i --data-binary @- http://localhost:6969/post_body
 
-#     # Generate a 100 MiB request body
-#     # dd if=/dev/zero of=/tmp/body100mb.bin bs=1M count=100
+        Chunked request containing 100 bytes -> 200
+        head -c 100 /dev/zero | curl -i -H "Transfer-Encoding: chunked" --data-binary @- http://localhost:6969/post_body
 
-#     # Large CGI POST -> 200
-#     # curl -i --data-binary @/tmp/body100mb.bin http://localhost:8080/directory/youpi.bla
+        Chunked request containing 101 bytes -> 413
+        head -c 101 /dev/zero | curl -i -H "Transfer-Encoding: chunked" --data-binary @- http://localhost:6969/post_body
 
-#     # Concurrent CGI requests
-#     # siege -b -c 20 -r 10 --no-parser "http://localhost:8080/directory/youpi.bla POST Carrot"
+        Empty chunked request -> 200
+        curl -i -H "Transfer-Encoding: chunked" -d "" http://localhost:6969/post_body
 
-#     # Large concurrent CGI requests
-#     # siege -b -c 5 -r 2 --no-parser "http://localhost:8080/directory/youpi.bla POST </tmp/body100mb.bin"
+        Concurrent valid POST requests
+        siege -b -c 50 -r 100 --no-parser "http://localhost:6969/post_body POST Carrot"
 
-#     location ~ \.bla$ {
-#         root ./stress_www;
-#         methods POST;
-#         client_max_body_size 200M;
-#         cgi on;
-#     }
+        ==========================================================
+        DIRECTORY ROUTING AND CUSTOM INDEX
+        ==========================================================
 
+        Directory with configured index -> 200
+        curl -i http://localhost:6969/directory/
 
-#     # ==========================================================
-#     # POST BODY SIZE LIMIT AND CHUNKED REQUESTS
-#     # ==========================================================
+        Direct index request -> 200
+        curl -i http://localhost:6969/directory/youpi.bad_extension
 
-#     # Empty POST -> 200
-#     # curl -i -d "" http://localhost:8080/post_body
+        Compare directory response with configured index file
+        curl -fsS http://localhost:6969/directory/ -o /tmp/directory_index
+        cmp /tmp/directory_index stress_www/directory/youpi.bad_extension
 
-#     # Normal POST -> 200
-#     # curl -i -d "Carrot" http://localhost:8080/post_body
+        Nonexistent resource -> 404
+        curl -i http://localhost:6969/directory/nop
 
-#     # 99 bytes -> 200
-#     # head -c 99 /dev/zero | curl -i --data-binary @- http://localhost:8080/post_body
+        Browser test:
+        http://localhost:6969/directory/
 
-#     # Exactly 100 bytes -> 200
-#     # head -c 100 /dev/zero | curl -i --data-binary @- http://localhost:8080/post_body
+        ==========================================================
+        DIRECTORY LISTING ENABLED
+        ==========================================================
 
-#     # 101 bytes -> 413
-#     # head -c 101 /dev/zero | curl -i --data-binary @- http://localhost:8080/post_body
+        Directory listing -> 200 and HTML list of files
+        Directory must not contain a matching index file
+        curl -i http://localhost:6969/listing/
 
-#     # 1000 bytes -> 413
-#     # head -c 1000 /dev/zero | curl -i --data-binary @- http://localhost:8080/post_body
+        Compare listed files with actual directory contents
+        ls -la ./stress_www/listing/
 
-#     # Chunked request containing 100 bytes -> 200
-#     # head -c 100 /dev/zero | curl -i -H "Transfer-Encoding: chunked" --data-binary @- http://localhost:8080/post_body
+        Browser test:
+        http://localhost:6969/listing/
+        Click files and subdirectories in the generated listing
 
-#     # Chunked request containing 101 bytes -> 413
-#     # head -c 101 /dev/zero | curl -i -H "Transfer-Encoding: chunked" --data-binary @- http://localhost:8080/post_body
+      location /listing {
+          root ./stress_www/listing;
+          methods GET;
+          autoindex on;
+          cgi off;
+      }
 
-#     # Empty chunked request -> 200
-#     # curl -i -H "Transfer-Encoding: chunked" -d "" http://localhost:8080/post_body
 
-#     # Both Content-Length and Transfer-Encoding -> 400
-#     # printf 'POST /post_body HTTP/1.1\r\nHost: localhost:8080\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n' | nc localhost 8080
+        ==========================================================
+        DIRECTORY LISTING DISABLED
+        ==========================================================
 
-#     # GET forbidden -> 405
-#     # curl -i http://localhost:8080/post_body
+        Directory listing must be forbidden
+        Expected: 403 or 404 according to implementation
+        Our current router returns 404
+        Directory must not contain a matching index file
+        curl -i http://localhost:6969/no-listing/
 
-#     # Concurrent valid POST requests
-#     # siege -b -c 50 -r 100 --no-parser "http://localhost:8080/post_body POST Carrot"
+        Browser test:
+        http://localhost:6969/no-listing/
 
-#     location /post_body {
-#         root ./stress_www/post_body;
-#         methods POST;
-#         client_max_body_size 100;
-#         cgi off;
-#     }
+      location /no-listing {
+          root ./stress_www/listing;
+          methods GET;
+          autoindex off;
+          cgi off;
+      }
 
 
-#     # ==========================================================
-#     # DIRECTORY ROUTING AND CUSTOM INDEX
-#     # ==========================================================
+        ==========================================================
+        FILE UPLOAD, RETRIEVAL AND DELETION
+        ==========================================================
 
-#     # Directory with configured index -> 200
-#     # curl -i http://localhost:8080/directory/
+        Create a new text file -> 201
+        curl -i -d "Carrot" http://localhost:6969/upload/eval_test.txt
 
-#     # Direct index request -> 200
-#     # curl -i http://localhost:8080/directory/youpi.bad_extension
+        Verify actual file creation
+        cat ./stress_www/upload/eval_test.txt
 
-#     # Compare directory response with configured index file
-#     # curl -fsS http://localhost:8080/directory/ -o /tmp/directory_index
-#     # cmp /tmp/directory_index stress_www/directory/youpi.bad_extension
+        Retrieve uploaded file -> 200, body: Carrot
+        curl -i http://localhost:6969/upload/eval_test.txt
 
-#     # Nonexistent resource -> 404
-#     # curl -i http://localhost:8080/directory/nop
+        Attempt to overwrite existing file -> 403
+        curl -i -d "Potato" http://localhost:6969/upload/eval_test.txt
 
-#     # POST forbidden -> 405
-#     # curl -i -d "Carrot" http://localhost:8080/directory/
+        Verify original contents remain unchanged
+        curl http://localhost:6969/upload/eval_test.txt
 
-#     # Browser test:
-#     # http://localhost:8080/directory/
+        Upload with automatic filename generation -> 201
+        curl -i -H "Content-Type: text/plain" -d "Carrot" http://localhost:6969/upload/
 
-#     location /directory {
-#         root ./stress_www/directory;
-#         methods GET;
-#         index youpi.bad_extension;
-#         cgi off;
-#     }
+        Check generated filename
+        ls -lt ./stress_www/upload/	
 
+        Empty file upload -> 201
+        curl -i -d "" http://localhost:6969/upload/eval_empty.txt
 
-#     # ==========================================================
-#     # DIRECTORY LISTING ENABLED
-#     # ==========================================================
+        Verify zero-byte file
+        ls -l ./stress_www/upload/eval_empty.txt
 
-#     # Directory listing -> 200 and HTML list of files
-#     # Directory must not contain a matching index file
-#     # curl -i http://localhost:8080/listing/
+        Generate 1 MiB binary file
+        dd if=/dev/urandom of=/tmp/upload_test.bin bs=1M count=1
 
-#     # Compare listed files with actual directory contents
-#     # ls -la ./stress_www/listing/
+        Upload binary file -> 201
+        curl -i --data-binary @/tmp/upload_test.bin -H "Content-Type: application/octet-stream" http://localhost:6969/upload/eval_binary.bin
 
-#     # Browser test:
-#     # http://localhost:8080/listing/
-#     # Click files and subdirectories in the generated listing
+        Retrieve binary file
+        curl -fsS http://localhost:6969/upload/eval_binary.bin -o /tmp/download_test.bin
 
-#     location /listing {
-#         root ./stress_www/listing;
-#         methods GET;
-#         autoindex on;
-#         cgi off;
-#     }
+        Verify binary integrity
+        cmp /tmp/upload_test.bin /tmp/download_test.bin && echo "IDENTICAL"
 
+        Upload into nonexistent parent directory -> 404
+        curl -i -d "Carrot" http://localhost:6969/upload/nonexistent/file.txt
 
-#     # ==========================================================
-#     # DIRECTORY LISTING DISABLED
-#     # ==========================================================
+        Delete uploaded file -> 204
+        curl -i -X DELETE http://localhost:6969/upload/eval_test.txt
 
-#     # Directory listing must be forbidden
-#     # Expected: 403 or 404 according to implementation
-#     # Our current router returns 404
-#     # Directory must not contain a matching index file
-#     # curl -i http://localhost:8080/no-listing/
+        Verify deleted file no longer exists -> 404
+        curl -i http://localhost:6969/upload/eval_test.txt
 
-#     # Browser test:
-#     # http://localhost:8080/no-listing/
+        Verify file is actually gone from disk
+        ls -l ./stress_www/upload/
 
-#     location /no-listing {
-#         root ./stress_www/listing;
-#         methods GET;
-#         autoindex off;
-#         cgi off;
-#     }
+        Delete nonexistent file -> 404
+        curl -i -X DELETE http://localhost:6969/upload/nonexistent.txt
 
+        Clean up remaining test files
+        curl -i -X DELETE http://localhost:6969/upload/eval_empty.txt
+        curl -i -X DELETE http://localhost:6969/upload/eval_binary.bin
 
-#     # ==========================================================
-#     # FILE UPLOAD, RETRIEVAL AND DELETION
-#     # ==========================================================
+        Browser test:
+        http://localhost:6969/upload/
 
-#     # Create a new text file -> 201
-#     # curl -i -d "Carrot" http://localhost:8080/upload/eval_test.txt
+        ==========================================================
+        LARGE STATIC FILES AND PARTIAL SENDS
+        ==========================================================
 
-#     # Verify actual file creation
-#     # cat ./stress_www/upload/eval_test.txt
+        Prepare a 1 MiB file if needed
+        dd if=/dev/urandom of=stress_www/large/1mb.bin bs=1M count=1
 
-#     # Retrieve uploaded file -> 200, body: Carrot
-#     # curl -i http://localhost:8080/upload/eval_test.txt
+        Download large file -> 200
+        curl -fsS http://localhost:6969/large/1mb.bin -o /tmp/large_download.bin
 
-#     # Attempt to overwrite existing file -> 403
-#     # curl -i -d "Potato" http://localhost:8080/upload/eval_test.txt
+        Verify that no bytes were lost
+        cmp stress_www/large/1mb.bin /tmp/large_download.bin && echo "IDENTICAL"
 
-#     # Verify original contents remain unchanged
-#     # curl http://localhost:8080/upload/eval_test.txt
+        Slow client test
+        Run in one terminal
+        curl --limit-rate 50k http://localhost:6969/large/1mb.bin -o /tmp/slow_download.bin
 
-#     # Upload with automatic filename generation -> 201
-#     # curl -i -H "Content-Type: text/plain" -d "Carrot" http://localhost:8080/upload/
+        While the slow download is running, use another terminal
+        curl -i --max-time 2 http://localhost:6969/page.html
 
-#     # Check generated filename
-#     # ls -lt ./stress_www/upload/
+        Other clients must remain responsive
 
-#     # Empty file upload -> 201
-#     # curl -i -d "" http://localhost:8080/upload/eval_empty.txt
 
-#     # Verify zero-byte file
-#     # ls -l ./stress_www/upload/eval_empty.txt
+        ==========================================================
+        PYTHON AND SHELL CGI
+        ==========================================================
 
-#     # Generate 1 MiB binary file
-#     # dd if=/dev/urandom of=/tmp/upload_test.bin bs=1M count=1
+        Basic Python CGI GET -> 200
+        curl -i http://localhost:6969/cgi/echo.py
 
-#     # Upload binary file -> 201
-#     # curl -i --data-binary @/tmp/upload_test.bin -H "Content-Type: application/octet-stream" http://localhost:8080/upload/eval_binary.bin
+        CGI query string
+        curl -i "http://localhost:6969/cgi/echo.py?name=Carrot&age=42"
 
-#     # Retrieve binary file
-#     # curl -fsS http://localhost:8080/upload/eval_binary.bin -o /tmp/download_test.bin
+        Python CGI POST -> 200
+        curl -i -d "Carrot" http://localhost:6969/cgi/echo.py
 
-#     # Verify binary integrity
-#     # cmp /tmp/upload_test.bin /tmp/download_test.bin && echo "IDENTICAL"
+        Empty CGI POST -> 200
+        curl -i -d "" http://localhost:6969/cgi/echo.py
 
-#     # Upload into nonexistent parent directory -> 404
-#     # curl -i -d "Carrot" http://localhost:8080/upload/nonexistent/file.txt
+        Chunked CGI POST -> 200
+        curl -i -H "Transfer-Encoding: chunked" -d "Carrot" http://localhost:6969/cgi/echo.py
 
-#     # Delete uploaded file -> 204
-#     # curl -i -X DELETE http://localhost:8080/upload/eval_test.txt
+        Binary CGI POST
+        curl -i --data-binary @/tmp/upload_test.bin -H "Content-Type: application/octet-stream" http://localhost:6969/cgi/echo.py
 
-#     # Verify deleted file no longer exists -> 404
-#     # curl -i http://localhost:8080/upload/eval_test.txt
+        Shell CGI -> 200
+        curl -i http://localhost:6969/cgi/hello.sh
 
-#     # Verify file is actually gone from disk
-#     # ls -l ./stress_www/upload/
+        CGI working directory test
+        Requires cwd.py that prints os.getcwd()
+        curl -i http://localhost:6969/cgi/cwd.py
+        Expected: absolute path to stress_www/cgi
 
-#     # Delete nonexistent file -> 404
-#     # curl -i -X DELETE http://localhost:8080/upload/nonexistent.txt
+        Nonexistent CGI script -> error response
+        curl -i http://localhost:6969/cgi/nonexistent.py
 
-#     # Clean up remaining test files
-#     # curl -i -X DELETE http://localhost:8080/upload/eval_empty.txt
-#     # curl -i -X DELETE http://localhost:8080/upload/eval_binary.bin
+        CGI returning invalid output -> 500 or 502
+        Requires invalid.py
+        curl -i http://localhost:6969/cgi/invalid.py
 
-#     # Browser test:
-#     # http://localhost:8080/upload/
 
-#     location /upload {
-#         root ./stress_www/upload;
-#         methods GET POST DELETE;
-#         client_max_body_size 200M;
-#         autoindex on;
-#         upload on;
-#         cgi off;
-#     }
+        CGI keep-alive
+        curl -v http://localhost:6969/cgi/echo.py http://localhost:6969/page.html
 
+        Concurrent CGI GET
+        siege -b -c 20 -r 100 --no-parser http://localhost:6969/cgi/echo.py
 
-#     # ==========================================================
-#     # LARGE STATIC FILES AND PARTIAL SENDS
-#     # ==========================================================
+        Concurrent CGI POST
+        siege -b -c 20 -r 100 --no-parser "http://localhost:6969/cgi/echo.py POST Carrot"
 
-#     # Prepare a 1 MiB file if needed
-#     # dd if=/dev/urandom of=stress_www/large/1mb.bin bs=1M count=1
+      location /cgi {
+          root ./stress_www/cgi;
+          methods GET POST;
+          client_max_body_size 200M;
+          cgi on;
+      }
 
-#     # Download large file -> 200
-#     # curl -fsS http://localhost:8080/large/1mb.bin -o /tmp/large_download.bin
 
-#     # Verify that no bytes were lost
-#     # cmp stress_www/large/1mb.bin /tmp/large_download.bin && echo "IDENTICAL"
+        ==========================================================
+        GENERAL STRESS TESTING AND RESOURCE MANAGEMENT
+        ==========================================================
 
-#     # Slow client test
-#     # Run in one terminal
-#     # curl --limit-rate 50k http://localhost:8080/large/1mb.bin -o /tmp/slow_download.bin
+        Mixed requests
+        siege -b -i -c 50 -t 5m --no-parser -f stress_www/siege_urls.txt
 
-#     # While the slow download is running, use another terminal
-#     # curl -i --max-time 2 http://localhost:8080/page.html
+        Long endurance test
+        siege -b -i -c 50 -t 30m --no-parser -f stress_www/siege_urls.txt
 
-#     # Other clients must remain responsive
+        For 100% availability testing, exclude intentionally failing
+        requests such as endless CGI, forbidden methods and oversized bodies.
 
-#     # Concurrent large file downloads
-#     # siege -b -c 50 -t 2m --no-parser http://localhost:8080/large/1mb.bin
+        Check that server remains responsive after stress
+        curl -i http://localhost:6969/
 
-#     location /large {
-#         root ./stress_www/large;
-#         methods GET;
-#         cgi off;
-#     }
+        Check CPU, memory, open descriptors and CGI children
+        watch -n 1 'p=$(pgrep -n -x webserv); ps -p "$p" -o pid,%cpu,rss,vsz; echo "Open FDs:"; ls /proc/$p/fd | wc -l; echo "CGI children:"; ps --ppid "$p" -o pid,stat,etime,cmd'
 
+        Expected after stress:
+        - Server still running
+        - No zombie processes
+        - No abandoned CGI processes
+        - File descriptors return to baseline
+        - No continuously increasing memory usage
+        - Near-zero CPU usage when idle
 
-#     # ==========================================================
-#     # PYTHON AND SHELL CGI
-#     # ==========================================================
-
-#     # Basic Python CGI GET -> 200
-#     # curl -i http://localhost:8080/cgi/echo.py
-
-#     # CGI query string
-#     # curl -i "http://localhost:8080/cgi/echo.py?name=Carrot&age=42"
-
-#     # Python CGI POST -> 200
-#     # curl -i -d "Carrot" http://localhost:8080/cgi/echo.py
-
-#     # Empty CGI POST -> 200
-#     # curl -i -d "" http://localhost:8080/cgi/echo.py
-
-#     # Chunked CGI POST -> 200
-#     # curl -i -H "Transfer-Encoding: chunked" -d "Carrot" http://localhost:8080/cgi/echo.py
-
-#     # Binary CGI POST
-#     # curl -i --data-binary @/tmp/upload_test.bin -H "Content-Type: application/octet-stream" http://localhost:8080/cgi/echo.py
-
-#     # Shell CGI -> 200
-#     # curl -i http://localhost:8080/cgi/hello.sh
-
-#     # CGI working directory test
-#     # Requires cwd.py that prints os.getcwd()
-#     # curl -i http://localhost:8080/cgi/cwd.py
-#     # Expected: absolute path to stress_www/cgi
-
-#     # Nonexistent CGI script -> error response
-#     # curl -i http://localhost:8080/cgi/nonexistent.py
-
-#     # CGI returning invalid output -> 500 or 502
-#     # Requires invalid.py
-#     # curl -i http://localhost:8080/cgi/invalid.py
-
-#     # CGI exiting with nonzero exit code -> 500 or 502
-#     # Requires exit_error.py
-#     # curl -i http://localhost:8080/cgi/exit_error.py
-
-#     # Endless CGI producing continuous output -> 504
-#     # curl -i --max-time 40 http://localhost:8080/cgi/endless_loop.py
-
-#     # Silent endless CGI -> 504
-#     # curl -i --max-time 40 http://localhost:8080/cgi/endless_silent.py
-
-#     # CGI closes stdout but continues running -> 504
-#     # Must not cause a POLLHUP busy loop
-#     # curl -i --max-time 40 http://localhost:8080/cgi/endless_closed_stdout.py
-
-#     # Endless CGI must NOT block other clients
-#     # Terminal 1:
-#     # curl -i --max-time 40 http://localhost:8080/cgi/endless_loop.py
-#     # Terminal 2:
-#     # curl -i --max-time 2 http://localhost:8080/page.html
-
-#     # Client disconnects before CGI finishes
-#     # curl -i --max-time 2 http://localhost:8080/cgi/endless_loop.py
-
-#     # Check that disconnected CGI is cleaned up
-
-#     # CGI keep-alive
-#     # curl -v http://localhost:8080/cgi/echo.py http://localhost:8080/page.html
-
-#     # Concurrent CGI GET
-#     # siege -b -c 20 -r 100 --no-parser http://localhost:8080/cgi/echo.py
-
-#     # Concurrent CGI POST
-#     # siege -b -c 20 -r 100 --no-parser "http://localhost:8080/cgi/echo.py POST Carrot"
-
-#     location /cgi {
-#         root ./stress_www/cgi;
-#         methods GET POST;
-#         client_max_body_size 200M;
-#         cgi on;
-#     }
-
-
-#     # ==========================================================
-#     # PERMANENT REDIRECTION
-#     # ==========================================================
-
-#     # Check status and Location header -> 301
-#     # curl -i http://localhost:8080/redirect
-
-#     # Expected: Location: /index.html
-
-#     # Follow redirect -> final response 200
-#     # curl -i -L http://localhost:8080/redirect
-
-#     # Browser test:
-#     # http://localhost:8080/redirect
-#     # Browser should navigate to /index.html
-
-#     location /redirect {
-#         methods GET;
-#         return 301 /index.html;
-#     }
-
-
-#     # ==========================================================
-#     # TEMPORARY REDIRECTION
-#     # ==========================================================
-
-#     # Check status and Location header -> 302
-#     # curl -i http://localhost:8080/temporary
-
-#     # Expected: Location: /index.html
-
-#     # Follow redirect -> final response 200
-#     # curl -i -L http://localhost:8080/temporary
-
-#     # Browser test:
-#     # http://localhost:8080/temporary
-
-#     location /temporary {
-#         methods GET;
-#         return 302 /index.html;
-#     }
-
-
-#     # ==========================================================
-#     # GENERAL STRESS TESTING AND RESOURCE MANAGEMENT
-#     # ==========================================================
-
-#     # Mixed requests
-#     # siege -b -i -c 50 -t 5m --no-parser -f stress_www/siege_urls.txt
-
-#     # Long endurance test
-#     # siege -b -i -c 50 -t 30m --no-parser -f stress_www/siege_urls.txt
-
-#     # For 100% availability testing, exclude intentionally failing
-#     # requests such as endless CGI, forbidden methods and oversized bodies.
-
-#     # Check that server remains responsive after stress
-#     # curl -i http://localhost:8080/
-
-#     # Check CPU, memory, open descriptors and CGI children
-#     # watch -n 1 'p=$(pgrep -n -x webserv); ps -p "$p" -o pid,%cpu,rss,vsz; echo "Open FDs:"; ls /proc/$p/fd | wc -l; echo "CGI children:"; ps --ppid "$p" -o pid,stat,etime,cmd'
-
-#     # Expected after stress:
-#     # - Server still running
-#     # - No zombie processes
-#     # - No abandoned CGI processes
-#     # - File descriptors return to baseline
-#     # - No continuously increasing memory usage
-#     # - Near-zero CPU usage when idle
-
-#     # Valgrind
-#     # valgrind --leak-check=full --show-leak-kinds=all --track-fds=yes ./webserv etc/stress_www.conf
-# }
+        Valgrind
+        valgrind --leak-check=full --show-leak-kinds=all --track-fds=yes ./webserv etc/stress_www.conf
+  }

@@ -1,0 +1,3 @@
+visits=18
+choice=
+previous_choice=

@@ -6,7 +6,7 @@
 /*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/12/02 22:14:59 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/12/02 23:34:03 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -204,7 +204,7 @@ void decidingType (Route& route, Request& request) {
 					route.autoindexOn = true;
 				}
 				else {
-					route.errorCode = 403; //listing not found
+					route.errorCode = 404;
 					return;
 				}
 			}

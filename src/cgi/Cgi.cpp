@@ -130,8 +130,6 @@ void CgiProcessor::parent_writes() {
 	}
 	total_written += bytes_written;
 		if (total_written >= static_cast<int>(request.body.size())) {
-		// close(pipe_to_cgi[1]);
-		// pipe_to_cgi[1] = -1;
 		write_status = DONE;
 		return;
 	}
@@ -192,7 +190,6 @@ if (dup2(pipe_to_cgi[0], STDIN_FILENO) == -1) {
 			}
 		}
 
-		// std::string calculate_path = "/usr/bin/" + interpreter;
 		const char* path = interpreter.c_str();
 		const char *argv[] = {
 		interpreter.c_str(),
@@ -299,8 +296,7 @@ void CgiProcessor::process_line(std::string& line) {
 		std::cerr << "CGI: malformed header line" << std::endl;
 		return cgi_error();
 	}
-	// for (size_t i = 0; i < colon; i++) 
-	// 	line[i] = std::tolower(line[i]);
+
 	std::string name = trim_spaces(line.substr(0, colon));
 	if (name.empty()) {
 		std::cerr << "CGI: malformed header line" << std::endl;
@@ -392,23 +388,22 @@ std::vector<std::string> CgiProcessor::env_table() {
 	std::vector<std::string> result;
 	std::string method = "REQUEST_METHOD=" + method_enum_to_string(request.method);
 	result.push_back(method);
+
 	std::string query = "QUERY_STRING=" + request.query_string;
 	result.push_back(query);
+
 	auto it = request.headers.find("content-length");
 	std::string content_length;
-	// if (it != request.headers.end())
-	// 	content_length = "CONTENT_LENGTH=" + it->second;
-	// else 
-	// 	content_length = "CONTENT_LENGTH=" + std::to_string(request.body.size());
 	result.push_back("CONTENT_LENGTH=" + std::to_string(request.body.size()));
+
 	it = request.headers.find("content-type");
 	if (it != request.headers.end()) {
 		std::string content_type = "CONTENT_TYPE=" + it->second;
 		result.push_back(content_type);
 	}
+	
 	if (route.config != nullptr) { //this if is just for tester file,
 		//otherwise we always have a server config
-		// std::string server_name = "SERVER_NAME=" + route.config->server_name;//picked the first config
 		std::string server_name;
 		if (route.config->server_names.empty())
 			server_name = "SERVER_NAME=localhost";
@@ -422,7 +417,6 @@ std::vector<std::string> CgiProcessor::env_table() {
 	result.push_back(server_protocol);
 
 	result.push_back("PATH_INFO=" + request.path);
-	// result.push_back("SCRIPT_NAME=" + request.path);
 	result.push_back("SCRIPT_FILENAME=" + route.filesystemPath);
 	result.push_back("GATEWAY_INTERFACE=CGI/1.1");
 
@@ -435,8 +429,8 @@ std::vector<std::string> CgiProcessor::env_table() {
 		result.push_back(key_value);
 	}
 
-	for (const auto& item : result)
-    std::cerr << "[" << item << "]" << std::endl;
+	// for (const auto& item : result)
+    // std::cerr << "[" << item << "]" << std::endl;
 	return result;
 }
 

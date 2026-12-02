@@ -11,6 +11,7 @@ const input = document.getElementById("choice");
 const visitNumber = document.getElementById("visit-number");
 const greeting = document.getElementById("greeting");
 const lastChoice = document.getElementById("last-choice");
+const lastLine = document.getElementById("last-line");
 
 async function loadSession() {
     const response = await fetch("/cookies/cookie.py");
@@ -19,6 +20,7 @@ async function loadSession() {
     visitNumber.textContent = session.visits;
     greeting.textContent = session.greeting;
     lastChoice.textContent = session.previous_choice;
+	lastLine.hidden = !session.previous_choice; //if no prevoius choice, it doesn't get printed
 }
 
 loadSession();
@@ -46,6 +48,7 @@ form.addEventListener("submit", async function(event) { //async allows the handl
 
 	greeting.textContent = session.greeting;
 	lastChoice.textContent = session.previous_choice;
+	lastLine.hidden = !session.previous_choice;
 
 	if (value === "alligator") {
 		result.innerHTML = '<img src="/images/alligator.jpg" alt="alligator">';

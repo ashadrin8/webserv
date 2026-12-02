@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080808">
+    <title>choice machine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/script_pro.js" defer></script>
+</head>
+<body>
+    <div class="page-shell">
+        <main class="machine">
+            <header class="topline">
+                <span id="greeting">WELCOME, VISITOR</span>
+                <span class="top-stars" aria-hidden="true">✦　☆　✦</span>
+            </header>
+
+            <section class="main-content">
+                <span class="planet" aria-hidden="true">◉</span>
+                <span class="star star-one" aria-hidden="true">✦</span>
+                <span class="star star-two" aria-hidden="true">✧</span>
+                <span class="star star-three" aria-hidden="true">✦</span>
+                <span class="star star-four" aria-hidden="true">✧</span>
+                <span class="comet" aria-hidden="true">☄</span>
+
+                <div class="title-block">
+                    <h1>CHOICE<br>MACHINE</h1>
+                    <p class="languages">選択 · choix · wahl · elección · выбор</p>
+                </div>
+
+                <div class="choice-area">
+                    <h2><span class="tiny-star" aria-hidden="true">✦</span> choice #<span id="visit-number">0001</span> <span class="tiny-star" aria-hidden="true">✦</span></h2>
+                    <p class="question">do you want an alligator,<br class="mobile-break"> a strawberry, or a disappointment?</p>
+
+                    <form id="form">
+                        <label class="visually-hidden" for="choice">Your choice</label>
+                        <input id="choice" name="choice" type="text" placeholder="type something..." autocomplete="off" required>
+                        <button id="submit" class="choice-button" type="submit">make a choice <span aria-hidden="true">→</span></button>
+                    </form>
+                    <div id="result" class="result" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <footer class="bottomline">
+                <span class="footer-star" aria-hidden="true">✦</span>
+                <p id="last-line" hidden>your previous <span id="last-choice"></span> is still frowned upon</p>
+                <p id="first-visit">nothing to see here. have a nice existence.</p>
+                <span class="footer-star" aria-hidden="true">✦</span>
+            </footer>
+        </main>
+
+        <aside class="side-panel">
+            <h2>other business</h2>
+            <p class="side-intro">i'd rather add<br>my own thing.</p>
+
+            <form id="upload-form" class="upload-form">
+                <label class="file-picker" for="image-file">
+                    <span id="file-label">choose an image...</span>
+                    <span class="file-picker-mark">[ + ]</span>
+                </label>
+                <input id="image-file" class="file-input" type="file" accept="image/*" required>
+                <button class="side-button" type="submit">+ POST IMAGE</button>
+            </form>
+
+            <div id="image-preview-wrap" class="image-preview-wrap" hidden>
+                <img id="image-preview" alt="Your uploaded image">
+                <p id="image-status" class="image-status"></p>
+            </div>
+
+            <button id="delete-button" class="side-button" type="button">- DELETE LAST IMAGE</button>
+
+            <section class="image-archive" aria-label="Uploaded images">
+                <div class="archive-heading">
+                    <h3>image cabinet</h3>
+                    <span id="image-count">00</span>
+                </div>
+                <div id="image-gallery" class="image-gallery">
+                    <p class="empty-archive">no images on file.</p>
+                </div>
+            </section>
+
+            <section class="word-archive" aria-label="Uploaded words">
+                <h3 class="archive-section-title">leave a word</h3>
+                <p class="side-intro archive-intro">a word, a phrase, a small contribution to the void.</p>
+                <form id="word-form" class="word-form">
+                    <label class="visually-hidden" for="word-input">A word or short phrase</label>
+                    <input id="word-input" name="word" type="text" maxlength="160"
+                           placeholder="type something..." autocomplete="off" required>
+                    <button id="post-word" class="side-button" type="submit">+ POST WORD</button>
+                </form>
+                <p id="archive-status" class="archive-status" aria-live="polite">the archive is waiting.</p>
+                <div class="archive-heading">
+                    <h3>word collection</h3>
+                    <span id="word-count">00</span>
+                </div>
+                <div id="word-list" class="word-list">
+                    <p class="empty-archive">nothing has been said yet.</p>
+                </div>
+            </section>
+
+            <section class="terminal" aria-label="HTTP terminal">
+                <h3>http terminal:</h3>
+                <div id="terminal-log" class="terminal-log" aria-live="polite">
+                    <p>&gt; GET / ........ 200 OK</p>
+                    <p class="terminal-cursor">&gt; _</p>
+                </div>
+            </section>
+
+            <span class="side-star" aria-hidden="true">✧</span>
+        </aside>
+    </div>
+</body>
+</html>

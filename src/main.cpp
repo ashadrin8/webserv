@@ -21,12 +21,12 @@ int main(int argc, char** argv)
 		return -1;
 	}
 
-	std::string filepath = argv[1];
-	std::ifstream file(filepath);
-	if(!file)
-		throw std::runtime_error("Couldnt open file");
 	try
 	{
+		std::string filepath = argv[1];
+		std::ifstream file(filepath);
+		if(!file)
+			throw std::runtime_error("Error: couldn't open the configuration file");
 		// Parse
 		Parser parser(file);
 		// a.printTokens();

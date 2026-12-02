@@ -146,7 +146,7 @@ void CgiProcessor::parent_reads() {
 		return cgi_error();
 	}
 	if (bytes_read == 0) {
-		std::cerr << "CGI STDOUT EOF DETECTED" << std::endl;
+		// std::cerr << "CGI STDOUT EOF DETECTED" << std::endl;
 		read_status = DONE;
 		return;
 	}

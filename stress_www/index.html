@@ -1,39 +1,163 @@
-<html>
-<head>
-		<title>webserv</title>
-		<link rel="icon" href="/favicon.ico">
-</head>
-<body
-	style="background-color:#ffe6f2;
-        text-align:center;
-        font-family:Comic Sans MS;">
-	<audio id="player" controls autoplay>
-		<source src="/audio/castaways.mp3" type="audio/mpeg">
-	</audio>
-	<!-- <audio id="player" src="castaways.mp3" controls></audio> -->
-	<button onclick="deleteMusic()">castAWAY</button>
 
-	<h1 style="color:hotpink;">hi babes!! are you having a good day?</h1>
-	<form action="/hello" method="POST">
-		<button type="submit">yes</button>
-	</form>
-	<img src="/images/ballet.jpg">
-	<!-- <footer>
-		<p>no rights reserved at all</p>
-	</footer> -->
-	<!-- <script>
-		function deleteMusic() {
-    	fetch('/audio/castaways.mp3', {
-        	method: 'DELETE'
-    	})
-    	.then(response => {
-			console.log('DELETE status', response.status);
-        if (response.ok) {
-            	document.getElementById('player').remove();
-            	console.log('music deleted');
-       		}
-    	});
-	}
-	</script> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webserv | Stress Lab</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #101114;
+            color: #e4e4e7;
+            font-family: monospace;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        main {
+            width: 850px;
+            max-width: 90%;
+            padding: 40px 0;
+        }
+
+        h1 {
+            font-size: 48px;
+            margin: 15px 0;
+            letter-spacing: -3px;
+        }
+
+        p {
+            color: #92929e;
+            line-height: 1.6;
+        }
+
+        .status {
+            color: #4ade80;
+            font-size: 13px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 15px;
+            margin-top: 40px;
+        }
+
+        .card {
+            display: block;
+            padding: 24px;
+            background: #191b20;
+            border: 1px solid #30323a;
+            border-radius: 8px;
+            color: #e4e4e7;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: #4ade80;
+            background: #20232a;
+            transform: translateY(-3px);
+        }
+
+        .card h2 {
+            font-size: 17px;
+            margin: 12px 0;
+        }
+
+        .card p {
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        .method {
+            color: #4ade80;
+            font-size: 12px;
+        }
+
+        .post {
+            color: #fbbf24;
+        }
+
+        .error {
+            color: #f87171;
+        }
+
+        footer {
+            border-top: 1px solid #30323a;
+            margin-top: 40px;
+            padding-top: 20px;
+            color: #666873;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <span class="status">● SERVER ONLINE</span>
+
+        <h1>Webserv<span style="color: #4ade80;">.</span></h1>
+
+        <p>
+            HTTP/1.1 stress-testing environment.<br>
+            Built from scratch in C++ at 42 Heilbronn.
+        </p>
+
+        <div class="grid">
+
+            <a class="card" href="/page.html">
+                <span class="method">GET</span>
+                <h2>Static files</h2>
+                <p>Test static HTML file delivery.</p>
+            </a>
+
+            <a class="card" href="/listing/">
+                <span class="method">GET</span>
+                <h2>Directory listing</h2>
+                <p>Browse files using autoindex.</p>
+            </a>
+
+            <a class="card" href="/upload/">
+                <span class="method post">POST</span>
+                <h2>File upload</h2>
+                <p>Upload files and test request bodies.</p>
+            </a>
+
+            <a class="card" href="/cgi/echo.py">
+                <span class="method">CGI</span>
+                <h2>CGI execution</h2>
+                <p>Execute a Python script on the server.</p>
+            </a>
+
+            <a class="card" href="/redirect">
+                <span class="method">3XX</span>
+                <h2>Redirection</h2>
+                <p>Test HTTP redirect responses.</p>
+            </a>
+
+            <a class="card" href="/does-not-exist">
+                <span class="method error">404</span>
+                <h2>Error handling</h2>
+                <p>Request a nonexistent resource.</p>
+            </a>
+
+        </div>
+
+        <footer>
+            <span>42 HEILBRONN / WEBSERV</span>
+            <span>HTTP/1.1 — C++ — poll()</span>
+        </footer>
+    </main>
 </body>
 </html>

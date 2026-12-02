@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/12/01 19:55:33 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/12/02 20:35:43 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,9 +45,11 @@ Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Req
 	if (route.errorCode != 0)
 		return route;
 	std::cout << "method chosen: " << request.methodToString(request.method) << std::endl;
-		
+	
 	decidingType(route, request);
-		
+	if (route.errorCode != 0)//early exit
+    return route;
+	
 	std::string path = route.filesystemPath;
 	if (route.hasIndex) {
 		if (route.location_config == nullptr)
@@ -133,13 +135,20 @@ void decidingNoLocationType(Route& route) {
 			std::string indexPath = route.filesystemPath 
 				+ "/" + route.config->index;
 			struct stat index_file;
-			if (stat(indexPath.c_str(), &index_file) == 0) {
-				if (S_ISREG(index_file.st_mode)) {
+			if (stat(indexPath.c_str(), &index_file) == 0 && S_ISREG(index_file.st_mode)) 
+			{
 					route.type = STATIC_FILE;
 					route.hasIndex = true;
-				}
 			}
+			else if (route.config->autoindex)
+			{
+				route.type = DIRECTORY_LISTING;
+				route.autoindexOn = true;
+			}
+			else
+				route.errorCode = 403;
 		}
+	}
 		if (S_ISREG(info.st_mode))
 		{
 			if ((route.config->cgi == true ||
@@ -149,8 +158,8 @@ void decidingNoLocationType(Route& route) {
 			else
 				route.type = STATIC_FILE;
 		} 
-	}
 }
+
 
 void decidingType (Route& route, Request& request) {
 	if (route.config->return_dir.enabled) {
@@ -187,35 +196,37 @@ void decidingType (Route& route, Request& request) {
 	{
 		if (S_ISDIR(info.st_mode)) // directory?
 		{
-			if (request.method == GET) {
+			if (request.method == GET)
+			{
 				std::string indexPath = route.filesystemPath 
 				+ "/" + route.location_config->index;
 				struct stat index_file;
-				if (stat(indexPath.c_str(), &index_file) == 0) {
-					if (S_ISREG(index_file.st_mode)) {
+				if (stat(indexPath.c_str(), &index_file) == 0 && S_ISREG(index_file.st_mode))
+				{
 						route.type = STATIC_FILE;
 						route.hasIndex = true;
-					}
 				}
 				else if (route.location_config->autoindex == true) {
 					route.type = DIRECTORY_LISTING;
 					route.autoindexOn = true;
 				}
 				else {
-					route.errorCode = 404; //listing not found
+					route.errorCode = 403; //listing not found
 					return;
 				}
 			}
+
 			else if (request.method == POST)
 				route.type = STATIC_FILE;
 		}
-		if (S_ISREG(info.st_mode)) {
+		}
+		if (S_ISREG(info.st_mode))
+		{
 			route.type = STATIC_FILE;
 			return;
 		}
-	}
 	if (route.type == UNKNOWN_ROUTE)
-		route.errorCode = 400;
+		route.errorCode = 404;
 }
 
 bool extension_is_registered(Route& route) {

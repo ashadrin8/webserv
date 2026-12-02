@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Request.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 10:53:21 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/30 01:58:29 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/12/02 22:16:58 by ashadrin         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,10 +25,8 @@ void Request::parse_head(const std::string& request) {
 	parseRequestLine(request_line);
 
 	headers_end = request.find("\r\n\r\n");
-	if (headers_end == std::string::npos) {
-		std::cout << "didn't manage to find the headers end" << std::endl;
+	if (headers_end == std::string::npos)
 		throw BadRequest();
-	}
 	std::string headers = request.substr(first_end + 2, headers_end - (first_end + 2));
 	parseHeaders(headers);
 
@@ -36,7 +34,6 @@ void Request::parse_head(const std::string& request) {
 }
 
 void Request::length_check() {
-	std::cout << "made it to length check" << std::endl;
 	if (headers.find("content-length") != headers.end() 
 		&& headers.find("transfer-encoding") != headers.end())
 		throw BadRequest();
@@ -54,7 +51,6 @@ void Request::parseRequestLine(std::string& request_line) {
 	std::string extra_part;//GET /index.html HTTP/1.1 extrastuffthatmightbehere?
 
 	if (!(stream >> method_part >> path >> version) || stream >> extra_part) {
-		std::cout << "didn't manage to split the stream" << std::endl;
 		throw BadRequest();
 	}
 
@@ -177,7 +173,6 @@ void Request::parse_HeaderLine(std::string& line) {
 // Content-Type: text/plain
 // Content-Length: 11
 void Request::parseHeaders(std::string& line) {
-	std::cout << "Request::parseHeaders()" << std::endl;
 	
 	std::string cur_line;
 	size_t pos_start = 0;
@@ -222,16 +217,6 @@ int Request::parsePort(const std::string& portString)
 	return (static_cast<int>(port));
 }
 
-
-
-//if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.
-//size, newline, chunk. usually also a concluding zero-size chunk:
-// 7\r\n
-// oh Mio,
-// 8\r\n
-//  my Mio!\r\n
-// 0\r\n
-// \r\n
 void Request::parseBody() {
 	std::string body_string = full_string.substr(headers_end + 4);
 	body = body_string;
@@ -274,7 +259,6 @@ void Request::clear() {
 }
 
 void Request::parse(const std::string& request) {
-	// std::cout << "Request::parse()" << std::endl;
 
 	size_t first_end = request.find("\r\n");
 	if (first_end == std::string::npos)

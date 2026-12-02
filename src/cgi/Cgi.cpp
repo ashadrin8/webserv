@@ -263,7 +263,6 @@ void CgiProcessor::process_output(std::string& output) {
 		response.reason = getReason(200);
 	}
 	status = CGI_FINISHED;
-	std::cout << "CGI: done processing output!" << std::endl;
 }
 
 void CgiProcessor::parse_headers(std::string& line) {

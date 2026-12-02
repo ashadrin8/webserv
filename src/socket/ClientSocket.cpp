@@ -56,7 +56,6 @@ bool ClientSocket::request_complete()
 }
 
 
-
 bool ClientSocket::headers_complete()
 {
 	_current_header_end = std::string::npos;
@@ -257,6 +256,14 @@ void ClientSocket::set_keepAlive(const Request& request)
 		_keepAlive = false;
 }
 
+//if Transfer-Encoding: chunked, then client is trying to send data as it encounters it - in small portions.
+//size, newline, chunk. usually also a concluding zero-size chunk:
+// 7\r\n
+// oh Mio,
+// 8\r\n
+//  my Mio!\r\n
+// 0\r\n
+// \r\n
 void ClientSocket::process_buffered_request(WebServer& server)
 {
 	try
@@ -290,12 +297,6 @@ void ClientSocket::process_buffered_request(WebServer& server)
 		//extract one request and remove it from the buffer
 		request.full_string = _requestBuffer.substr(0, _current_req_size);
 		_requestBuffer.erase(0, _current_req_size);
-		// std::cout << "REQUEST: " <<  _requestBuffer.substr(0, 300) << std::endl;
-		// if(_current_req_size > 1000)
-		// 	std::cout << "REQUEST END: " <<  _requestBuffer.substr(_current_req_size - 300, _current_req_size) << std::endl;
-		// else
-		// 	std::cout << "REQUEST END: " <<  _requestBuffer.substr(0, _current_req_size) << std::endl;
-		
 
 		if (route.errorCode != 0)
 		{

@@ -17,7 +17,6 @@ ParsedLocation Parser::parseLocation()
 	validateRegexURI(token, location.config);
 	if (location.config.path.empty())
 		location.config.path = validateURI(token);
-	std::cout << "LOCATION PARSING RESULT" << location.config.path << std::endl;
 
 	expect("{");
 	parseLocationDirective(location.config, location.loc_state );

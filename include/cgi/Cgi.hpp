@@ -49,6 +49,7 @@ class CgiProcessor {
 		bool had_status = false;
 		std::string newline_separator;
 		std::chrono::steady_clock::time_point startTime;
+		std::chrono::seconds	cgi_time_limit;
 
 
 		CgiProcessor(const Route& passed_route, 

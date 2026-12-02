@@ -1,0 +1,39 @@
+<html>
+<head>
+		<title>webserv</title>
+		<link rel="icon" href="/favicon.ico">
+</head>
+<body
+	style="background-color:#ffe6f2;
+        text-align:center;
+        font-family:Comic Sans MS;">
+	<audio id="player" controls autoplay>
+		<source src="/audio/castaways.mp3" type="audio/mpeg">
+	</audio>
+	<!-- <audio id="player" src="castaways.mp3" controls></audio> -->
+	<button onclick="deleteMusic()">castAWAY</button>
+
+	<h1 style="color:hotpink;">hi babes!! are you having a good day?</h1>
+	<form action="/hello" method="POST">
+		<button type="submit">yes</button>
+	</form>
+	<img src="/images/ballet.jpg">
+	<!-- <footer>
+		<p>no rights reserved at all</p>
+	</footer> -->
+	<!-- <script>
+		function deleteMusic() {
+    	fetch('/audio/castaways.mp3', {
+        	method: 'DELETE'
+    	})
+    	.then(response => {
+			console.log('DELETE status', response.status);
+        if (response.ok) {
+            	document.getElementById('player').remove();
+            	console.log('music deleted');
+       		}
+    	});
+	}
+	</script> -->
+</body>
+</html>

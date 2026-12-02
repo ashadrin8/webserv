@@ -22,7 +22,8 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 	read_status(WORKING),
 	write_status(WORKING), 
 	total_written(0),
-	content_length(0)
+	content_length(0),
+	cgi_time_limit(280)
 { 
 				//-1 for easier checkups
 	
@@ -494,7 +495,8 @@ void CgiProcessor::close_pipes() {
 
 bool CgiProcessor::has_timed_out() const
 {
-	if ((std::chrono::steady_clock::steady_clock::now() - startTime) >= std::chrono::seconds(30))
+	// if ((std::chrono::steady_clock::steady_clock::now() - startTime) >= std::chrono::seconds(30))
+	if ((std::chrono::steady_clock::steady_clock::now() - startTime) >= cgi_time_limit)
 		return true;
 	return false;
 }

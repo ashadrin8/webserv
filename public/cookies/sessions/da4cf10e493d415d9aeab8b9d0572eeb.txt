@@ -1,3 +1,0 @@
-visits=23
-choice=
-previous_choice=

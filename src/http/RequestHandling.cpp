@@ -32,7 +32,7 @@ Response handleRequest(Request& request, Response& response, Route& route) {
 		return response;
 	}
 	if (route.type == DIRECTORY_LISTING) {
-		processListing(route, response);
+		processListing(route, response, request);
 		return response;
 	}
 
@@ -60,8 +60,7 @@ Response handleRequest(Request& request, Response& response, Route& route) {
 	return response;
 }
 
-void processListing(Route& route, Response& response) {
-	std::cout << "PROCESS LISTING():" << std::endl;
+void processListing(Route& route, Response& response, Request& request) {
 	DIR* folder = opendir(route.filesystemPath.c_str());
 	if (folder == nullptr)
 	{
@@ -78,6 +77,11 @@ void processListing(Route& route, Response& response) {
 	html += "<h1>Directory listing</h1>";
 	html += "<hr><ul>";
 
+	std::string base = request.path;
+
+	if (base.empty() || base.back() != '/')
+    	base += "/";
+
 	struct dirent* pirozhochek;
 	while((pirozhochek = readdir(folder)) != nullptr)
 	{
@@ -85,7 +89,7 @@ void processListing(Route& route, Response& response) {
 		if (name == "." || name == "..")
 			continue;
 
-		html += "<li><a href=\"" + name + "\">";
+		html += "<li><a href=\"" + base + name + "\">";
         html += name;
         html += "</a></li>";
 	}

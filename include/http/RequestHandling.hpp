@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   RequestHandling.hpp                                :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/06/23 14:06:02 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/16 20:08:36 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/12/02 18:21:25 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,4 +29,4 @@ void handlePost(Response& response, Route& route, Request& request);
 std::string choose_extension(Request& request);
 void handleDelete(Response& response, const std::string& path);
 void processReturn(Response& response, Route& route);
-void processListing(Route& route, Response& response);
+void processListing(Route& route, Response& response, Request& request);

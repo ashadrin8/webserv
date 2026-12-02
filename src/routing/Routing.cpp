@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/27 22:04:20 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/12/01 19:55:33 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -346,7 +346,7 @@ const ServerConfig* selectServerConfig(const Request& req,
 		
 		for (size_t j = 0; j < config->server_names.size(); j++)
 		{
-			if (req.hostname == config->server_names[j])
+			if (toLower(req.hostname) == toLower(config->server_names[j]))
 				return config;
 		}
 	}

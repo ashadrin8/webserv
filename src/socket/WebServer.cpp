@@ -167,10 +167,6 @@ void WebServer::run()
 			{
 				if(_fds[i].fd != fd)
 					continue;
-
-				if (revents & (POLLERR | POLLNVAL))
-					remove_socket(i);
-				else
 				_sockets[i]->handle_events(*this, revents);
 				break;
 			}

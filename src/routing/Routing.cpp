@@ -6,7 +6,7 @@
 /*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/12/02 20:35:43 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/12/02 21:12:04 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -192,17 +192,14 @@ void decidingType (Route& route, Request& request) {
 	}
 	// Is it an actual file?
 	struct stat info;
-	if (stat(route.filesystemPath.c_str(), &info) == 0)
-	{
+	if (stat(route.filesystemPath.c_str(), &info) == 0) {
 		if (S_ISDIR(info.st_mode)) // directory?
 		{
-			if (request.method == GET)
-			{
+			if (request.method == GET){
 				std::string indexPath = route.filesystemPath 
 				+ "/" + route.location_config->index;
 				struct stat index_file;
-				if (stat(indexPath.c_str(), &index_file) == 0 && S_ISREG(index_file.st_mode))
-				{
+				if (stat(indexPath.c_str(), &index_file) == 0 && S_ISREG(index_file.st_mode)) {
 						route.type = STATIC_FILE;
 						route.hasIndex = true;
 				}
@@ -219,9 +216,8 @@ void decidingType (Route& route, Request& request) {
 			else if (request.method == POST)
 				route.type = STATIC_FILE;
 		}
-		}
-		if (S_ISREG(info.st_mode))
-		{
+	}
+		if (S_ISREG(info.st_mode)) {
 			route.type = STATIC_FILE;
 			return;
 		}

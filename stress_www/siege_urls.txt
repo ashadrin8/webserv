@@ -1,13 +1,13 @@
-http://localhost:8080/
-http://localhost:8080/page.html
-http://localhost:8080/directory/
-http://localhost:8080/listing/
-http://localhost:8080/post_body POST hello
-http://localhost:8080/post_body POST </tmp/body100.txt
-http://localhost:8080/directory/youpi.bla POST hello
-http://localhost:8080/directory/youpla.bla POST hello
-http://localhost:8080/cgi/echo.py
-http://localhost:8080/cgi/echo.py POST hello
-http://localhost:8080/cgi/endless_loop.py
-http://localhost:8080/cgi/hello.sh
-http://localhost:8080/large/1mb.bin
+http://localhost:6969/
+http://localhost:6969/page.html
+http://localhost:6969/directory/
+http://localhost:6969/listing/
+http://localhost:6969/post_body POST hello
+http://localhost:6969/post_body POST </tmp/body100.txt
+http://localhost:6969/directory/youpi.bla POST hello
+http://localhost:6969/directory/youpla.bla POST hello
+http://localhost:6969/cgi/echo.py
+http://localhost:6969/cgi/echo.py POST hello
+http://localhost:6969/cgi/endless_loop.py
+http://localhost:6969/cgi/hello.sh
+http://localhost:6969/large/1mb.bin

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>File Upload</title>
+</head>
+<body>
+
+    <h1>Upload a file</h1>
+
+    <input type="file" id="file">
+    <button onclick="upload()">Upload</button>
+
+    <p id="result"></p>
+
+    <script>
+        async function upload() {
+            const file = document.getElementById("file").files[0];
+
+            if (!file)
+                return;
+
+            const response = await fetch(
+                "/upload/" + encodeURIComponent(file.name),
+                {
+                    method: "POST",
+                    body: file
+                }
+            );
+
+            document.getElementById("result").textContent =
+                response.status + " " + response.statusText;
+        }
+    </script>
+
+</body>
+</html>

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.hpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:27:00 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/11/27 15:06:09 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/12/03 12:55:46 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,7 +49,7 @@ struct Route {
 
 
 const ServerConfig* selectServerConfig( const Request& req, 
-		const std::vector<const ServerConfig*>& client_socket_configs, Route& route);
+const std::vector<const ServerConfig*>& client_socket_configs, Route& route);
 Route processRoute(const std::vector<const ServerConfig*>& possible_configs, Request& request);
 const ServerConfig* findHost(const Config& config, Request& request);
 const LocationConfig* findLocation(const ServerConfig* server, Request& request);

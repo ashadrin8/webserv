@@ -356,7 +356,6 @@ void ClientSocket::reading_cgi(WebServer &server)
 {
 	state = WAITING_FOR_CGI;
 	cgi = std::make_unique<CgiProcessor>(route, request, response, server);
-	std::cerr << "REQUEST body bytes: " << request.body.size() << std::endl;
 	cgi->process_cgi();
 	if (response.error == true)
 	{
@@ -379,11 +378,6 @@ void ClientSocket::reading_done(WebServer &server)
 {
 	cleanup_cgi(server);
 	_responseBuffer = response.buildMeABuffer();
-
-	std::cout << "RESPONSE STATUS: " << response.status << std::endl;
-	std::cout << "RESPONSE HEADERS/BODY:\n"
-			  << _responseBuffer.substr(0,300) << std::endl;
-
 	_bytesSent = 0;
 	state = WRITING_RESPONSE;
 	server.update_events(_fd, POLLOUT);

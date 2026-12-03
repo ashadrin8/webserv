@@ -52,7 +52,7 @@ class ClientSocket : public Socket
 
 		ClientSocket(int fd, std::vector<const ServerConfig*> configs);
 		~ClientSocket();
-		//Poll handler
+
 		void handle_events(WebServer& server, short revents);
 		bool headers_complete();
 		bool headers_analyzed = false;

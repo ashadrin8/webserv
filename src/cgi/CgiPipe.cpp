@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   CgiPipe.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mrazem <mrazem@student.42heilbronn.de>     +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/11 23:19:32 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/12/01 13:04:52 by mrazem           ###   ########.fr       */
+/*   Updated: 2026/12/03 12:59:42 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,6 @@ CgiPipe::CgiPipe(int fd, CgiPipeDirection pipe_direction,
 	Socket::setNonblocking();
 }
 
-// remove_socket_by_fd()
 void CgiPipe::handle_events(WebServer& server, short revents) {
 	ClientSocket* client = corresponding_client_socket;
 	
@@ -43,7 +42,7 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 		}
 		if (processor->write_status == ERROR) { 
 			client->response.BadResponse(500);
-			client->reading_done(server); // replaces the removebyfd part
+			client->reading_done(server);
 			return;
 		}
 	}
@@ -54,21 +53,16 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 			processor->wait_for_child();
 			if (processor->status != CGI_FAILED)
 				processor->process_output(processor->output);
-			// server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
-			// server.remove_socket_by_fd(_fd);					
 			client->reading_done(server);
 			return;
 		}
 		if (processor->read_status == ERROR) {
-			// server.remove_socket_by_fd(processor->pipe_to_cgi[1]);
-			// server.remove_socket_by_fd(_fd);
 			client->response.BadResponse(500);
 			client->reading_done(server);
 			return;
 		}	
 	}
 
-	//new if branch when from cgi CgiPipe breaks
 	if (direction == FROM_CGI && (revents & (POLLERR | POLLNVAL)))
 	{
 		processor->read_status = ERROR;
@@ -78,7 +72,7 @@ void CgiPipe::handle_events(WebServer& server, short revents) {
 	}
 }
 
-// close the remaining 2 possible pipe ends when destroying the object
+// close the remaining 2 possible pipe-ends when destroying the object
 CgiPipe::~CgiPipe()
 {
 	if (direction == TO_CGI)

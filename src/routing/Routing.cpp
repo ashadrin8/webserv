@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Routing.cpp                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ashadrin <ashadrin@student.42.fr>          +#+  +:+       +#+        */
+/*   By: mrazem <mrazem@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/12 14:26:46 by ashadrin          #+#    #+#             */
-/*   Updated: 2026/12/02 23:34:03 by ashadrin         ###   ########.fr       */
+/*   Updated: 2026/12/03 13:04:40 by mrazem           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -302,17 +302,7 @@ const LocationConfig* findLocation(const ServerConfig* server, Request& request)
 		if (it->is_regex)
 			continue;
 		int compare_result = request.path.compare(0, it->path.size(), it->path);
-
-		//what if request: snakes3/billiard, location in config: snakes?
-		// if (request.path.size() < it->path.size())
-		// 	continue;
-		// if (!(request.path.size() == it->path.size() || 
-		// 		request.path[it->path.size()] == '/')) //checking the next symbol
-		// 	continue;
 		
-		// it was checking the next character,
-		// for example: localhost:8080/anything.bla --- request.path[it->path.size()] == 'a'; not '/'
-
 		if (request.path.size() > it->path.size() && it->path.back() != '/' &&
     		request.path[it->path.size()] != '/')
     		continue;

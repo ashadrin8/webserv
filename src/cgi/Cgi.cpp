@@ -23,16 +23,8 @@ CgiProcessor::CgiProcessor(const Route& passed_route,
 	write_status(WORKING), 
 	total_written(0),
 	content_length(0),
-	cgi_time_limit(280)
+	cgi_time_limit(600)
 { 
-				//-1 for easier checkups
-	
-	// response.error = false; //for testing
-	// response.status = 0;
-	// response.reason.clear();
-	// response.headers.clear();
-	// response.body.clear();
-	
 	auto it = request.headers.find("content-length");
 	if (it != request.headers.end() && !it->second.empty())
 		content_length = std::stoul(it->second);
@@ -59,7 +51,6 @@ void CgiProcessor::process_cgi() {
 		std::cerr << "Cgi: problem creating pipes" << std::endl;
 		close_pipes();
 		return cgi_error();
-		//potentially already need to close the previous 2 ends?
 	}
 	startTime = std::chrono::steady_clock::now();
 	fork_pid = fork();

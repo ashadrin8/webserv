@@ -327,6 +327,8 @@ siege -b -c 20 -r 100 --no-parser "http://localhost:6969/cgi/echo.py POST Carrot
 GENERAL STRESS TESTING AND RESOURCE MANAGEMENT
 ==========================================================
 
+head -c 100 /dev/zero | tr '\0' 'A' > /tmp/body100.txt
+
 Mixed requests
 siege -b -i -c 50 -t 5m --no-parser -f stress_www/siege_urls.txt
 

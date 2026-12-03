@@ -93,15 +93,10 @@ class Parser
 		void 						expect(const std::string& expected);
 		Token						consumeWordToken();
 
-
 	public:
-	// Parser(const std::vector<Token>& tokens);
-	Parser(std::istream& input);
-	Config 			parseConfig();
+		Parser(std::istream& input);
 		
-		//move to private TODO
-		// 
-		// 
+		Config 			parseConfig();
 		ServerConfig	parseServer();
 		void 			parseServerDirective(ServerConfig& server, ServerDirectiveState& state);
 		std::string		parseRootDirective();
@@ -138,9 +133,7 @@ class Parser
 
 // ERROR_PAGE
 		void 				parseErrorPageDirective(std::map<int, std::string>& error_pages);
-		// void 				parseErrorPageDirective(ServerConfig& server);
 		std::vector<int>	parseErrorPageCodes(const std::vector<Token>& err_code_tokens) const;
-		// void				validateErrorPageDuplicates(const ServerConfig& server, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
 		void 				validateErrorPageDuplicates(std::map<int, std::string>& error_pages, const std::vector<int>& codes, const std::vector<Token>& err_code_tokens) const;
 		void				mergeErrorPages(const std::map<int, std::string>& srv_error_pages, std::map<int, std::string>& loc_error_pages);
 

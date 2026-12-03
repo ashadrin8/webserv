@@ -23,8 +23,7 @@ class ListeningSocket : public Socket
 		void add_serv_config(const ServerConfig* config);
 		void accept_client(WebServer& server);
 		void handle_events(WebServer& server, short revents);
-		// ListeningSocket(ServerConfig& config);
-		
+
 		//Getters
 		const std::vector<const ServerConfig*>& getConfigs() const;
 		int getFamily() const {return _family;};

@@ -9,9 +9,6 @@
 #include <cerrno>
 #include <cstring>
 #include "utils.hpp"
-// #include "ServerConfig.hpp"
-///////////////////////////////////////////////////////////////////////////////
-//SERVER SOCKET
 
 ListeningSocket::ListeningSocket(const addrinfo& candidate, const ServerConfig& config)
 : Socket(-1)
@@ -57,7 +54,6 @@ void ListeningSocket::handle_events(WebServer& server , short revents)
 void ListeningSocket::accept_client(WebServer& server)
 {
 
-	// std::cout << "ListeningSocket::accept_client()" << std::endl;
 	int client_fd = accept(_fd, NULL, NULL);
 	if (client_fd < 0)
 	{
@@ -75,7 +71,8 @@ void ListeningSocket::accept_client(WebServer& server)
 }
 
 
-// Check for server_name being already in use for the specific IP:PORT combination (only one Unique ServerName per Listening socket);
+// Check for server_name being already in use for the specific IP:PORT combination
+// (only one Unique ServerName per Listening socket);
 void ListeningSocket::validateDuplicateServerNames(const ServerConfig& config)
 {
 	for (size_t i = 0; i < config.server_names.size(); i++)

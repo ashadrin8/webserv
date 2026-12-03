@@ -15,6 +15,7 @@ class WebServer;
 class Socket
 {
 	protected:
+		uint64_t 		_registrationId = 0;
 		int				_fd;
 
 	public:
@@ -26,6 +27,16 @@ class Socket
 		void closeFd();
 		int setNonblocking();
 		void throwSocketError(const std::string& function);
+
+		uint64_t getRegistrationId() const
+		{
+			return _registrationId;
+		}
+
+		void setRegistrationId(uint64_t id)
+		{
+			_registrationId = id;
+		}
 };
 
 

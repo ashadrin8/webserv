@@ -100,6 +100,8 @@ WebServer::~WebServer()
 //Register socket with the containers _sockets, _fds
 void WebServer::register_socket(Socket* socket, short events)
 {
+	socket->setRegistrationId(_nextRegistrationId++);
+
 	pollfd sock_poll;
 	sock_poll.fd = socket->getFd();
 	sock_poll.events = events;
@@ -151,23 +153,25 @@ void WebServer::run()
 			throw std::runtime_error("poll failed");
 
 		//snapshot
-		std::vector<std::pair<int, short>> events;
+		std::vector<PollEvent> events;
+
 		for (size_t i = 0; i < _fds.size(); ++i)
 		{
 			if (_fds[i].revents != 0)
-				events.push_back({_fds[i].fd, _fds[i].revents});
+				events.push_back({_fds[i].fd, _fds[i].revents, _sockets[i]->getRegistrationId()});
 		}
 
 		for (const auto& event : events)
-		{
-			int fd = event.first;
-			short revents = event.second;
-			
+		{			
 			for (size_t i = 0; i < _fds.size(); ++i)
 			{
-				if(_fds[i].fd != fd)
+				if(_fds[i].fd != event.fd)
 					continue;
-				_sockets[i]->handle_events(*this, revents);
+
+				if (_sockets[i]->getRegistrationId() != event.registrationId)
+					continue;	
+
+				_sockets[i]->handle_events(*this, event.revents);
 				break;
 			}
 		}

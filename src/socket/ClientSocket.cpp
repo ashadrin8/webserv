@@ -395,7 +395,7 @@ bool ClientSocket::is_idle() const
 	if (!_requestBuffer.empty())
 		return false;	
 
-	return (std::chrono::steady_clock::now() - _idleSince >= std::chrono::seconds(10));
+	return (std::chrono::steady_clock::now() - _idleSince >= std::chrono::seconds(30));
 }
 
 void ClientSocket::clear_current_request()

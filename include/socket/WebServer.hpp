@@ -11,6 +11,13 @@ class Socket; //forward declaration
 class ListeningSocket;
 class ClientSocket;
 
+struct PollEvent
+{
+    int fd;
+    short revents;
+    uint64_t registrationId;
+};
+
 class WebServer
 {
     private:
@@ -19,6 +26,7 @@ class WebServer
 		std::vector<pollfd>				_fds;
 		Config&							_config;
 		std::vector<pid_t>				_pending_children;
+		uint64_t						_nextRegistrationId = 1;
 
 		addrinfo* create_candidates(const std::string& host, int port);
 		ListeningSocket* find_listener(const addrinfo& candidate);

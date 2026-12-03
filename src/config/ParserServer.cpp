@@ -71,7 +71,6 @@ void Parser::resolveLocationState(ServerConfig& server, const std::vector<Parsed
 		mergeErrorPages(server.error_pages, resolved.error_pages);
 		validateRoot(resolved.root, resolved.autoindex, parsed_locations[i].declaration_line);
 
-		//add to serverConfig
 		server.locations.push_back(resolved);
 	}
 }

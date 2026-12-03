@@ -35,7 +35,7 @@ int main(int argc, char** argv)
 		WebServer server(config);
 		server.init();
 		server.printListeners();
-		// printConfig(config);
+		printConfig(config);
 		server.run();
 	}
 	catch(const std::exception& e)

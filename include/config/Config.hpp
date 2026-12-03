@@ -9,11 +9,6 @@
 
 # include "utils.hpp"
 
-// enum Method {
-// 	GET,
-// 	POST,
-// 	DELETE
-// };
 
 //VALID REDIRECT CODES
 static const std::vector<int> allowed_redirect_codes = {
@@ -39,7 +34,7 @@ struct LocationConfig {
 	std::vector<std::string>	methods;	
 	bool 						autoindex = false;
 	ReturnConfig				return_dir;
-	bool 						cgi = false; //too little?
+	bool 						cgi = false;
 	bool						upload = false;
 
 	std::string 				index;
@@ -57,12 +52,8 @@ struct ServerConfig {
 	size_t						client_max_body_size;
 	ReturnConfig				return_dir;
 	
-	// MARKED ;)
-	// added so we can select them server wide instead of just location wide like before
-	// at best we had '/' location as a "server-wide"..
 	std::vector<std::string>	methods;
-	bool						cgi; // probably needs more, added for the same reason as methods
-
+	bool						cgi;
 	
 	std::map<int, std::string> 	error_pages;
 	std::vector<LocationConfig> locations;
@@ -76,10 +67,8 @@ struct ServerConfig {
 		root("./public"),
 		index("index.html"),
 		autoindex(false),
-		// client_max_body_size(1024*1024),
-		client_max_body_size(200000000), //for the tester
+		client_max_body_size(200000000),
 		cgi(false)
-		//do we also need a return directive here?
 {
 	//Default methods that get overwritten in parsing
 	methods = {"GET", "POST", "DELETE"};

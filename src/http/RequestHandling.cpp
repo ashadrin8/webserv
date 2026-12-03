@@ -21,11 +21,6 @@ Response handleRequest(Request& request, Response& response, Route& route) {
 		response.BadResponse(405); //method not allowed
 		return response;
 	}
-	// route = processRoute(client_socket_configs, request);
-	// if (route.errorCode != 0) {
-	// 	response.BadResponse(route.errorCode);
-	// 	return response;
-	// }
 	response.error_pages = &route.config->error_pages;
 	if (route.type == RETURN_) {
 		processReturn(response, route);

@@ -36,11 +36,8 @@ void Response::BadResponse(int error_code) {
 		return BadResponse(500);
 	}
 	std::stringstream buffer;
-	//rdbuf() gets the inner buffer of an ifstrem to pass it as a whole
-	//we need a stringstream because ifstream cannot be stored in a string diectly
 	buffer << file.rdbuf();
-
-	body = buffer.str(); //we still need to bring it to a string
+	body = buffer.str();
 	headers["Content-Length"] = std::to_string(body.size());
 	file.close();
 }

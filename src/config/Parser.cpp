@@ -43,7 +43,6 @@ std::vector<Token> Parser::tokenize(std::istream& input)
 			}
 			else
 				processed += c;
-			//printitout	
 		}
 		//do something with processed
 		std::stringstream ss(processed);//splits on whitespace
